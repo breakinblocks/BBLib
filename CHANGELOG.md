@@ -11,11 +11,11 @@ First release.
   panels, tab panels, progress bars, fluid gauges, graphs, entity views and a 3D viewport.
 - Screen bases for plain screens, container screens and three-region forms, with parent-screen navigation,
   cursor shapes, double-click detection and deferred tooltips.
-- HUD element registry with an in-game layout editor, saved to `config/saelibvie/hud.json`.
-- Themes from code, resource packs and `config/saelibvie/themes.json`, switchable with `/saelibvie theme`.
+- HUD element registry with an in-game layout editor, saved to `config/bblib/hud.json`.
+- Themes from code, resource packs and `config/bblib/themes.json`, switchable with `/bblib theme`.
 - Utility layer: RGBA color type with palettes, math and chunk helpers, chat-format-code parser, custom
   named text colors, item and fluid keys, search terms and network codec helpers.
-- NBT editor for items, block entities, entities and players through `/saelibvie nbtedit`, with a public
+- NBT editor for items, block entities, entities and players through `/bblib nbtedit`, with a public
   response handler registry.
 - JEI integration: ingredient under the mouse on any library screen, plus ghost ingredient targets.
 - Menu helpers: typed `ContainerData` syncing, button id allocation and a generic menu action payload.
