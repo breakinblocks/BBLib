@@ -180,7 +180,7 @@ publishMods {
 
     curseforge {
         projectId = '1680716'
-        projectSlug = 'saelibvie'
+        projectSlug = 'bblib'
         accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
         minecraftVersions.add(minecraft_version)
         javaVersions.add(JavaVersion.VERSION_25)
