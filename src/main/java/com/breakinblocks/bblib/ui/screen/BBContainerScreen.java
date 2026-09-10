@@ -185,4 +185,11 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
         });
         super.onClose();
     }
+
+    @Override
+    public void removed() {
+        root.closeAllLayers();
+        super.removed();
+        BBLibCursor.reset();
+    }
 }

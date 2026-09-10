@@ -106,6 +106,9 @@ public class Color {
     public static Color fromString(@Nullable String s) {
         if (s == null || s.isEmpty()) return EMPTY;
         if ((s.length() == 7 || s.length() == 9) && s.charAt(0) == '#') {
+            for (int i = 1; i < s.length(); i++) {
+                if (Character.digit(s.charAt(i), 16) < 0) return EMPTY;
+            }
             long value = Long.parseLong(s.substring(1), 16);
             return s.length() == 9 ? rgba((int) value) : rgb((int) value);
         }
@@ -222,7 +225,7 @@ public class Color {
     @Override
     public boolean equals(Object obj) {
         if (obj == this) return true;
-        return obj instanceof Color other && other.rgba() == rgba();
+        return !isEmpty() && obj instanceof Color other && !other.isEmpty() && other.rgba() == rgba();
     }
 
     @Override

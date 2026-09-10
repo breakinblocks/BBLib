@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 for Minecraft 1.21.1
+
+- Preserved NBT target dimensions and entity UUIDs, reject replaced block entities, and ensure strings end without truncation or character loss.
+- Restored HUD editing state and color previews on every close path, including screen replacement.
+- Keep keyboard focus inside modal layers and honor hidden or disabled
+- accept text-area editors with Shift+Enter.
+- Correct repeated resizing, slider step bounds, scaled screen rectangles and double-click coordinates.
+- Propagated layout invalidation, reserved grid spans and specific cells as well as and measured wrapped rows for scrolling.
+- Properly Applied global theme opacity once across inheritance.
+- Fixed color equality for empty sentinels, malformed hexadecimal parsing, and underscore validation in IDs.
+- Add regression coverage for all review findings that can run without a Minecraft world.
+
 ## 1.0.0 for Minecraft 1.21.1
 
 First release.

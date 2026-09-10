@@ -10,7 +10,7 @@ import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
@@ -91,7 +91,7 @@ public final class BBLibClient {
                     return 1;
                 }))
                 .then(Commands.literal("theme")
-                        .then(Commands.argument("id", StringArgumentType.string())
+                        .then(Commands.argument("id", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> {
                                     for (ResourceLocation id : Themes.ids()) {
                                         builder.suggest(id.toString());
@@ -99,7 +99,7 @@ public final class BBLibClient {
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> {
-                                    ResourceLocation id = ResourceLocation.tryParse(StringArgumentType.getString(ctx, "id"));
+                                    ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
                                     if (id == null || Themes.find(id) == null) {
                                         ctx.getSource().sendFailure(Component.translatable("commands.bblib.theme.unknown", String.valueOf(id)));
                                         return 0;

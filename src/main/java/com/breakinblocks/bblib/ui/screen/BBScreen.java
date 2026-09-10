@@ -242,7 +242,7 @@ public abstract class BBScreen extends Screen {
     }
 
     protected void onEscape() {
-        close();
+        onClose();
     }
 
     @Override
@@ -286,6 +286,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public void removed() {
+        root.closeAllLayers();
         super.removed();
         BBLibCursor.reset();
     }

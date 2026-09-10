@@ -149,6 +149,7 @@ public class ColorPicker extends Panel implements AcceptsShiftEnter {
     }
 
     private void applyHex(String text) {
+        if (session != null && session.isFinished()) return;
         if (!isHexValid(text)) return;
         String s = text.startsWith("#") ? text.substring(1) : text;
         long value = Long.parseLong(s, 16);
@@ -183,11 +184,17 @@ public class ColorPicker extends Panel implements AcceptsShiftEnter {
     }
 
     public void open(UiRoot root, EditSession session) {
-        this.session = session;
-        root.pushLayerAtMouse(this, LayerOptions.modal().scrim(false).session(session));
+        this.session = EditSession.of(accepted -> {
+            if (!accepted && preview != null) preview.accept(initial);
+            session.finish(accepted);
+        });
+        root.pushLayerAtMouse(this, LayerOptions.modal().scrim(false).session(this.session));
     }
 
     public void accept() {
+        if (session != null && session.isFinished()) return;
+        if (!hexField.isValid()) return;
+        hexField.commitIfDirty();
         int chosen = currentColor();
         int[] recents = recentsSupplier.get();
         boolean present = false;
@@ -208,8 +215,8 @@ public class ColorPicker extends Panel implements AcceptsShiftEnter {
     }
 
     public void cancel() {
-        if (preview != null) preview.accept(initial);
         if (session != null) session.cancel();
+        else if (preview != null) preview.accept(initial);
         remove();
     }
 

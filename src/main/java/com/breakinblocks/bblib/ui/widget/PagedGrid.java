@@ -188,7 +188,7 @@ public class PagedGrid<T> extends Widget {
         Object ingredient = ingredientOf.apply(list.get(hoveredIndex));
         if (ingredient == null) return Optional.empty();
         Rect cell = cellRect(hoveredIndex);
-        return Optional.of(new PositionedIngredient(ingredient, new Rect(screenX() + cell.x(), screenY() + cell.y(), cell.w(), cell.h()), false));
+        return Optional.of(new PositionedIngredient(ingredient, toScreenRect(cell), false));
     }
 
     @Override

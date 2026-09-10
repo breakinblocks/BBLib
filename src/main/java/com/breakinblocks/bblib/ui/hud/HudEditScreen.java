@@ -94,15 +94,32 @@ public class HudEditScreen extends BBScreen {
 
     @Override
     public void onClose() {
+        restoreHud();
+        super.onClose();
+    }
+
+    @Override
+    public void close() {
+        restoreHud();
+        super.close();
+    }
+
+    @Override
+    public void removed() {
+        restoreHud();
+        super.removed();
+    }
+
+    private void restoreHud() {
         HudRegistry.setEditing(false);
         for (HudRegistry.Entry entry : HudRegistry.entries()) {
             HudElement element = entry.element();
+            if (element.parent() == HudRegistry.hudRoot()) continue;
             if (element.parent() != null) {
                 element.parent().remove(element);
             }
             HudRegistry.hudRoot().add(element);
         }
-        super.onClose();
     }
 
     private final class EditProxy extends Panel {

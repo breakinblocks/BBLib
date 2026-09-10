@@ -38,7 +38,11 @@ public class TextArea extends Widget {
     private boolean dragging;
 
     public TextArea() {
-        this.font = Minecraft.getInstance().font;
+        this(Minecraft.getInstance().font);
+    }
+
+    public TextArea(Font font) {
+        this.font = font;
         this.model = createModel(Math.max(20, width() - 8), "");
         focusable(true);
     }
@@ -291,7 +295,7 @@ public class TextArea extends Widget {
             if (root != null) root.clearFocus();
             return true;
         }
-        if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && Screen.hasShiftDown()) {
+        if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && (modifiers & 1) != 0) {
             return false;
         }
         if (!editable) {

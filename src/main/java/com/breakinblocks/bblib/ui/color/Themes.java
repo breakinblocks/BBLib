@@ -288,6 +288,7 @@ public final class Themes {
         for (ResourceLocation id : all) {
             resolve(id, new HashSet<>());
         }
+        RESOLVED.replaceAll((id, theme) -> theme.withOpacity(theme.opacity() * globalOpacity));
         notifyListeners();
     }
 
@@ -337,9 +338,6 @@ public final class Themes {
         if (base == null) {
             visiting.remove(id);
             return null;
-        }
-        if (globalOpacity < 1f) {
-            base = base.withOpacity(base.opacity() * globalOpacity);
         }
         RESOLVED.put(id, base);
         visiting.remove(id);

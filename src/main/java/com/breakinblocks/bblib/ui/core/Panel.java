@@ -33,6 +33,7 @@ public class Panel extends Widget {
     protected int scrollX;
     protected int scrollY;
     private boolean layoutDirty = true;
+    private boolean layingOut;
     @Nullable
     private Widget captured;
     @Nullable
@@ -78,6 +79,7 @@ public class Panel extends Widget {
 
     public <T extends Panel> T scale(float scale) {
         this.scale = Math.max(0.05f, scale);
+        requestLayout();
         return self();
     }
 
@@ -246,6 +248,11 @@ public class Panel extends Widget {
 
     public void requestLayout() {
         layoutDirty = true;
+        if (parent != null && !parent.layingOut) parent.requestLayout();
+    }
+
+    void childResized() {
+        if (!layingOut) requestLayout();
     }
 
     public boolean isLayoutDirty() {
@@ -253,21 +260,27 @@ public class Panel extends Widget {
     }
 
     public void layoutNow() {
-        Size content = contentSize();
-        layout.apply(this, new Rect(0, 0, content.w(), content.h()));
-        layoutDirty = false;
-        for (Widget child : children) {
-            if (child instanceof Panel panel) {
-                panel.layoutNow();
+        layingOut = true;
+        try {
+            Size content = contentSize();
+            layout.apply(this, new Rect(0, 0, content.w(), content.h()));
+            layoutDirty = false;
+            for (Widget child : children) {
+                if (child instanceof Panel panel) {
+                    panel.layoutNow();
+                }
             }
+            onLayout();
+        } finally {
+            layingOut = false;
         }
-        onLayout();
     }
 
     protected void onLayout() {
     }
 
     public void layoutIfNeeded() {
+        forEachDescendant(Widget::refreshLayoutVisibility);
         if (layoutDirty) {
             layoutNow();
             return;

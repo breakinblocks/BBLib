@@ -110,7 +110,7 @@ public final class StringUtil {
             char[] chars = id.toCharArray();
             for (int i = 0; i < chars.length; i++) {
                 char c = chars[i];
-                boolean valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (allowPeriod && c == '.');
+                boolean valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || (allowPeriod && c == '.');
                 if (!valid) {
                     if (fix) {
                         chars[i] = '_';

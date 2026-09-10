@@ -2,6 +2,10 @@ package com.breakinblocks.bblib.nbtedit;
 
 import com.breakinblocks.bblib.BBLib;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -46,10 +51,10 @@ public final class NbtResponseHandlers {
         register("block", (player, info, data) -> {
             BlockPos pos = NbtUtils.readBlockPos(info, "pos").orElse(null);
             if (pos == null) return;
-            ServerLevel level = player.serverLevel();
-            if (!level.isLoaded(pos)) return;
+            ServerLevel level = targetLevel(player, info);
+            if (level == null || !level.isLoaded(pos)) return;
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity == null) return;
+            if (blockEntity == null || !info.getString("id").equals(String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType())))) return;
             data.putInt("x", pos.getX());
             data.putInt("y", pos.getY());
             data.putInt("z", pos.getZ());
@@ -71,13 +76,22 @@ public final class NbtResponseHandlers {
             target.teleportTo(target.getX(), target.getY(), target.getZ());
         });
         register("entity", (player, info, data) -> {
-            if (!info.contains("id")) return;
-            Entity entity = player.serverLevel().getEntity(info.getInt("id"));
-            if (entity == null) return;
+            if (!info.hasUUID("id")) return;
+            ServerLevel level = targetLevel(player, info);
+            if (level == null) return;
+            Entity entity = level.getEntity(info.getUUID("id"));
+            if (entity == null || entity instanceof ServerPlayer
+                    || !info.getString("entity_type").equals(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())))) return;
             UUID uuid = entity.getUUID();
             entity.load(data);
             entity.setUUID(uuid);
         });
         BBLib.LOGGER.debug("Registered built-in NBT response handlers");
+    }
+
+    @Nullable
+    private static ServerLevel targetLevel(ServerPlayer player, CompoundTag info) {
+        ResourceLocation dimension = ResourceLocation.tryParse(info.getString("dimension"));
+        return dimension == null ? null : player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
     }
 }

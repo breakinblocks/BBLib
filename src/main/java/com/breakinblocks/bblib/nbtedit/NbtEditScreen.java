@@ -258,12 +258,12 @@ public class NbtEditScreen extends FormScreen {
 
     private void editLeaf(Node node) {
         Tag tag = node.tag;
-        TextField field = new TextField().maxLength(1024);
+        TextField field = tag instanceof StringTag ? NbtStringEditor.field() : new TextField().maxLength(1024);
         String initial;
         Function<String, Object> parser;
         if (tag instanceof StringTag) {
-            initial = tag.getAsString();
-            parser = text -> text;
+            initial = NbtStringEditor.encode(tag.getAsString());
+            parser = NbtStringEditor::decode;
         } else if (tag instanceof LongTag) {
             initial = Long.toString(((NumericTag) tag).getAsLong());
             parser = NbtEditScreen::parseLong;
@@ -279,7 +279,7 @@ public class NbtEditScreen extends FormScreen {
         } else {
             return;
         }
-        TextOverlay overlay = new TextOverlay(null, field, initial);
+        TextOverlay overlay = new TextOverlay(tag instanceof StringTag ? Component.literal("String (escaped)") : null, field, initial);
         overlay.onAccept(text -> {
             Tag written = rewrite(tag, parser.apply(text));
             if (written != null && node.parent != null) {

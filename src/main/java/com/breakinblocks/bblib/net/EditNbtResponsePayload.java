@@ -30,12 +30,10 @@ public record EditNbtResponsePayload(CompoundTag info, CompoundTag tag) implemen
                 BBLib.LOGGER.warn("{} sent an NBT edit response without permission", player.getGameProfile().getName());
                 return;
             }
-            CompoundTag expected = NbtEditSessions.get(player.getUUID());
-            if (expected == null || !expected.equals(payload.info())) {
+            if (!NbtEditSessions.consume(player.getUUID(), payload.info())) {
                 BBLib.LOGGER.warn("{} sent an NBT edit response that does not match the open editor", player.getGameProfile().getName());
                 return;
             }
-            NbtEditSessions.clear(player.getUUID());
             NbtResponseHandlers.dispatch(player, payload.info(), payload.tag());
         });
     }

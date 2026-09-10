@@ -21,6 +21,7 @@ public abstract class Widget {
     @Nullable
     Panel parent;
     private boolean visible = true;
+    private boolean lastLayoutVisibility = true;
     private boolean enabled = true;
     private boolean focusable;
     private float alpha = 1f;
@@ -105,6 +106,7 @@ public abstract class Widget {
         bounds = rect;
         if (resized) {
             onResized();
+            if (parent != null) parent.childResized();
         }
     }
 
@@ -131,6 +133,7 @@ public abstract class Widget {
 
     public <T extends Widget> T layout(LayoutData data) {
         this.layoutData = data;
+        invalidateLayout();
         return self();
     }
 
@@ -140,6 +143,7 @@ public abstract class Widget {
 
     public <T extends Widget> T preferredSize(int w, int h) {
         this.preferred = new Size(w, h);
+        invalidateLayout();
         return self();
     }
 
@@ -157,16 +161,19 @@ public abstract class Widget {
     }
 
     public <T extends Widget> T visible(boolean visible) {
-        this.visible = visible;
+        setVisible(visible);
         return self();
     }
 
     public void setVisible(boolean visible) {
+        if (this.visible == visible) return;
         this.visible = visible;
+        invalidateLayout();
     }
 
     public <T extends Widget> T visibleWhen(BooleanSupplier condition) {
         this.visibleWhen = condition;
+        invalidateLayout();
         return self();
     }
 
@@ -193,7 +200,15 @@ public abstract class Widget {
     }
 
     public boolean isInteractive() {
-        return isVisible() && isEnabled();
+        return isVisible() && isEnabled() && (parent == null || parent.isInteractive());
+    }
+
+    void refreshLayoutVisibility() {
+        boolean current = isVisible();
+        if (current != lastLayoutVisibility) {
+            lastLayoutVisibility = current;
+            invalidateLayout();
+        }
     }
 
     public <T extends Widget> T alpha(float alpha) {
@@ -340,41 +355,62 @@ public abstract class Widget {
     }
 
     public int rootX() {
-        int x = bounds.x();
-        Panel p = parent;
-        while (p != null) {
-            x = p.childToLocalX(x);
-            if (p instanceof UiRoot) break;
-            x += p.x();
-            p = p.parent;
+        UiRoot root = root();
+        return screenX() - (root == null ? 0 : root.x());
+    }
+
+    public int rootY() {
+        UiRoot root = root();
+        return screenY() - (root == null ? 0 : root.y());
+    }
+
+    public int screenX() {
+        return (int) Math.round(toScreenX(0));
+    }
+
+    public int screenY() {
+        return (int) Math.round(toScreenY(0));
+    }
+
+    public Rect screenRect() {
+        return toScreenRect(localRect());
+    }
+
+    public double screenScale() {
+        double scale = 1;
+        for (Panel p = parent; p != null; p = p.parent) scale *= p.scale();
+        return scale;
+    }
+
+    public double toScreenX(double localX) {
+        double x = localX + x();
+        for (Panel p = parent; p != null; p = p.parent) {
+            x = x * p.scale() + p.contentOriginX() + p.x();
         }
         return x;
     }
 
-    public int rootY() {
-        int y = bounds.y();
-        Panel p = parent;
-        while (p != null) {
-            y = p.childToLocalY(y);
-            if (p instanceof UiRoot) break;
-            y += p.y();
-            p = p.parent;
+    public double toScreenY(double localY) {
+        double y = localY + y();
+        for (Panel p = parent; p != null; p = p.parent) {
+            y = y * p.scale() + p.contentOriginY() + p.y();
         }
         return y;
     }
 
-    public int screenX() {
-        UiRoot root = root();
-        return rootX() + (root == null ? 0 : root.x());
+    public double fromScreenX(double screenX) {
+        return (screenX - toScreenX(0)) / screenScale();
     }
 
-    public int screenY() {
-        UiRoot root = root();
-        return rootY() + (root == null ? 0 : root.y());
+    public double fromScreenY(double screenY) {
+        return (screenY - toScreenY(0)) / screenScale();
     }
 
-    public Rect screenRect() {
-        return new Rect(screenX(), screenY(), width(), height());
+    public Rect toScreenRect(Rect local) {
+        int x = (int) Math.floor(toScreenX(local.x()));
+        int y = (int) Math.floor(toScreenY(local.y()));
+        return new Rect(x, y, (int) Math.ceil(toScreenX(local.right())) - x,
+                (int) Math.ceil(toScreenY(local.bottom())) - y);
     }
 
     @Nullable
