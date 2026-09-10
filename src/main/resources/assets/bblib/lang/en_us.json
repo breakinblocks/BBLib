@@ -1,8 +1,10 @@
 {
-  "key.category.bblib.main": "BBLib",
-  "key.bblib.edit_hud": "Edit HUD Layout",
+  "key.category.bblib.main": "HUD Customization",
+  "key.bblib.edit_hud": "Edit All HUD Layouts",
   "gui.bblib.hud.title": "HUD Layout",
+  "gui.bblib.hud.title_for": "%s HUD Layout",
   "gui.bblib.hud.hint": "Drag elements to move. Right-click to toggle. Scroll to scale.",
+  "gui.bblib.hud.hint_scoped": "Drag to move. Right-click to toggle. Scroll to scale. Other mods' HUDs are locked.",
   "gui.bblib.hud.default": "Defaults",
   "gui.bblib.hud.save": "Save",
   "gui.bblib.hud.cancel": "Cancel",

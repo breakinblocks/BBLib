@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added mod-specific HUD editors with scoped movement, visibility, scaling, defaults, and save actions.
+- Kept other mods' HUDs rendering without editor controls while a scoped editor was open.
+- Added opt-in HUD keybindings using each consuming mod's controls category, display name, and translation key.
+- Removed automatic registration of the global BBLib HUD key and retained the shared editor through `/bblib hud` and an optional "Edit All HUD Layouts" binding.
+
 ## 1.0.1 for Minecraft 26.1.2
 
 - Preserved NBT target dimensions and entity UUIDs, rejected replaced block entities, and prevented string truncation and character loss during editing.

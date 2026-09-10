@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.hud;
 
+import com.breakinblocks.bblib.item.ModNames;
 import com.breakinblocks.bblib.ui.behavior.DragBehavior;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Themes;
@@ -22,24 +23,37 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 public class HudEditScreen extends BBScreen {
-    private final Map<Identifier, HudRegistry.Placement> staged = new HashMap<>();
-    private final Map<Identifier, Boolean> stagedEnabled = new HashMap<>();
-    private boolean committed;
+    @Nullable
+    private final String owner;
+    private final HudLayoutEdit edit;
 
     public HudEditScreen(@Nullable Screen parent) {
         this(parent, Minecraft.getInstance(), Minecraft.getInstance().font);
     }
 
     protected HudEditScreen(@Nullable Screen parent, Minecraft minecraft, Font font) {
-        super(Component.translatable("gui.bblib.hud.title"), parent, Themes.getDefault(), minecraft, font);
+        this(parent, null, null, minecraft, font);
+    }
+
+    /** Construct an editor for HUD identifiers in the supplied mod's namespace. */
+    public HudEditScreen(@Nullable Screen parent, String modId, Component displayName) {
+        this(parent, Objects.requireNonNull(modId), Objects.requireNonNull(displayName),
+                Minecraft.getInstance(), Minecraft.getInstance().font);
+    }
+
+    protected HudEditScreen(@Nullable Screen parent, @Nullable String owner, @Nullable Component displayName,
+                            Minecraft minecraft, Font font) {
+        super(owner == null ? Component.translatable("gui.bblib.hud.title")
+                : Component.translatable("gui.bblib.hud.title_for", displayName == null ? Component.literal(owner) : displayName),
+                parent, Themes.getDefault(), minecraft, font);
+        this.owner = owner;
+        this.edit = new HudLayoutEdit(owner);
         dimBackground(false);
     }
 
@@ -48,9 +62,19 @@ public class HudEditScreen extends BBScreen {
         mc.setScreen(new HudEditScreen(mc.screen));
     }
 
+    public static void openFor(String modId) {
+        openFor(modId, Component.literal(ModNames.getModName(modId).orElse(modId)));
+    }
+
+    public static void openFor(String modId, Component displayName) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new HudEditScreen(mc.screen, modId, displayName));
+    }
+
     @Override
     protected void init() {
-        HudRegistry.setEditing(true);
+        HudRegistry.ensureLoaded();
+        HudRegistry.setEditing(true, owner);
         super.init();
     }
 
@@ -58,30 +82,21 @@ public class HudEditScreen extends BBScreen {
     protected void build(UiRoot root) {
         root.layout(AnchorLayout.INSTANCE);
         root.add(new Label(getTitle()).title().shadow(true), LayoutData.anchored(Anchor.TOP_CENTER, 0, 8));
-        root.add(new Label(Component.translatable("gui.bblib.hud.hint")).dim().shadow(true), LayoutData.anchored(Anchor.TOP_CENTER, 0, 20));
+        root.add(new Label(Component.translatable(owner == null ? "gui.bblib.hud.hint" : "gui.bblib.hud.hint_scoped"))
+                .dim().shadow(true), LayoutData.anchored(Anchor.TOP_CENTER, 0, 20));
 
-        for (HudRegistry.Entry entry : HudRegistry.entries()) {
+        for (HudRegistry.Entry entry : edit.entries()) {
             root.add(new EditProxy(entry));
         }
 
         Panel buttons = new Panel().layout(LinearLayout.horizontal(4));
         buttons.add(new Button(Component.translatable("gui.bblib.hud.default"), () -> {
-            staged.clear();
-            stagedEnabled.clear();
-            for (HudRegistry.Entry entry : HudRegistry.entries()) {
-                staged.put(entry.key(), entry.defaults());
-            }
+            edit.resetToDefaults();
             root.requestLayout();
         }).size(70, 16));
         buttons.add(new Button(Component.translatable("gui.bblib.hud.save"), () -> {
-            for (HudRegistry.Entry entry : HudRegistry.entries()) {
-                HudRegistry.Placement placement = staged.getOrDefault(entry.key(), entry.placement());
-                Boolean enabled = stagedEnabled.get(entry.key());
-                if (enabled != null) placement = placement.withEnabled(enabled);
-                entry.setPlacement(placement);
-            }
+            edit.apply();
             HudRegistry.save();
-            committed = true;
             onClose();
         }).size(70, 16));
         buttons.add(new Button(Component.translatable("gui.bblib.hud.cancel"), this::onClose).size(70, 16));
@@ -90,12 +105,11 @@ public class HudEditScreen extends BBScreen {
     }
 
     private HudRegistry.Placement placementFor(HudRegistry.Entry entry) {
-        return staged.getOrDefault(entry.key(), entry.placement());
+        return edit.placement(entry);
     }
 
     private boolean enabledFor(HudRegistry.Entry entry) {
-        Boolean value = stagedEnabled.get(entry.key());
-        return value != null ? value : placementFor(entry).enabled();
+        return placementFor(entry).enabled();
     }
 
     @Override
@@ -118,7 +132,7 @@ public class HudEditScreen extends BBScreen {
 
     private void restoreHud() {
         HudRegistry.setEditing(false);
-        for (HudRegistry.Entry entry : HudRegistry.entries()) {
+        for (HudRegistry.Entry entry : edit.entries()) {
             HudElement element = entry.element();
             if (element.parent() == HudRegistry.hudRoot()) continue;
             if (element.parent() != null) {
@@ -153,7 +167,7 @@ public class HudEditScreen extends BBScreen {
             HudRegistry.Placement current = placementFor(entry);
             HudRegistry.Placement updated = HudRegistry.Placement.fromPixels(current.anchor(), x(), y(), width(), height(),
                     root.screenWidth(), root.screenHeight(), current.scale(), enabledFor(entry));
-            staged.put(entry.key(), updated);
+            edit.stage(entry, updated);
         }
 
         @Override
@@ -211,7 +225,7 @@ public class HudEditScreen extends BBScreen {
         public boolean mouseClicked(double lx, double ly, int button) {
             if (!isVisible()) return false;
             if (button == 1) {
-                stagedEnabled.put(entry.key(), !enabledFor(entry));
+                edit.stage(entry, placementFor(entry).withEnabled(!enabledFor(entry)));
                 return true;
             }
             for (var behavior : behaviors()) {
@@ -224,7 +238,7 @@ public class HudEditScreen extends BBScreen {
         protected boolean onMouseScrolled(double lx, double ly, double scrollX, double scrollY) {
             HudRegistry.Placement current = placementFor(entry);
             float scale = Math.max(0.25f, Math.min(3f, current.scale() + (scrollY > 0 ? 0.25f : -0.25f)));
-            staged.put(entry.key(), current.withScale(scale));
+            edit.stage(entry, current.withScale(scale));
             return true;
         }
 
@@ -236,7 +250,7 @@ public class HudEditScreen extends BBScreen {
 
     @Override
     protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        int count = HudRegistry.entries().size();
+        int count = edit.entries().size();
         String status = TextUtil.grouped(count) + " " + Component.translatable("gui.bblib.hud.elements").getString();
         graphics.text(font, status, 4, height - 12, 0xFFAAAAAA, true);
     }

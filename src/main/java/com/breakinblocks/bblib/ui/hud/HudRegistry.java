@@ -142,6 +142,8 @@ public final class HudRegistry {
     private static final UiRoot HUD_ROOT = new UiRoot(Themes.getDefault());
     private static boolean loaded;
     private static boolean editing;
+    @Nullable
+    private static String editingOwner;
 
     private HudRegistry() {
     }
@@ -162,6 +164,7 @@ public final class HudRegistry {
         if (loaded) {
             applyLoaded(entry);
         }
+        if (isEditing(entry)) element.onEditModeChanged(true);
         return entry;
     }
 
@@ -190,11 +193,29 @@ public final class HudRegistry {
     }
 
     public static synchronized void setEditing(boolean value) {
-        if (editing == value) return;
+        setEditing(value, null);
+    }
+
+    public static boolean isEditing(Entry entry) {
+        return editing && (editingOwner == null || editingOwner.equals(entry.key().getNamespace()));
+    }
+
+    /** A null owner selects all HUDs; a namespace selects only that mod's HUDs. */
+    public static synchronized void setEditing(boolean value, @Nullable String owner) {
+        if (owner != null) Identifier.fromNamespaceAndPath(owner, "hud");
+        boolean previousEditing = editing;
+        String previousOwner = editingOwner;
         editing = value;
+        editingOwner = value ? owner : null;
         for (Entry entry : ENTRIES.values()) {
-            entry.element.onEditModeChanged(value);
+            boolean wasEditing = previousEditing && (previousOwner == null || previousOwner.equals(entry.key().getNamespace()));
+            boolean nowEditing = isEditing(entry);
+            if (wasEditing != nowEditing) entry.element.onEditModeChanged(nowEditing);
         }
+    }
+
+    public static synchronized void ensureLoaded() {
+        if (!loaded) load();
     }
 
     public static synchronized void resetAll() {
@@ -263,7 +284,7 @@ public final class HudRegistry {
 
     public static synchronized void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || editing) {
+        if (mc.player == null || mc.level == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) {
             return;
         }
         if (!loaded) load();
@@ -274,6 +295,11 @@ public final class HudRegistry {
         HUD_ROOT.setScreenSize(screenW, screenH);
         for (Entry entry : ENTRIES.values()) {
             HudElement element = entry.element;
+            if (isEditing(entry)) {
+                // Also suppress HUDs registered after the editor built its proxies.
+                if (element.parent() == HUD_ROOT) element.setVisible(false);
+                continue;
+            }
             if (element.parent() != HUD_ROOT) {
                 HUD_ROOT.add(element);
             }
@@ -288,9 +314,8 @@ public final class HudRegistry {
     }
 
     public static synchronized void tick() {
-        if (editing) return;
         for (Entry entry : ENTRIES.values()) {
-            if (entry.element.isVisible()) {
+            if (!isEditing(entry) && entry.element.isVisible()) {
                 entry.element.tick();
             }
         }
