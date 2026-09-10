@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge 26.1.2 (Java 25). It exists so that B
 - **JEI hooks** so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - **Menu helpers**: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.0`. The jar is `bblib-26.1.2-1.0.0.jar`.
+Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.1`. The jar is `bblib-26.1.2-1.0.1.jar`.
 
 ## Adding it to a mod
 
@@ -17,7 +17,7 @@ repositories {
     maven { url = "https://maven.breakinblocks.com/releases" }
 }
 dependencies {
-    implementation "com.breakinblocks.bblib:bblib:26.1.2-1.0.0"
+    implementation "com.breakinblocks.bblib:bblib:26.1.2-1.0.1"
 }
 ```
 
@@ -27,7 +27,7 @@ Declare `bblib` as a required dependency in `neoforge.mods.toml`. JEI is optiona
 
 ```bash
 ./gradlew build          # jar in build/libs/
-./gradlew test           # JUnit tests (foundation layer and widget dispatch)
+./gradlew test           # JUnit tests (utilities, UI behavior, and NBT editing)
 ./gradlew runClient      # dev client; set recipe_viewer=jei in gradle.properties to include JEI
 ./gradlew runServer      # dev server
 ```
@@ -238,7 +238,9 @@ For richer actions, implement `UiActionHandler` on the menu and call `BBNetworki
 
 `/bblib nbtedit block <pos>`, `entity <entity>`, `player <player>` and `item` (all permission level 2) collect the target's data and info lines on the server, remember the session per player, and open `NbtEditScreen` on the client. The screen is a three-region form at 75% by 90% of the screen: tree rows (10 px, indented, per-type sprite, item stack preview for compounds that decode as item stacks), a toolbar with delete, rename, edit value and per-type add buttons, and copy, collapse all and expand all on the right. Leaf values are edited in a text overlay and written back as the same tag type, clamped to that type's range. `+`, `=`, `-` and Ctrl+C are hotkeys.
 
-On accept the client sends the edited compound back (if under 30000 bytes); the server checks permission level 2 and that the info matches the open session, then dispatches on `info.type` to `NbtResponseHandlers`. Built-in handlers cover `item`, `block`, `player` and `entity`; other mods register their own type strings with `NbtResponseHandlers.register`. `NbtEditInfo` builds info compounds and the blue `key: value` info lines in the same format so mods can open the editor for their own targets.
+Strings use a lossless escaped representation: `\n` for newline, `\r` for carriage return, `\t` for tab, `\\` for a literal backslash, and `\uXXXX` for a UTF-16 character. Existing strings are preserved in full. Invalid escapes or values exceeding NBT's 65535-byte string limit disable acceptance rather than truncating the value.
+
+On accept the client sends the edited compound back (if under 30000 bytes); the server checks permission level 2 and that the info matches the open session, then dispatches on `info.type` to `NbtResponseHandlers`. Block and entity targets retain their original dimension; entities are identified by UUID, and saves to block entities replaced while the editor was open are rejected. Built-in handlers cover `item`, `block`, `player` and `entity`; other mods register their own type strings with `NbtResponseHandlers.register`. `NbtEditInfo` builds info compounds and the blue `key: value` info lines in the same format so mods can open the editor for their own targets.
 
 ## JEI integration
 

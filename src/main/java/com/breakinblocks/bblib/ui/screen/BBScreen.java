@@ -13,6 +13,7 @@ import com.breakinblocks.bblib.ui.widget.TextField;
 import com.breakinblocks.bblib.ui.widget.Window;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,7 +46,11 @@ public abstract class BBScreen extends Screen {
     }
 
     protected BBScreen(Component title, @Nullable Screen parent, Theme theme) {
-        super(title);
+        this(title, parent, theme, Minecraft.getInstance(), Minecraft.getInstance().font);
+    }
+
+    protected BBScreen(Component title, @Nullable Screen parent, Theme theme, Minecraft minecraft, Font font) {
+        super(minecraft, font, title);
         this.parent = parent;
         this.root = new UiRoot(theme);
         this.root.onCloseRequest(this::close);
@@ -248,7 +253,7 @@ public abstract class BBScreen extends Screen {
     }
 
     protected void onEscape() {
-        close();
+        onClose();
     }
 
     @Override
@@ -292,6 +297,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public void removed() {
+        root.closeAllLayers();
         super.removed();
         BBLibCursor.reset();
     }

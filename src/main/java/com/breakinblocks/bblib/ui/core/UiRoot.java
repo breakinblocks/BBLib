@@ -9,11 +9,9 @@ import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.Modifiers;
 import com.breakinblocks.bblib.ui.widget.ContextMenu;
 import com.breakinblocks.bblib.ui.widget.MenuItem;
-import com.breakinblocks.bblib.ui.widget.TextArea;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -121,6 +119,7 @@ public class UiRoot extends Panel {
     }
 
     public void setFocus(@Nullable Widget widget) {
+        if (widget != null && !canReceiveInput(widget)) return;
         focusRequested = true;
         if (focused == widget) return;
         Widget old = focused;
@@ -160,6 +159,12 @@ public class UiRoot extends Panel {
         widget.onAdded(this);
         layers.add(new Layer(widget, options.modal, options.scrim, options.closeOnOutsideClick, options.closeOnEscape,
                 options.onClose, options.session, options.contextMenu));
+        if (options.modal) {
+            clearFocus();
+            cycleFocus(true);
+            releaseCapture();
+            layerCaptured = null;
+        }
         if (widget instanceof Panel panel) {
             panel.requestLayout();
         }
@@ -167,8 +172,8 @@ public class UiRoot extends Panel {
     }
 
     public void pushLayerAt(Widget widget, Widget anchor, int offsetX, int offsetY, LayerOptions options) {
-        int x = anchor.rootX() - contentOriginX() + offsetX;
-        int y = anchor.rootY() - contentOriginY() + offsetY;
+        int x = (int) Math.round(toChildX(anchor.toScreenX(offsetX) - x()));
+        int y = (int) Math.round(toChildY(anchor.toScreenY(offsetY) - y()));
         widget.setPos(x, y);
         clampWithMargin(widget, options.margin);
         pushLayer(widget, options);
@@ -207,6 +212,7 @@ public class UiRoot extends Panel {
 
     private void closeLayer(Layer layer) {
         Widget widget = layer.widget();
+        if (layerCaptured == widget) layerCaptured = null;
         if (layer.session() != null && !layer.session().isFinished()) {
             layer.session().cancel();
         }
@@ -258,8 +264,21 @@ public class UiRoot extends Panel {
     }
 
     private boolean modalActive() {
-        Layer top = topLayer();
-        return top != null && top.modal();
+        return layers.stream().anyMatch(Layer::modal);
+    }
+
+    private boolean canReceiveInput(Widget widget) {
+        if (widget.root() != this || !widget.isInteractive()) return false;
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            Layer layer = layers.get(i);
+            if (isDescendantOf(widget, layer.widget())) return true;
+            if (layer.modal()) return false;
+        }
+        return true;
+    }
+
+    private void validateFocus() {
+        if (focused != null && !canReceiveInput(focused)) clearFocus();
     }
 
     public ContextMenu openContextMenu(List<MenuItem> items) {
@@ -340,7 +359,7 @@ public class UiRoot extends Panel {
             if (layer.scrim()) {
                 Painter.scrim(g, screenRectLocal());
             }
-            g.pushTranslate(contentOriginX(), contentOriginY());
+            g.pushTransform(contentOriginX(), contentOriginY(), scale());
             layer.widget().render(g);
             g.popTransform();
         }
@@ -466,8 +485,8 @@ public class UiRoot extends Panel {
         Widget hit = resolveHit(lx, ly);
         long now = Util.getMillis();
         if (hit != null && hit == lastPressWidget && button == lastPressButton && now - lastPressTime <= DOUBLE_CLICK_MILLIS) {
-            double hx = screenX - hit.screenX();
-            double hy = screenY - hit.screenY();
+            double hx = hit.fromScreenX(screenX);
+            double hy = hit.fromScreenY(screenY);
             lastPressTime = 0L;
             lastPressWidget = null;
             lastPressButton = -1;
@@ -564,18 +583,19 @@ public class UiRoot extends Panel {
     }
 
     public boolean handleKeyPressed(int key, int scanCode, int modifiers) {
+        validateFocus();
+        if (isEnter(key) && Modifiers.shift(modifiers)) {
+            AcceptsShiftEnter acceptor = findShiftEnterAcceptor();
+            if (acceptor != null && acceptor.acceptsOnShiftEnter()) {
+                acceptor.onShiftEnter();
+                return true;
+            }
+        }
         if (focused != null) {
             Widget w = focused;
             while (w != null && w != this) {
                 if (w.keyPressed(key, scanCode, modifiers)) return true;
                 w = w.parent;
-            }
-        }
-        if (isEnter(key) && Modifiers.shift(modifiers) && !(focused instanceof TextArea)) {
-            AcceptsShiftEnter acceptor = findShiftEnterAcceptor();
-            if (acceptor != null && acceptor.acceptsOnShiftEnter()) {
-                acceptor.onShiftEnter();
-                return true;
             }
         }
         Layer top = topLayer();
@@ -591,8 +611,9 @@ public class UiRoot extends Panel {
                 }
                 return true;
             }
-            if (top.modal() && key != InputConstants.KEY_ESCAPE) {
-                return key == InputConstants.KEY_TAB && cycleFocus(!hasShift(modifiers));
+            if (modalActive()) {
+                if (key == InputConstants.KEY_TAB) cycleFocus(!hasShift(modifiers));
+                return true;
             }
         }
         if (key == InputConstants.KEY_TAB) {
@@ -603,10 +624,13 @@ public class UiRoot extends Panel {
 
     @Nullable
     private AcceptsShiftEnter findShiftEnterAcceptor() {
-        Layer top = topLayer();
-        if (top != null) {
-            AcceptsShiftEnter found = findShiftEnterIn(top.widget());
-            if (found != null || top.modal()) return found;
+        for (Widget w = focused; w != null && w != this; w = w.parent) {
+            if (w instanceof AcceptsShiftEnter acceptor && w.isInteractive()) return acceptor;
+        }
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            Layer layer = layers.get(i);
+            AcceptsShiftEnter found = findShiftEnterIn(layer.widget());
+            if (found != null || layer.modal()) return found;
         }
         return findShiftEnterIn(this);
     }
@@ -615,7 +639,7 @@ public class UiRoot extends Panel {
     private static AcceptsShiftEnter findShiftEnterIn(Widget widget) {
         AcceptsShiftEnter[] result = new AcceptsShiftEnter[1];
         widget.forEachDescendant(w -> {
-            if (result[0] == null && w instanceof AcceptsShiftEnter acceptor && w.isVisible()) {
+            if (result[0] == null && w instanceof AcceptsShiftEnter acceptor && w.isInteractive()) {
                 result[0] = acceptor;
             }
         });
@@ -627,6 +651,7 @@ public class UiRoot extends Panel {
     }
 
     public boolean handleKeyReleased(int key, int scanCode, int modifiers) {
+        validateFocus();
         if (focused != null) {
             Widget w = focused;
             while (w != null && w != this) {
@@ -634,10 +659,11 @@ public class UiRoot extends Panel {
                 w = w.parent;
             }
         }
-        return false;
+        return modalActive();
     }
 
     public boolean handleCharTyped(int codepoint) {
+        validateFocus();
         if (focused != null) {
             Widget w = focused;
             while (w != null && w != this) {
@@ -645,7 +671,7 @@ public class UiRoot extends Panel {
                 w = w.parent;
             }
         }
-        return false;
+        return modalActive();
     }
 
     static boolean isDescendantOf(Widget widget, Widget ancestor) {
@@ -659,13 +685,9 @@ public class UiRoot extends Panel {
 
     public boolean cycleFocus(boolean forward) {
         List<Widget> candidates = new ArrayList<>();
-        Layer top = topLayer();
-        if (top != null && top.modal()) {
-            top.widget().collectFocusable(candidates);
-        } else {
-            collectFocusable(candidates);
-            if (top != null) top.widget().collectFocusable(candidates);
-        }
+        if (!modalActive()) collectFocusable(candidates);
+        for (Layer layer : layers) layer.widget().collectFocusable(candidates);
+        candidates.removeIf(widget -> !canReceiveInput(widget));
         if (candidates.isEmpty()) return false;
         int index = focused == null ? -1 : candidates.indexOf(focused);
         int next;

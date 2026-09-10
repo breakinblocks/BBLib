@@ -95,7 +95,7 @@ public class Slider extends Widget {
     }
 
     public void setValue(double newValue) {
-        double snapped = snap(Mth.clamp(newValue, min, max));
+        double snapped = Mth.clamp(snap(Mth.clamp(newValue, min, max)), min, max);
         if (snapped == value()) return;
         localValue = snapped;
         if (onChange != null) onChange.accept(snapped);

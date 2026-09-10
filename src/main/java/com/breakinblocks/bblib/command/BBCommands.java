@@ -18,7 +18,6 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
-import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
@@ -36,6 +35,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.util.ProblemReporter;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.function.BooleanSupplier;
 
 public final class BBCommands {
     private BBCommands() {
@@ -60,7 +61,11 @@ public final class BBCommands {
     }
 
     private static void send(ServerPlayer player, CompoundTag info, CompoundTag data) {
-        NbtEditSessions.put(player.getUUID(), info);
+        send(player, info, data, () -> true);
+    }
+
+    private static void send(ServerPlayer player, CompoundTag info, CompoundTag data, BooleanSupplier targetValid) {
+        NbtEditSessions.put(player.getUUID(), info, targetValid);
         NetUtil.sendTo(player, new EditNbtPayload(info, data));
     }
 
@@ -87,6 +92,7 @@ public final class BBCommands {
         Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         Component title = blockEntity instanceof Nameable nameable ? nameable.getDisplayName() : Component.literal(blockEntity.getClass().getSimpleName());
         NbtEditInfo info = NbtEditInfo.of("block")
+                .put("dimension", StringTag.valueOf(level.dimension().identifier().toString()))
                 .put("pos", BlockPos.CODEC.encodeStart(NbtOps.INSTANCE, pos).getOrThrow())
                 .put("id", StringTag.valueOf(id))
                 .title(title)
@@ -98,7 +104,7 @@ public final class BBCommands {
                 .line("Mod", modOf(blockId))
                 .line("Ticking", state.getBlock() instanceof EntityBlock entityBlock
                         && entityBlock.getTicker(level, state, blockEntity.getType()) != null);
-        send(player, info.build(), data);
+        send(player, info.build(), data, () -> level.isLoaded(pos) && level.getBlockEntity(pos) == blockEntity);
         return 1;
     }
 
@@ -112,7 +118,9 @@ public final class BBCommands {
         entity.save(output);
         CompoundTag data = output.buildResult();
         NbtEditInfo info = NbtEditInfo.of("entity")
-                .put("id", IntTag.valueOf(entity.getId()))
+                .put("id", new IntArrayTag(UUIDUtil.uuidToIntArray(entity.getUUID())))
+                .put("dimension", StringTag.valueOf(entity.level().dimension().identifier().toString()))
+                .put("entity_type", StringTag.valueOf(typeId.toString()))
                 .title(entity.getDisplayName())
                 .line("Class", entity.getClass().getName())
                 .line("ID", typeId)

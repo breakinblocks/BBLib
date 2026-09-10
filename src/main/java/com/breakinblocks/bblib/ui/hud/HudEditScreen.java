@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.ui.hud;
 
 import com.breakinblocks.bblib.ui.behavior.DragBehavior;
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
@@ -17,6 +18,7 @@ import com.breakinblocks.bblib.ui.widget.Button;
 import com.breakinblocks.bblib.ui.widget.Label;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -33,7 +35,11 @@ public class HudEditScreen extends BBScreen {
     private boolean committed;
 
     public HudEditScreen(@Nullable Screen parent) {
-        super(Component.translatable("gui.bblib.hud.title"), parent);
+        this(parent, Minecraft.getInstance(), Minecraft.getInstance().font);
+    }
+
+    protected HudEditScreen(@Nullable Screen parent, Minecraft minecraft, Font font) {
+        super(Component.translatable("gui.bblib.hud.title"), parent, Themes.getDefault(), minecraft, font);
         dimBackground(false);
     }
 
@@ -94,15 +100,32 @@ public class HudEditScreen extends BBScreen {
 
     @Override
     public void onClose() {
+        restoreHud();
+        super.onClose();
+    }
+
+    @Override
+    public void close() {
+        restoreHud();
+        super.close();
+    }
+
+    @Override
+    public void removed() {
+        restoreHud();
+        super.removed();
+    }
+
+    private void restoreHud() {
         HudRegistry.setEditing(false);
         for (HudRegistry.Entry entry : HudRegistry.entries()) {
             HudElement element = entry.element();
+            if (element.parent() == HudRegistry.hudRoot()) continue;
             if (element.parent() != null) {
                 element.parent().remove(element);
             }
             HudRegistry.hudRoot().add(element);
         }
-        super.onClose();
     }
 
     private final class EditProxy extends Panel {

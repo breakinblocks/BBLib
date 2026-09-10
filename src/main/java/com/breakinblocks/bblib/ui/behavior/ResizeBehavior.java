@@ -141,8 +141,8 @@ public class ResizeBehavior implements Behavior {
         bottom = nearBottom;
         left = nearLeft && !nearRight;
         top = nearTop && !nearBottom;
-        anchorX = lx;
-        anchorY = ly;
+        anchorX = widget.x() + lx;
+        anchorY = widget.y() + ly;
         startBounds = widget.bounds();
         if (widget.parent() != null) {
             widget.parent().bringToFront(widget);
@@ -153,9 +153,9 @@ public class ResizeBehavior implements Behavior {
     @Override
     public boolean mouseDragged(Widget widget, double lx, double ly, int button, double dx, double dy) {
         if (!resizing) return false;
-        double deltaX = lx - anchorX;
-        double deltaY = ly - anchorY;
-        Rect current = widget.bounds();
+        double deltaX = widget.x() + lx - anchorX;
+        double deltaY = widget.y() + ly - anchorY;
+        Rect current = startBounds;
         int x = current.x();
         int y = current.y();
         int w = current.w();
@@ -182,6 +182,8 @@ public class ResizeBehavior implements Behavior {
                 w = clampW(Math.round(h * aspect));
             }
         }
+        if (left) x = startBounds.right() - w;
+        if (top) y = startBounds.bottom() - h;
         widget.setBounds(new Rect(x, y, w, h));
         if (onResize != null) onResize.accept(widget);
         return true;

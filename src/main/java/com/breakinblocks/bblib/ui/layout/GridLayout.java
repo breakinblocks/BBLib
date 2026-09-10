@@ -7,6 +7,11 @@ import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 public final class GridLayout implements Layout {
     private final int columns;
     private final int rows;
@@ -68,24 +73,13 @@ public final class GridLayout implements Layout {
     public void apply(Panel panel, Rect content) {
         int cw = cellWidth(content);
         int ch = cellHeight(content);
-        int autoIndex = 0;
-        for (Widget child : panel.children()) {
-            if (!child.isVisible()) continue;
+        for (Placement placement : placements(panel)) {
+            Widget child = placement.widget();
             LayoutData data = child.layoutData();
-            int col;
-            int row;
-            if (data.column() >= 0 && data.row() >= 0) {
-                col = data.column();
-                row = data.row();
-            } else {
-                col = autoIndex % columns;
-                row = autoIndex / columns;
-                autoIndex += data.columnSpan();
-            }
-            int spanW = cw * data.columnSpan() + gapX * (data.columnSpan() - 1);
-            int spanH = ch * data.rowSpan() + gapY * (data.rowSpan() - 1);
-            int x = content.x() + col * (cw + gapX);
-            int y = content.y() + row * (ch + gapY);
+            int spanW = cw * placement.columns() + gapX * (placement.columns() - 1);
+            int spanH = ch * placement.rows() + gapY * (placement.rows() - 1);
+            int x = content.x() + placement.column() * (cw + gapX);
+            int y = content.y() + placement.row() * (ch + gapY);
             Rect cell = new Rect(x, y, spanW, spanH).inset(data.margin());
             if (data.fill() || (data.fixedW() < 0 && data.fixedH() < 0 && child.preferredSize().w() <= 0)) {
                 child.setBounds(cell);
@@ -100,14 +94,69 @@ public final class GridLayout implements Layout {
 
     @Override
     public Size measure(Panel panel) {
-        int count = 0;
-        for (Widget child : panel.children()) {
-            if (child.isVisible()) count += Math.max(1, child.layoutData().columnSpan());
-        }
-        if (count == 0) return Size.ZERO;
-        int usedRows = isSplit() ? rows : (count + columns - 1) / columns;
+        List<Placement> placements = placements(panel);
+        if (placements.isEmpty()) return Size.ZERO;
+        int usedRows = isSplit() ? rows : placements.stream().mapToInt(p -> p.row() + p.rows()).max().orElse(0);
+        int usedColumns = Math.max(columns, placements.stream().mapToInt(p -> p.column() + p.columns()).max().orElse(0));
         int cw = isSplit() ? 0 : cellW;
         int ch = isSplit() ? 0 : cellH;
-        return new Size(columns * cw + gapX * (columns - 1), usedRows * ch + gapY * Math.max(0, usedRows - 1));
+        return new Size(usedColumns * cw + gapX * (usedColumns - 1), usedRows * ch + gapY * Math.max(0, usedRows - 1));
+    }
+
+    private record Placement(Widget widget, int column, int row, int columns, int rows) {
+    }
+
+    private List<Placement> placements(Panel panel) {
+        List<Placement> result = new ArrayList<>();
+        Set<Long> occupied = new HashSet<>();
+        // Explicit cells reserve their entire span, regardless of insertion order.
+        for (Widget child : panel.children()) {
+            LayoutData data = child.layoutData();
+            if (child.isVisible() && data.column() >= 0 && data.row() >= 0) {
+                occupy(occupied, new Placement(child, data.column(), data.row(), data.columnSpan(), data.rowSpan()));
+            }
+        }
+        for (Widget child : panel.children()) {
+            if (!child.isVisible()) continue;
+            LayoutData data = child.layoutData();
+            int col = data.column();
+            int row = data.row();
+            int span = data.columnSpan();
+            if (col < 0 || row < 0) {
+                span = Math.min(columns, span);
+                int index = 0;
+                while (true) {
+                    col = index % columns;
+                    row = index / columns;
+                    if (col + span <= columns && available(occupied, col, row, span, data.rowSpan())) break;
+                    index++;
+                }
+            }
+            Placement placement = new Placement(child, col, row, span, data.rowSpan());
+            occupy(occupied, placement);
+            result.add(placement);
+        }
+        return result;
+    }
+
+    private static long cell(int col, int row) {
+        return ((long) row << 32) | (col & 0xFFFFFFFFL);
+    }
+
+    private static boolean available(Set<Long> occupied, int col, int row, int width, int height) {
+        for (int y = row; y < row + height; y++) {
+            for (int x = col; x < col + width; x++) {
+                if (occupied.contains(cell(x, y))) return false;
+            }
+        }
+        return true;
+    }
+
+    private static void occupy(Set<Long> occupied, Placement placement) {
+        for (int y = placement.row(); y < placement.row() + placement.rows(); y++) {
+            for (int x = placement.column(); x < placement.column() + placement.columns(); x++) {
+                occupied.add(cell(x, y));
+            }
+        }
     }
 }

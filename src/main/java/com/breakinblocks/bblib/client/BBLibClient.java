@@ -12,10 +12,12 @@ import com.breakinblocks.bblib.ui.render.ViewportRenderer;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -79,16 +81,16 @@ public final class BBLibClient {
     }
 
     private static void registerClientCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(BBLib.MOD_ID)
-                .then(Commands.literal("hud").executes(ctx -> {
+        event.getDispatcher().register(LiteralArgumentBuilder.<CommandSourceStack>literal(BBLib.MOD_ID)
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("hud").executes(ctx -> {
                     Minecraft.getInstance().execute(HudEditScreen::open);
                     return 1;
                 }))
-                .then(Commands.literal("demo").executes(ctx -> {
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("demo").executes(ctx -> {
                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new DemoScreen(null)));
                     return 1;
                 }))
-                .then(Commands.literal("themes").executes(ctx -> {
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (Identifier id : Themes.ids()) {
                         if (builder.length() > 0) builder.append(", ");
@@ -97,8 +99,8 @@ public final class BBLibClient {
                     ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.themes", Themes.getDefaultId().toString(), builder.toString()), false);
                     return 1;
                 }))
-                .then(Commands.literal("theme")
-                        .then(Commands.argument("id", StringArgumentType.string())
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("theme")
+                        .then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
                                 .suggests((ctx, builder) -> {
                                     for (Identifier id : Themes.ids()) {
                                         builder.suggest(id.toString());
@@ -106,7 +108,7 @@ public final class BBLibClient {
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> {
-                                    Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "id"));
+                                    Identifier id = IdentifierArgument.getId(ctx, "id");
                                     if (id == null || Themes.find(id) == null) {
                                         ctx.getSource().sendFailure(Component.translatable("commands.bblib.theme.unknown", String.valueOf(id)));
                                         return 0;
@@ -115,7 +117,7 @@ public final class BBLibClient {
                                     ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.theme.set", id.toString()), false);
                                     return 1;
                                 })))
-                .then(Commands.literal("reload").executes(ctx -> {
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("reload").executes(ctx -> {
                     ThemeLoader.loadConfig();
                     HudRegistry.load();
                     ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.reloaded"), false);

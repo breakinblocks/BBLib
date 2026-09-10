@@ -40,7 +40,7 @@ public class TextOverlay extends Panel implements AcceptsShiftEnter {
         padding(0);
         int textWidth = initialText == null ? 0 : TextUtil.font().width(initialText) + 86;
         int titleHeight = title == null ? 0 : 14;
-        int width = Math.max(MIN_WIDTH, textWidth);
+        int width = Math.max(MIN_WIDTH, Math.min(320, textWidth));
         int height = 16 + titleHeight;
         setSize(width, height);
         field.setBounds(new Rect(2, titleHeight + 1, width - 36, 14));

@@ -42,9 +42,14 @@ public final class FlowLayout implements Layout {
 
     @Override
     public void apply(Panel panel, Rect content) {
+        arrange(panel, content, true);
+    }
+
+    private Size arrange(Panel panel, Rect content, boolean place) {
         List<Widget> line = new ArrayList<>();
         int lineWidth = 0;
         int lineHeight = 0;
+        int maxWidth = 0;
         int y = content.y();
         for (Widget child : panel.children()) {
             if (!child.isVisible()) continue;
@@ -54,7 +59,8 @@ public final class FlowLayout implements Layout {
             int h = size.h() + data.margin().vertical();
             boolean overflow = !line.isEmpty() && (lineWidth + gapX + w > content.w() || child.layoutData().lineBreak());
             if (overflow) {
-                placeLine(line, content, y, lineWidth, lineHeight);
+                if (place) placeLine(line, content, y, lineWidth, lineHeight);
+                maxWidth = Math.max(maxWidth, lineWidth);
                 y += lineHeight + gapY;
                 line.clear();
                 lineWidth = 0;
@@ -66,8 +72,9 @@ public final class FlowLayout implements Layout {
             line.add(child);
         }
         if (!line.isEmpty()) {
-            placeLine(line, content, y, lineWidth, lineHeight);
+            if (place) placeLine(line, content, y, lineWidth, lineHeight);
         }
+        return new Size(Math.max(maxWidth, lineWidth), y - content.y() + lineHeight);
     }
 
     private void placeLine(List<Widget> line, Rect content, int y, int lineWidth, int lineHeight) {
@@ -84,18 +91,7 @@ public final class FlowLayout implements Layout {
 
     @Override
     public Size measure(Panel panel) {
-        int width = 0;
-        int height = 0;
-        int count = 0;
-        for (Widget child : panel.children()) {
-            if (!child.isVisible()) continue;
-            Size size = Layout.childSize(child);
-            LayoutData data = child.layoutData();
-            width += size.w() + data.margin().horizontal();
-            height = Math.max(height, size.h() + data.margin().vertical());
-            count++;
-        }
-        if (count > 1) width += gapX * (count - 1);
-        return new Size(width, height);
+        int width = panel.width() > 0 ? panel.contentSize().w() : Integer.MAX_VALUE;
+        return arrange(panel, new Rect(0, 0, width, 0), false);
     }
 }
