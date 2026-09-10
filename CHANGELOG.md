@@ -1,16 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Added mod-specific HUD editors with scoped movement, visibility, scaling, defaults, and save actions.
+- Kept other mods' HUDs rendering without editor controls while a scoped editor was open.
+- Added opt-in HUD keybindings using each consuming mod's controls category, display name, and translation key.
+- Removed automatic registration of the global BBLib HUD key and retained the shared editor through `/bblib hud` and an optional "Edit All HUD Layouts" binding.
+
 ## 1.0.1 for Minecraft 1.21.1
 
-- Preserved NBT target dimensions and entity UUIDs, reject replaced block entities, and ensure strings end without truncation or character loss.
+- Preserved NBT target dimensions and entity UUIDs, rejected replaced block entities, and prevented string truncation and character loss during editing.
 - Restored HUD editing state and color previews on every close path, including screen replacement.
-- Keep keyboard focus inside modal layers and honor hidden or disabled
-- accept text-area editors with Shift+Enter.
-- Correct repeated resizing, slider step bounds, scaled screen rectangles and double-click coordinates.
-- Propagated layout invalidation, reserved grid spans and specific cells as well as and measured wrapped rows for scrolling.
-- Properly Applied global theme opacity once across inheritance.
+- Kept keyboard focus inside modal layers and honored hidden or disabled ancestors; enabled accepting text-area editors with Shift+Enter.
+- Corrected repeated resizing, slider step bounds, scaled screen rectangles and double-click coordinates.
+- Propagated layout invalidation, reserved grid spans and explicit cells, and measured wrapped flow rows for scrolling.
+- Applied global theme opacity once across inheritance and enabled namespaced theme command arguments.
 - Fixed color equality for empty sentinels, malformed hexadecimal parsing, and underscore validation in IDs.
-- Add regression coverage for all review findings that can run without a Minecraft world.
+- Added regression coverage for all review findings that can run without a Minecraft world.
 
 ## 1.0.0 for Minecraft 1.21.1
 

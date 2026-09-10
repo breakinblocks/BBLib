@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
+import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
 import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
@@ -22,14 +23,15 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 public final class BBLibClient {
+    /** Legacy identifiers retained for saved bindings; registration is now opt-in through HudKeyBindings. */
+    public static final String CATEGORY = "key.categories.bblib";
     public static final KeyMapping EDIT_HUD = new KeyMapping("key.bblib.edit_hud", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "key.categories.bblib");
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
     private BBLibClient() {
     }
@@ -40,7 +42,6 @@ public final class BBLibClient {
         }
         modBus.addListener(BBLibClient::registerReloadListeners);
         modBus.addListener(BBLibClient::registerGuiLayers);
-        modBus.addListener(BBLibClient::registerKeyMappings);
         NeoForge.EVENT_BUS.addListener(BBLibClient::registerClientCommands);
         NeoForge.EVENT_BUS.addListener(BBLibClient::onClientTick);
     }
@@ -53,20 +54,17 @@ public final class BBLibClient {
         HudLayer.register(event);
     }
 
-    private static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-        event.register(EDIT_HUD);
-    }
-
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientTasks.drain();
         BBLibCursor.tick();
+        HudKeyBindings.tick(mc);
         while (EDIT_HUD.consumeClick()) {
             if (mc.screen == null && mc.player != null) {
                 HudEditScreen.open();
             }
         }
-        if (mc.screen == null && mc.player != null) {
+        if (mc.player != null && (mc.screen == null || mc.screen instanceof HudEditScreen)) {
             HudRegistry.tick();
         }
     }

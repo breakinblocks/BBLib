@@ -203,14 +203,36 @@ Players can override any theme in `config/bblib/themes.json` (`default`, `opacit
 ### HUD elements
 
 ```java
-HudRegistry.register(MyMod.id("altar_info"),
-        new RowsHudElement<>(110, 2, RowsHudElement.lookedAtBlockEntity(AltarBlockEntity.class))
-                .row(a -> Component.literal("Tier " + a.getTier()))
-                .row(a -> Component.literal(a.getBlood() + " / " + a.getCapacity())),
+HudRegistry.register(MyMod.id("machine_info"),
+        new RowsHudElement<>(110, 2, RowsHudElement.lookedAtBlockEntity(MachineBlockEntity.class))
+                .row(machine -> Component.literal("Tier " + machine.getTier()))
+                .row(machine -> Component.literal(machine.getEnergy() + " / " + machine.getCapacity())),
         HudRegistry.Placement.at(0.01f, 0.30f));
 ```
 
-Any `HudElement` (a `Panel` with a `shouldRender` gate) can be registered with a default placement: an anchor, a fractional screen position, a pixel offset, a scale and an enabled flag. Placements are saved to `config/bblib/hud.json`. `/bblib hud` or the "Edit HUD Layout" key opens the editor: drag to move, right-click to toggle, scroll to scale, with Defaults, Save and Cancel.
+Any `HudElement` (a `Panel` with a `shouldRender` gate) can be registered with a default placement: an anchor, a fractional screen position, a pixel offset, a scale and an enabled flag. Placements are saved to `config/bblib/hud.json`. The identifier's namespace identifies the owning mod, so register your HUDs using your own mod ID.
+
+Open your mod's editor from an existing settings button or your own key handler:
+
+```java
+HudEditScreen.openFor(MyMod.MOD_ID); // Uses the installed mod's display name.
+// Or supply a translated display name explicitly:
+HudEditScreen.openFor(MyMod.MOD_ID, Component.translatable("gui.examplemod.name"));
+```
+
+The scoped editor allows dragging, toggling, and scaling only that mod's HUDs. Defaults and Save affect that scope; Cancel discards its staged edits. Other mods' HUDs keep rendering normally without editor controls. `new HudEditScreen(parent, modId, displayName)` supports screens that need an explicit parent.
+
+BBLib registers no HUD controls by default. For an optional binding managed by the library, call this from your client `RegisterKeyMappingsEvent` listener:
+
+```java
+KeyMapping editHud = HudKeyBindings.register(event, MyMod.MOD_ID,
+        Component.translatable("gui.examplemod.name"), "key.categories.examplemod",
+        "key.examplemod.edit_hud");
+```
+
+Supply your own unique translation key (for example, `"key.examplemod.edit_hud": "Edit HUD Layout"`) and translate your category (for example, `"key.categories.examplemod": "Example Mod"`) in your mod's language files. On 1.21.1, the category is a translation-key string and needs no separate registration. The helper registers one initially unbound key per mod and handles opening the scoped editor; duplicate mod IDs or helper translation keys are rejected. Keep this registration on the client side.
+
+`/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
 
 ### Cursor shapes, tasks and double clicks
 
