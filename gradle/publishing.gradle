@@ -1,0 +1,32 @@
+def loader = project.name
+def snapshot = project.version.toString().endsWith('-SNAPSHOT')
+def changelogFile = rootProject.file('CHANGELOG.md')
+def section = changelogFile.text.split('(?m)^## ')[1].readLines().drop(1).join('\n').trim()
+publishMods {
+    file = tasks.named('jar').flatMap { it.archiveFile }
+    version = "${project.version}+${loader}"
+    displayName = "[${minecraft_version}] ${mod_name} ${mod_version} (${loader})"
+    changelog = section
+    type = snapshot ? BETA : STABLE
+    modLoaders.add(loader)
+    curseforge {
+        projectId = curseforge_project_id
+        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+        minecraftVersions.add(minecraft_version)
+        javaVersions.add(JavaVersion.VERSION_25)
+        clientRequired = true
+        serverRequired = true
+        optional('jei')
+        if (loader == 'fabric') { requires('fabric-api') }
+    }
+    def modrinthId = providers.environmentVariable('MODRINTH_ID').getOrNull()
+    if (modrinthId != null) {
+        modrinth {
+            projectId = modrinthId
+            accessToken = providers.environmentVariable('MODRINTH_TOKEN')
+            minecraftVersions.add(minecraft_version)
+            optional('jei')
+            if (loader == 'fabric') { requires('fabric-api') }
+        }
+    }
+}

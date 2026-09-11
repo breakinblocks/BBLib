@@ -1,0 +1,9 @@
+accessWidener v2 official
+accessible class net/minecraft/client/gui/components/MultilineTextField$StringView
+extendable class net/minecraft/network/chat/TextColor
+accessible method net/minecraft/network/chat/TextColor <init> (ILjava/lang/String;)V
+mutable field net/minecraft/network/chat/TextColor NAMED_COLORS Ljava/util/Map;
+accessible field net/minecraft/client/Minecraft clientTickCount J
+accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
