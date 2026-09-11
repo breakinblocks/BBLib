@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Converted the project to common, NeoForge, and Fabric modules with separate loader artifacts and publishing tasks.
+- Added Fabric support for the GUI toolkit, scoped HUD editor, themes, commands, networking, and JEI integration.
+- Replaced loader-specific fluid values, event subscriptions, and payload contexts in shared APIs with portable equivalents and loader adapters.
+- Retained saved HUD layouts, configuration paths, and NBT editor validation across both loaders.
+
 - Added mod-specific HUD editors with scoped movement, visibility, scaling, defaults, and save actions.
 - Kept other mods' HUDs rendering without editor controls while a scoped editor was open.
 - Added opt-in HUD keybindings using each consuming mod's controls category, display name, and translation key.

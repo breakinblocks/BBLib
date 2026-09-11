@@ -1,6 +1,6 @@
 # BBLib
 
-BBLib is a shared library mod for NeoForge 1.21.1 (Java 21). It exists so that Breakin Blocks mods can stop re-implementing the same screens, overlays and helpers. It ships:
+BBLib is a shared library mod for NeoForge and Fabric 1.21.1 (Java 21). It exists so that Breakin Blocks mods can stop re-implementing the same screens, overlays and helpers. It ships:
 
 - A retained-mode **GUI toolkit** with themes, layouts, draggable and resizable windows, modal layers, context menus, a color picker, a multi-line text editor, HUD overlays with an in-game layout editor, and about forty ready-made widgets.
 - A **utility layer**: an RGBA color value type with palettes, math and chunk helpers, a chat-format-code parser, custom named text colors, item and fluid keys, search term parsing, and network codec helpers.
@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge 1.21.1 (Java 21). It exists so that B
 - **JEI hooks** so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - **Menu helpers**: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.1`. The jar is `bblib-1.21.1-1.0.1.jar`.
+Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.1`. Loader jars are `bblib-neoforge-1.21.1-1.0.1.jar` and `bblib-fabric-1.21.1-1.0.1.jar`. The common jar is a development dependency, not an installable mod.
 
 ## Adding it to a mod
 
@@ -17,22 +17,40 @@ repositories {
     maven { url = "https://maven.breakinblocks.com/releases" }
 }
 dependencies {
-    implementation "com.breakinblocks.bblib:bblib:1.21.1-1.0.1"
+    // NeoForge module:
+    implementation "com.breakinblocks.bblib:bblib-neoforge:1.21.1-1.0.1"
+    // Fabric module (Loom):
+    // modImplementation "com.breakinblocks.bblib:bblib-fabric:1.21.1-1.0.1"
+    // Shared module (Mojang mappings):
+    // compileOnly "com.breakinblocks.bblib:bblib-common:1.21.1-1.0.1"
 }
 ```
 
-Declare `bblib` as a required dependency in `neoforge.mods.toml`. JEI is optional; the plugin only activates when JEI is present.
+Declare `bblib` as a required dependency in your loader metadata (`neoforge.mods.toml` or `fabric.mod.json`). Fabric also requires Fabric API. JEI is optional on both loaders. These multiloader coordinates apply to the next release; this conversion has not been published.
 
 ## Building and running
 
 ```bash
-./gradlew build          # jar in build/libs/
-./gradlew test           # JUnit tests (utilities, UI behavior, and NBT editing)
-./gradlew runClient      # dev client; set recipe_viewer=jei in gradle.properties to include JEI
-./gradlew runServer      # dev server
+./gradlew build                 # both loader jars in neoforge/build/libs and fabric/build/libs
+./gradlew test                  # shared regression suite on both loader classpaths
+./gradlew :neoforge:runClient   # NeoForge development client
+./gradlew :fabric:runClient     # Fabric development client
+./gradlew :neoforge:runServer   # NeoForge dedicated server
+./gradlew :fabric:runServer     # Fabric dedicated server
 ```
 
-Access transformers are in `META-INF/accesstransformer.cfg`, mixins in `bblib.mixins.json`. Both go through ModDevGradle and are declared in the mod metadata template under `src/main/templates`.
+Set `recipe_viewer=jei` in `gradle.properties` to include JEI in development runs. Java 21 and the checked-in Gradle wrapper are required. The module layout, convention plugins, and service-loader adapters follow Graveless.
+
+Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations live in each loader's resources. Use `:neoforge:publishMod` or `:fabric:publishMod` to publish a loader's jar and Maven artifacts; `:common:publish` publishes the shared development artifact. Publishing requires the existing Maven and mod-host environment variables.
+
+### Migrating integrations to the shared API
+
+- Import `com.breakinblocks.bblib.fluid.FluidStack` for fluid widgets, `FluidKey`, and `MenuSync`. This immutable display value uses millibuckets on both loaders. Convert NeoForge values with `NeoForgeFluids.fromStack(stack)` / `toStack(value)`. Convert Fabric variants and droplet amounts with `FabricFluids.fromVariant(variant, droplets)` / `toVariant(value)`. Fabric amounts and capacities must be converted with `toMillibuckets`; sub-millibucket remainders are rounded down for display. These adapters are for UI values, not lossless storage transfers.
+- Pass `event::register` to HUD key helpers on NeoForge, or `KeyBindingHelper::registerKeyBinding` during Fabric client initialization. The helper still registers nothing automatically.
+- Subscribe with `CustomClickEvent.registerListener(event -> ...)` and `RegisterTextColorsEvent.registerListener(event -> ...)` during mod initialization. These callbacks are shared across loaders and are no longer NeoForge event-bus events. Color listeners registered after BBLib initializes are invoked immediately, so registration works regardless of mod initialization order.
+- Register payloads through `NetUtil.registerC2S(type, codec, handler)` and `registerS2C(type, codec, handler)` during mod initialization. NeoForge queues registration until its payload registration event; Fabric registers immediately. Handlers receive BBLib's `PayloadContext`; use `enqueueWork` for game-state changes. Packet IDs, codecs, NBT permission checks, and editor-session validation were retained.
+
+The public GUI layout and HUD ownership APIs remain shared. Config paths and saved HUD placements are unchanged.
 
 ## Package map
 
@@ -225,14 +243,16 @@ The scoped editor allows dragging, toggling, and scaling only that mod's HUDs. D
 BBLib registers no HUD controls by default. For an optional binding managed by the library, call this from your client `RegisterKeyMappingsEvent` listener:
 
 ```java
-KeyMapping editHud = HudKeyBindings.register(event, MyMod.MOD_ID,
+KeyMapping editHud = HudKeyBindings.register(event::register, MyMod.MOD_ID,
         Component.translatable("gui.examplemod.name"), "key.categories.examplemod",
         "key.examplemod.edit_hud");
 ```
 
+On Fabric, pass `KeyBindingHelper::registerKeyBinding` in place of `event::register` from your `ClientModInitializer`.
+
 Supply your own unique translation key (for example, `"key.examplemod.edit_hud": "Edit HUD Layout"`) and translate your category (for example, `"key.categories.examplemod": "Example Mod"`) in your mod's language files. On 1.21.1, the category is a translation-key string and needs no separate registration. The helper registers one initially unbound key per mod and handles opening the scoped editor; duplicate mod IDs or helper translation keys are rejected. Keep this registration on the client side.
 
-`/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
+`/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event::register)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
 
 ### Cursor shapes, tasks and double clicks
 
@@ -250,7 +270,7 @@ For richer actions, implement `UiActionHandler` on the menu and call `BBNetworki
 
 - `color.Color` is an immutable RGBA value type with an `EMPTY` singleton (any fully transparent color collapses to it), canonical black and white alpha tables, `fromString` (`#RRGGBB`, `#AARRGGBB`, named words such as `light_blue`), `fromJson`, JSON, string and stream codecs, `withTint`, `lerp`, `addBrightness`, HSB conversion and a `MutableColor` subclass. `ColorTables` holds the 16 chat formatting colors and a 256 color palette.
 - `math.Bits` (bit flags, packing, big-endian readers and writers, UUID lists), `XZ` and `ChunkDimPos` (chunk and region coordinates, region file names), `MathUtil` (interpolation, mapping, modulo, square spiral iteration).
-- `text.FormatParser` parses `&`-style format codes with `&#RRGGBB`, the `&z` rainbow code and `{substitutions}`; `StringUtil` (id normalisation, number formatting with `K`/`M`/`B`, snake and camel case, property parsing), `TimeUtil`, `TooltipList`, `ComponentUtil` (`hotkeyTooltip`, `translatedDimension`, `withLinks`). Custom named text colors are collected through `RegisterTextColorsEvent` and resolve in JSON text; the library registers `bblib:rainbow`.
+- `text.FormatParser` parses `&`-style format codes with `&#RRGGBB`, the `&z` rainbow code and `{substitutions}`; `StringUtil` (id normalisation, number formatting with `K`/`M`/`B`, snake and camel case, property parsing), `TimeUtil`, `TooltipList`, `ComponentUtil` (`hotkeyTooltip`, `translatedDimension`, `withLinks`). Custom named text colors are collected through `RegisterTextColorsEvent.registerListener` and resolve in JSON text; the library registers `bblib:rainbow`.
 - `item.ItemKey`, `FluidKey` and `ContainerKey` are hash keys (item and components, fluid and components, double chest halves in either order); `ItemStackSet` is an insertion-ordered set keyed that way; `ModNames` resolves display names by namespace; `FluidTextures` looks up still sprites and tints; `CraftingRemainderSetter.set(item, remainder)` assigns a crafting remainder after registration.
 - `util.Lazy`, `OptionalBoolean`, `ChainedBooleanSupplier`, `BooleanConsumer`, `MapUtil`, `SearchTerms` (`@mod`, `#tag` and plain terms, all must match), `NbtUtil.getSizeInBytes`.
 - `net.NetUtil`: `registerC2S`/`registerS2C` (server-side S2C registration without a client handler), channel-aware `sendTo`/`sendToAll`, an enum stream codec, and 7, 8 and 9 argument composite stream codecs.
@@ -276,7 +296,7 @@ On accept the client sends the edited compound back (if under 30000 bytes); the 
 - `ItemCraftingRemainderMixin`: makes the crafting remainder settable.
 - `MultilineTextFieldAccessor` (client): exposes the selection cursor used by `TextArea`.
 
-Access transformer entries open `MultilineTextField$StringView`, make `TextColor` extendable with its constructor and `NAMED_COLORS` accessible, and expose `Minecraft.clientTickCount` for the rainbow color phase.
+The access transformer and matching access widener open `MultilineTextField$StringView`, make `TextColor` extendable with its constructor accessible, and expose `Minecraft.clientTickCount` for the rainbow color phase.
 
 ## Commands
 
@@ -292,12 +312,14 @@ Server: `/bblib nbtedit block|entity|player|item`.
 ## Layout of this repository
 
 ```
-src/main/java/com/breakinblocks/bblib/   sources (see package map)
-src/main/resources/assets/bblib/         lang file and NBT type sprites
-src/main/resources/META-INF/             access transformer
-src/main/resources/bblib.mixins.json     mixin config
-src/main/templates/META-INF/             neoforge.mods.toml template (expanded at build time)
-src/test/java/                           JUnit tests
+common/src/main/java/        shared toolkit, utilities, payloads, and service interfaces
+common/src/main/resources/  assets, common mixins, access transformer and access widener
+common/src/sharedTest/java/ regression tests compiled and run against both loaders
+neoforge/src/main/          NeoForge entrypoints, service adapters, JEI integration, metadata
+fabric/src/main/            Fabric entrypoints, service adapters, JEI integration, metadata
+neoforge/src/test/          NeoForge-specific registration tests
+fabric/src/test/            Fabric-specific registration and adapter tests
+buildSrc/                   shared Gradle convention plugins
 ```
 
 ## License

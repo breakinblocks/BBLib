@@ -1,0 +1,25 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom-remap'
+    id 'me.modmuss50.mod-publish-plugin'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
+    if (recipe_viewer == 'jei') { modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}" }
+}
+
+loom {
+    accessWidenerPath = project(':common').file('src/main/resources/bblib.accesswidener')
+    runs {
+        client { client(); ideConfigGenerated(true); runDir('runs/client') }
+        server { server(); ideConfigGenerated(true); runDir('runs/server') }
+    }
+}
+tasks.named('processResources') { exclude 'META-INF/accesstransformer.cfg' }
+
+apply from: rootProject.file('gradle/publishing.gradle')

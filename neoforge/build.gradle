@@ -1,0 +1,25 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+    id 'me.modmuss50.mod-publish-plugin'
+}
+
+neoForge {
+    version = neo_version
+    accessTransformers.from(project(':common').file('src/main/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        configureEach { gameDirectory = file("runs/${name}") }
+    }
+    mods { "${mod_id}" { sourceSet sourceSets.main } }
+}
+
+dependencies {
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    if (recipe_viewer == 'jei') { localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}" }
+}
+
+tasks.named('processResources') { exclude '**/*.accesswidener' }
+
+apply from: rootProject.file('gradle/publishing.gradle')

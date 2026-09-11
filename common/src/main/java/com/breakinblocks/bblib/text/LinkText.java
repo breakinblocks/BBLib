@@ -1,0 +1,27 @@
+package com.breakinblocks.bblib.text;
+
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import java.util.regex.Pattern;
+
+/** URL detection used by platforms without a chat-link helper. */
+public final class LinkText {
+    private static final Pattern URL = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>]+");
+    private LinkText() {}
+
+    public static Component withLinks(String text) {
+        var result = Component.empty();
+        var matcher = URL.matcher(text);
+        int end = 0;
+        while (matcher.find()) {
+            int linkEnd = matcher.end();
+            while (linkEnd > matcher.start() && ".,;:!?)]}".indexOf(text.charAt(linkEnd - 1)) >= 0) linkEnd--;
+            String label = text.substring(matcher.start(), linkEnd);
+            String url = label.regionMatches(true, 0, "www.", 0, 4) ? "https://" + label : label;
+            result.append(text.substring(end, matcher.start()));
+            result.append(Component.literal(label).withStyle(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))));
+            end = linkEnd;
+        }
+        return result.append(text.substring(end));
+    }
+}

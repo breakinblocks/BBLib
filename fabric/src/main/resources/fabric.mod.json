@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.breakinblocks.bblib.fabric.BBLibFabric"],
+    "client": ["com.breakinblocks.bblib.client.BBLibClient"],
+    "jei_mod_plugin": ["com.breakinblocks.bblib.integration.jei.BBJeiPlugin"]
+  },
+  "mixins": ["bblib.mixins.json", "bblib.fabric.mixins.json"],
+  "accessWidener": "bblib.accesswidener",
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=${fabric_version}"
+  },
+  "suggests": {"jei": "*"}
+}
