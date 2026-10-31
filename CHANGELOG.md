@@ -24,6 +24,8 @@
 - Limited `/bblib demo` to development environments, so players in distributed packs no longer see it.
 - Added worked UI examples in `docs/ui-examples.md`, kept as compiled test sources that `ExamplesDocTest` checks against the page.
 
+- Added `select(index, notify)` and `selectItem(item, notify)` to `ListView` and `PagedGrid`, and `onSelect` and `selectable(true)` to `PagedGrid`. The one-argument methods behave as before.
+
 ## 1.0.1 for Minecraft 26.1.2
 
 - Preserved NBT target dimensions and entity UUIDs, rejected replaced block entities, and prevented string truncation and character loss during editing.

@@ -178,6 +178,8 @@ Display: `KeyValueRows`, `ProgressBar` (procedural or textured, both axes, block
 
 Containers: `Panel`, `ScrollPanel` (one axis, `reserveBarSpace` policy, `reveal(rect)`), `FilteredListPanel` (substring filter over child labels with `visibleCount()`), `CollapsibleGroups` (grouped rows with headers, expand and collapse all, `+`/`=`/`-` hotkeys, collapse state kept across rebuilds), `ListView<T>` (virtualised rows, filter, selection, row tooltips, double click, keyboard), `PagedGrid<T>` (row-scrolling grid with selection, double click, fluid cell renderer, JEI ingredient lookup), `Window` (title bar, close, collapse, drag, resize), `FormWindow`.
 
+Selection in `ListView` and `PagedGrid` follows one rule: `select(index)` calls `onSelect` and `selectItem(item)` does not. Both take a `notify` flag when you need the other behavior, for example `selectItem(added, true)` after adding an item. `PagedGrid` selects on left click once `selectable(true)` is set.
+
 3D: `EntityView` (mouse follow, auto spin, or orbit drag) and `Viewport3D` (orbit and zoom; `Viewport3D.ofBlock` renders a block state). Both go through the 26.1 picture-in-picture pipeline: `EntityView` builds an `EntityRenderState`, `Viewport3D` submits a `ViewportRenderState` handled by `ViewportRenderer`, which the mod registers on `RegisterPictureInPictureRenderersEvent`.
 
 Color: `ColorPicker` (hue/saturation disc, brightness bar, optional alpha bar with checkerboard, hex field, palette menu, 16 swatches, recent colors, live preview, Shift+Enter accepts and Escape restores the original) with `Palette` presets for chat colors, dye colors, Nord, reds, greens and blues.

@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -35,6 +36,9 @@ public class PagedGrid<T> extends Widget {
     private int cellSize = 18;
     private int scrollRow;
     private int selected = -1;
+    private boolean selectable;
+    @Nullable
+    private Consumer<T> onSelect;
     @Nullable
     private BiConsumer<T, Integer> onClick;
     @Nullable
@@ -111,16 +115,36 @@ public class PagedGrid<T> extends Widget {
         return this;
     }
 
+    public PagedGrid<T> onSelect(@Nullable Consumer<T> onSelect) {
+        this.onSelect = onSelect;
+        return this;
+    }
+
+    public PagedGrid<T> selectable(boolean selectable) {
+        this.selectable = selectable;
+        return this;
+    }
+
     public int selectedIndex() {
         return selected;
     }
 
     public void select(int index) {
-        selected = index >= 0 && index < items.get().size() ? index : -1;
+        select(index, true);
+    }
+
+    public void select(int index, boolean notify) {
+        List<T> list = items.get();
+        selected = index >= 0 && index < list.size() ? index : -1;
+        if (notify && selected >= 0 && onSelect != null) onSelect.accept(list.get(selected));
     }
 
     public void selectItem(@Nullable T item) {
-        selected = item == null ? -1 : items.get().indexOf(item);
+        selectItem(item, false);
+    }
+
+    public void selectItem(@Nullable T item, boolean notify) {
+        select(item == null ? -1 : items.get().indexOf(item), notify);
     }
 
     @Nullable
@@ -237,6 +261,7 @@ public class PagedGrid<T> extends Widget {
         }
         int index = indexAt(lx, ly);
         if (index < 0) return false;
+        if (button == 0 && selectable) select(index, true);
         if (onClick != null) onClick.accept(items.get().get(index), button);
         return true;
     }

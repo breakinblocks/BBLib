@@ -168,6 +168,10 @@ public class ListView<T> extends Widget {
     }
 
     public void select(int index) {
+        select(index, true);
+    }
+
+    public void select(int index, boolean notify) {
         List<T> list = currentItems();
         if (index < 0 || index >= list.size()) {
             selected = -1;
@@ -175,13 +179,15 @@ public class ListView<T> extends Widget {
         }
         selected = index;
         revealSelection();
-        if (onSelect != null) onSelect.accept(list.get(index));
+        if (notify && onSelect != null) onSelect.accept(list.get(index));
     }
 
     public void selectItem(T item) {
-        int index = currentItems().indexOf(item);
-        selected = index;
-        if (index >= 0) revealSelection();
+        selectItem(item, false);
+    }
+
+    public void selectItem(T item, boolean notify) {
+        select(currentItems().indexOf(item), notify);
     }
 
     public void clearSelection() {

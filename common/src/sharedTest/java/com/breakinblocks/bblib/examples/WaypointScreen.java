@@ -121,8 +121,7 @@ public class WaypointScreen extends BBScreen {
             Waypoint renamed = new Waypoint(text.strip(), w.pos(), w.color());
             waypoints.set(waypoints.indexOf(w), renamed);
             list.invalidateFilter();
-            list.selectItem(renamed);
-            selected = renamed;
+            list.selectItem(renamed, true);
         });
         overlay.open(root, renameButton, 0, renameButton.height(), EditSession.of(accepted -> {
         }));
