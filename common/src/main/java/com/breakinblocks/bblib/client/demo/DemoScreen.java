@@ -22,7 +22,9 @@ import com.breakinblocks.bblib.ui.widget.CycleButton;
 import com.breakinblocks.bblib.ui.widget.Dropdown;
 import com.breakinblocks.bblib.ui.widget.EntityView;
 import com.breakinblocks.bblib.ui.widget.FluidGauge;
+import com.breakinblocks.bblib.ui.widget.FormRows;
 import com.breakinblocks.bblib.ui.widget.Graph;
+import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.ItemView;
 import com.breakinblocks.bblib.ui.widget.KeyValueRows;
 import com.breakinblocks.bblib.ui.widget.Label;
@@ -74,6 +76,11 @@ public class DemoScreen extends BBScreen {
     private double sliderValue = 40;
     private int stepperValue = 16;
     private String typed = "";
+    private String formName = "Steve";
+    private int formLimit = 16;
+    private boolean formEnabled = true;
+    private Mode formMode = Mode.WHITELIST;
+    private double formVolume = 0.5;
     @Nullable
     private Window mainWindow;
 
@@ -94,8 +101,33 @@ public class DemoScreen extends BBScreen {
         tabs.addTab(Component.translatable("gui.bblib.demo.lists"), buildLists());
         tabs.addTab(Component.translatable("gui.bblib.demo.three_d"), build3d());
         tabs.addTab(Component.translatable("gui.bblib.demo.layout"), buildLayout());
+        tabs.addTab(Component.translatable("gui.bblib.demo.forms"), buildForms());
         main.add(tabs, LayoutData.filled());
         openCentered(main);
+    }
+
+    private Panel buildForms() {
+        ScrollPanel scroll = new ScrollPanel().padding(4);
+        scroll.layout(LinearLayout.vertical(0));
+        TextField name = new TextField().validator(s -> !s.isBlank(), Component.literal("Enter a name"));
+        name.setValue(formName);
+        name.responder(s -> formName = s);
+        IntField limit = new IntField().range(1, 64);
+        limit.setValue(formLimit);
+        limit.onValue(v -> formLimit = v);
+        FormRows form = new FormRows()
+                .section("Profile")
+                .row("Name", name)
+                .row("Limit", limit)
+                .section("Behavior")
+                .row("Mode", new Dropdown<>(List.of(Mode.values()), m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))))
+                        .bind(() -> formMode, m -> formMode = m))
+                .row("Enabled", new Checkbox(Component.literal("Run when loaded"), formEnabled, v -> formEnabled = v))
+                .row("Volume", new Slider(0, 1).bind(() -> formVolume, v -> formVolume = v).step(0.05)
+                        .formatter(v -> Component.literal(Math.round(v * 100) + "%")))
+                .row("Hidden unless enabled", new Label(Component.literal("Only visible while Enabled is ticked")).visibleWhen(() -> formEnabled));
+        scroll.add(form, LayoutData.filled());
+        return scroll;
     }
 
     private Panel buildControls() {
