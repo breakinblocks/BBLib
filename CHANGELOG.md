@@ -21,6 +21,8 @@
 - Treated a validator that throws as invalid instead of letting the exception reach the render loop.
 
 - Closed a `BBScreen` when its last window or layer closes, so the close box or Escape no longer leaves an empty dimmed screen behind. `closeWhenEmpty(false)` keeps the screen open.
+- Limited `/bblib demo` to development environments, so players in distributed packs no longer see it.
+- Added worked UI examples in `docs/ui-examples.md`, kept as compiled test sources that `ExamplesDocTest` checks against the page.
 
 ## 1.0.1 for Minecraft 26.1.2
 

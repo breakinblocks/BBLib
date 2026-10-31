@@ -12,6 +12,7 @@ import java.util.Map;
 
 public final class NeoForgePlatformHelper implements IPlatformHelper {
     public boolean isClient() { return FMLEnvironment.getDist().isClient(); }
+    public boolean isDevelopmentEnvironment() { return !FMLEnvironment.isProduction(); }
     public boolean isModLoaded(String id) { return ModList.get().isLoaded(id); }
     public Path configDirectory() { return FMLPaths.CONFIGDIR.get(); }
     public Map<String, String> modNames() {
