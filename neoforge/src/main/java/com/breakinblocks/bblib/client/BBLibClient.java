@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.doc.UiLayoutLoader;
 import com.breakinblocks.bblib.ui.doc.UiLayouts;
+import com.breakinblocks.bblib.ui.doc.editor.UiEditorScreen;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
@@ -109,7 +110,22 @@ public final class BBLibClient {
                                     Identifier id = IdentifierArgument.getId(ctx, "id");
                                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
                                     return 1;
-                                }))))
+                                })))
+                        .then(LiteralArgumentBuilder.<CommandSourceStack>literal("edit")
+                                .executes(ctx -> {
+                                    Minecraft.getInstance().execute(() -> UiEditorScreen.open(null));
+                                    return 1;
+                                })
+                                .then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
+                                        .suggests((ctx, builder) -> {
+                                            for (Identifier id : UiLayouts.ids()) builder.suggest(id.toString());
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(ctx -> {
+                                            Identifier id = IdentifierArgument.getId(ctx, "id");
+                                            Minecraft.getInstance().execute(() -> UiEditorScreen.open(id));
+                                            return 1;
+                                        }))))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (Identifier id : Themes.ids()) {

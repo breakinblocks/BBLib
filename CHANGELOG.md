@@ -36,6 +36,7 @@
 - Added `MenuBar`, a window menu strip whose menus open under their titles and switch as the mouse moves across them, and `openContextMenu(items, anchor, offsetX, offsetY)`.
 - Added JSON UI layouts: `UiDocument` and `UiNode` describe a widget tree, `WidgetTypes` registers the built-in and mod widget types with their properties, `UiBuilder` builds a document with per-id overrides, `LayoutScreen` opens one, and layouts load from `assets/<namespace>/bblib/ui/` or `config/bblib/ui/`.
 - Added `JavaExporter`, which turns a UI layout into Java source with one statement per widget property.
+- Added an in-game UI layout editor (`/bblib ui edit [id]`, development environments only) with a widget palette, structure list, property panel, drag to move and resize, undo and redo, preview mode, and saving into the mod's sources or `config/bblib/ui/`.
 
 ## 1.0.1 for Minecraft 26.1.2
 

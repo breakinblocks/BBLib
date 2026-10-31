@@ -1,0 +1,846 @@
+package com.breakinblocks.bblib.ui.doc.editor;
+
+import com.breakinblocks.bblib.BBLib;
+import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.core.LayoutData;
+import com.breakinblocks.bblib.ui.core.Panel;
+import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validator;
+import com.breakinblocks.bblib.ui.core.Widget;
+import com.breakinblocks.bblib.ui.doc.JavaExporter;
+import com.breakinblocks.bblib.ui.doc.PropertySpec;
+import com.breakinblocks.bblib.ui.doc.UiDocument;
+import com.breakinblocks.bblib.ui.doc.UiLayouts;
+import com.breakinblocks.bblib.ui.doc.UiNode;
+import com.breakinblocks.bblib.ui.doc.WidgetType;
+import com.breakinblocks.bblib.ui.doc.WidgetTypes;
+import com.breakinblocks.bblib.ui.geom.Insets;
+import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.layout.LinearLayout;
+import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.screen.BBScreen;
+import com.breakinblocks.bblib.ui.util.Modifiers;
+import com.breakinblocks.bblib.ui.widget.Confirm;
+import com.breakinblocks.bblib.ui.widget.Label;
+import com.breakinblocks.bblib.ui.widget.ListView;
+import com.breakinblocks.bblib.ui.widget.MenuBar;
+import com.breakinblocks.bblib.ui.widget.MenuItem;
+import com.breakinblocks.bblib.ui.widget.Prompt;
+import com.breakinblocks.bblib.ui.widget.ScrollPanel;
+import com.breakinblocks.bblib.ui.widget.TextArea;
+import com.breakinblocks.bblib.ui.widget.TextField;
+import com.breakinblocks.bblib.ui.widget.Toasts;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class UiEditorScreen extends BBScreen {
+    private static final Set<String> SEEDED = Set.of("text", "label", "title", "options", "item");
+    private static final Set<String> NAMED_CATEGORIES = Set.of("Containers", "Controls", "Input");
+    private static final int LEFT_WIDTH = 112;
+
+    private record TreeRow(UiNode node, int depth) {
+    }
+
+    private record PaletteRow(@Nullable WidgetType<?> type, String category) {
+    }
+
+    private UiDocument document;
+    @Nullable
+    private Identifier layoutId;
+    @Nullable
+    private Path file;
+    private boolean dirty;
+    @Nullable
+    private UiNode selected;
+    @Nullable
+    private Identifier previewTheme;
+    private Component message = Component.empty();
+    private final EditorHistory history = new EditorHistory();
+    private final EditorCanvas canvas;
+    private final List<TreeRow> treeRows = new ArrayList<>();
+    private final List<PaletteRow> paletteRows = new ArrayList<>();
+    @Nullable
+    private ListView<TreeRow> tree;
+    @Nullable
+    private ScrollPanel properties;
+
+    public UiEditorScreen(@Nullable Identifier id, @Nullable Screen parent) {
+        super(Component.literal("UI editor"), parent);
+        canvas = new EditorCanvas(this);
+        UiDocument existing = id == null ? null : UiLayouts.get(id);
+        document = existing != null ? existing : UiDocument.blank(id == null ? "Untitled" : id.getPath());
+        layoutId = id;
+        selected = document.root();
+    }
+
+    public static void open(@Nullable Identifier id) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new UiEditorScreen(id, mc.screen));
+    }
+
+    public UiDocument document() {
+        return document;
+    }
+
+    @Nullable
+    public UiNode selected() {
+        return selected;
+    }
+
+    @Nullable
+    public Identifier layoutId() {
+        return layoutId;
+    }
+
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    @Override
+    protected void build(UiRoot root) {
+        Panel main = new Panel().layout(LinearLayout.vertical(0));
+        main.background((panel, g) -> g.fill(panel.localRect(), g.color(ColorToken.WINDOW_BG)));
+        main.setBounds(new Rect(0, 0, width, height));
+        root.add(main);
+        main.add(menuBar(), LayoutData.create().height(MenuBar.DEFAULT_HEIGHT).fill(true));
+
+        Panel body = new Panel().layout(LinearLayout.horizontal(2)).padding(2);
+        main.add(body, LayoutData.weighted(1).fill(true));
+
+        Panel left = new Panel().layout(LinearLayout.vertical(2));
+        body.add(left, LayoutData.create().width(LEFT_WIDTH).fill(true));
+
+        Panel palettePanel = new Panel().layout(LinearLayout.vertical(0)).chrome(Panel.Chrome.PANEL).header(Component.literal("Widgets")).padding(1);
+        left.add(palettePanel, LayoutData.weighted(1).fill(true));
+        rebuildPalette();
+        ListView<PaletteRow> palette = new ListView<>(() -> paletteRows, this::renderPaletteRow).rowHeight(11).selectable(false).background(false);
+        palette.onClick((row, button) -> {
+            if (row.type() != null && button == InputConstants.MOUSE_BUTTON_LEFT) insert(newNode(row.type()), null);
+        });
+        palette.rowTooltip(row -> row.type() == null ? List.of() : List.of(Component.literal(row.type().name()).withStyle(s -> s.withColor(0xAAAAAA))));
+        palettePanel.add(palette, LayoutData.weighted(1).fill(true));
+
+        Panel treePanel = new Panel().layout(LinearLayout.vertical(0)).chrome(Panel.Chrome.PANEL).header(Component.literal("Structure")).padding(1);
+        left.add(treePanel, LayoutData.weighted(1.2f).fill(true));
+        tree = new ListView<>(() -> treeRows, this::renderTreeRow).rowHeight(11).background(false);
+        tree.onSelect(row -> select(row.node()));
+        tree.onClick((row, button) -> {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                select(row.node());
+                openNodeMenu(row.node(), null, 0, 0);
+            }
+        });
+        treePanel.add(tree, LayoutData.weighted(1).fill(true));
+
+        body.add(canvas, LayoutData.weighted(1).fill(true));
+
+        properties = new ScrollPanel().padding(3);
+        properties.layout(LinearLayout.vertical(0));
+        properties.chrome(Panel.Chrome.PANEL).header(Component.literal("Properties"));
+        body.add(properties, LayoutData.create().width(Math.max(140, Math.min(190, width / 4))).fill(true));
+
+        Label status = new Label(Component.empty()).text(this::statusText).dim();
+        status.tooltip(() -> {
+            Path target = file != null ? file : layoutId != null ? LayoutFiles.saveTarget(layoutId) : null;
+            return target == null ? List.of() : List.of(Component.literal(LayoutFiles.describe(target)));
+        });
+        main.add(status, LayoutData.create().height(11).fill(true).margin(new Insets(3, 1, 3, 0)));
+
+        if (previewTheme != null) canvas.theme(Themes.find(previewTheme));
+        canvas.rebuild();
+        refreshTree();
+        refreshProperties();
+    }
+
+    private MenuBar menuBar() {
+        return new MenuBar()
+                .menu("File", () -> List.of(
+                        MenuItem.of(Component.literal("New...  Ctrl+N"), this::newLayout),
+                        MenuItem.of(Component.literal("Open...  Ctrl+O"), this::openPrompt),
+                        MenuItem.of(Component.literal("Save  Ctrl+S"), this::save),
+                        MenuItem.of(Component.literal("Save as..."), this::saveAs),
+                        MenuItem.of(Component.literal("Reload from disk"), this::reload).enabled(layoutId != null),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.literal("Export Java"), this::exportJava),
+                        MenuItem.of(Component.literal("Copy layout JSON"), this::copyDocument),
+                        MenuItem.of(Component.literal("Paste layout JSON"), this::pasteDocument),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.literal("Close"), this::onEscape)))
+                .menu("Edit", () -> List.of(
+                        MenuItem.of(Component.literal("Undo  Ctrl+Z"), this::undo).enabled(history.canUndo()),
+                        MenuItem.of(Component.literal("Redo  Ctrl+Y"), this::redo).enabled(history.canRedo()),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.literal("Copy  Ctrl+C"), this::copyNode).enabled(selected != null),
+                        MenuItem.of(Component.literal("Paste  Ctrl+V"), this::pasteNode),
+                        MenuItem.of(Component.literal("Duplicate  Ctrl+D"), this::duplicate).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Delete  Del"), this::delete).enabled(canEditSelected()),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.literal("Move up  Alt+Up"), () -> moveSelected(-1)).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Move down  Alt+Down"), () -> moveSelected(1)).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(canEditSelected())))
+                .menu("Insert", () -> insertItems(null))
+                .menu("View", () -> List.of(
+                        MenuItem.of(Component.literal(canvas.isPreviewing() ? "Stop preview  P" : "Preview  P"), this::togglePreview),
+                        MenuItem.of(Component.literal(canvas.showsGrid() ? "Hide grid" : "Show grid"), () -> canvas.setGrid(!canvas.showsGrid())),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.literal("Zoom in  Ctrl+="), () -> canvas.setZoom(canvas.zoom() + 0.25f)),
+                        MenuItem.of(Component.literal("Zoom out  Ctrl+-"), () -> canvas.setZoom(canvas.zoom() - 0.25f)),
+                        MenuItem.of(Component.literal("Reset view  Ctrl+0"), canvas::resetView),
+                        MenuItem.separator(),
+                        MenuItem.subMenu(Component.literal("Preview theme"), themeItems())));
+    }
+
+    private List<MenuItem> themeItems() {
+        List<MenuItem> items = new ArrayList<>();
+        items.add(MenuItem.of(Component.literal((previewTheme == null ? "> " : "") + "Default"), () -> setPreviewTheme(null)));
+        for (Identifier id : Themes.ids()) {
+            items.add(MenuItem.of(Component.literal((id.equals(previewTheme) ? "> " : "") + id), () -> setPreviewTheme(id)));
+        }
+        return items;
+    }
+
+    private void setPreviewTheme(@Nullable Identifier id) {
+        previewTheme = id;
+        canvas.theme(id == null ? null : Themes.find(id));
+    }
+
+    private List<MenuItem> insertItems(@Nullable UiNode container) {
+        Map<String, List<MenuItem>> byCategory = new LinkedHashMap<>();
+        for (WidgetType<?> type : WidgetTypes.all()) {
+            byCategory.computeIfAbsent(type.category(), c -> new ArrayList<>())
+                    .add(MenuItem.of(Component.literal(type.displayName()), () -> insert(newNode(type), container)));
+        }
+        List<MenuItem> items = new ArrayList<>();
+        byCategory.forEach((category, entries) -> items.add(MenuItem.subMenu(Component.literal(category), entries)));
+        return items;
+    }
+
+    private void rebuildPalette() {
+        paletteRows.clear();
+        Map<String, List<WidgetType<?>>> byCategory = new LinkedHashMap<>();
+        for (WidgetType<?> type : WidgetTypes.all()) {
+            byCategory.computeIfAbsent(type.category(), c -> new ArrayList<>()).add(type);
+        }
+        byCategory.forEach((category, types) -> {
+            paletteRows.add(new PaletteRow(null, category));
+            for (WidgetType<?> type : types) paletteRows.add(new PaletteRow(type, category));
+        });
+    }
+
+    private void renderPaletteRow(com.breakinblocks.bblib.ui.render.UiGraphics g, PaletteRow row, int index, Rect rect, boolean hovered, boolean selectedRow) {
+        if (row.type() == null) {
+            g.text(Component.literal(row.category()), rect.x() + 2, rect.y() + 2, g.color(ColorToken.TEXT_TITLE), false);
+            return;
+        }
+        if (hovered) Painter.hoverTint(g, rect);
+        g.text(Component.literal(row.type().displayName()), rect.x() + 8, rect.y() + 2, g.color(hovered ? ColorToken.TEXT : ColorToken.TEXT_DIM), false);
+    }
+
+    private void renderTreeRow(com.breakinblocks.bblib.ui.render.UiGraphics g, TreeRow row, int index, Rect rect, boolean hovered, boolean selectedRow) {
+        if (selectedRow) {
+            Painter.selectionTint(g, rect);
+        } else if (hovered) {
+            Painter.hoverTint(g, rect);
+        }
+        int x = rect.x() + 2 + row.depth() * 6;
+        if (row.depth() > 0) g.hLine(x - 5, x - 2, rect.y() + 5, g.color(ColorToken.BORDER_SOFT));
+        ColorToken color = selectedRow ? ColorToken.ACCENT : row.node() == document.root() ? ColorToken.TEXT_TITLE : ColorToken.TEXT;
+        g.text(Component.literal(describe(row.node())), x, rect.y() + 2, g.color(color), false);
+    }
+
+    public static String describe(UiNode node) {
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        StringBuilder out = new StringBuilder(type != null ? type.displayName() : node.type());
+        if (node.id() != null) out.append(" #").append(node.id());
+        for (String key : List.of("text", "label", "title")) {
+            Object value = node.props().get(key);
+            if (value != null && !PropertySpec.asString(value).isEmpty()) {
+                String text = PropertySpec.asString(value);
+                out.append(" \"").append(text.length() > 14 ? text.substring(0, 13) + "..." : text).append('"');
+                break;
+            }
+        }
+        return out.toString();
+    }
+
+    private Component statusText() {
+        StringBuilder out = new StringBuilder(layoutId == null ? "Unsaved layout" : layoutId.toString());
+        if (dirty) out.append(" *");
+        if (canvas.zoom() != 1f) out.append("   ").append(Math.round(canvas.zoom() * 100)).append('%');
+        if (!message.getString().isEmpty()) {
+            out.append("   ").append(message.getString());
+        } else {
+            Path target = file != null ? file : layoutId != null ? LayoutFiles.saveTarget(layoutId) : null;
+            if (target != null) out.append("   ").append(LayoutFiles.describe(target));
+        }
+        return Component.literal(out.toString());
+    }
+
+    private void message(String text) {
+        message = Component.literal(text);
+    }
+
+    void refreshTree() {
+        treeRows.clear();
+        addRows(document.root(), 0);
+        syncTreeSelection();
+    }
+
+    private void addRows(UiNode node, int depth) {
+        treeRows.add(new TreeRow(node, depth));
+        for (UiNode child : node.children()) addRows(child, depth + 1);
+    }
+
+    private void syncTreeSelection() {
+        if (tree == null) return;
+        for (TreeRow row : treeRows) {
+            if (row.node() == selected) {
+                tree.selectItem(row, false);
+                tree.revealSelection();
+                return;
+            }
+        }
+        tree.clearSelection();
+    }
+
+    void refreshProperties() {
+        if (properties == null) return;
+        int offset = properties.offset();
+        properties.clear();
+        properties.add(PropertyEditor.build(this, selected), LayoutData.create().fill(true));
+        properties.layoutNow();
+        properties.setOffset(offset);
+    }
+
+    void select(@Nullable UiNode node) {
+        history.breakMerge();
+        if (node == selected) {
+            syncTreeSelection();
+            return;
+        }
+        selected = node;
+        if (node != null) canvas.reveal(node);
+        syncTreeSelection();
+        refreshProperties();
+    }
+
+    private boolean canEditSelected() {
+        return selected != null && selected != document.root();
+    }
+
+    private EditorHistory.State state() {
+        return new EditorHistory.State(document.toJsonString(), selected == null ? List.of() : EditorRules.pathOf(document.root(), selected));
+    }
+
+    void recordUndo(@Nullable String key) {
+        history.record(state(), key);
+    }
+
+    void historyBreak() {
+        history.breakMerge();
+    }
+
+    void documentChanged(boolean structure) {
+        dirty = true;
+        message = Component.empty();
+        canvas.rebuild();
+        if (structure) {
+            refreshTree();
+            refreshProperties();
+        }
+    }
+
+    void editDocument(String key, Runnable change) {
+        recordUndo("document:" + key);
+        change.run();
+        documentChanged(false);
+    }
+
+    void editNode(UiNode node, String key, Runnable change, boolean treeLabel) {
+        recordUndo(System.identityHashCode(node) + ":" + key);
+        change.run();
+        documentChanged(false);
+        if (treeLabel) refreshTree();
+    }
+
+    void setValue(UiNode node, PropertySpec<?> spec, @Nullable Object value, boolean layout) {
+        Object stored = PropertyEditor.isDefault(spec, value) ? null : value;
+        editNode(node, (layout ? "layout:" : "prop:") + spec.name(), () -> {
+            if (layout) node.layout(spec.name(), stored);
+            else node.prop(spec.name(), stored);
+        }, !layout && SEEDED.contains(spec.name()));
+    }
+
+    private void restore(EditorHistory.State state) {
+        document = UiDocument.fromJsonString(state.json());
+        selected = EditorRules.atPath(document.root(), state.selection());
+        dirty = true;
+        canvas.rebuild();
+        refreshTree();
+        refreshProperties();
+    }
+
+    private void undo() {
+        EditorHistory.State previous = history.undo(state());
+        if (previous == null) {
+            message("Nothing to undo");
+            return;
+        }
+        restore(previous);
+    }
+
+    private void redo() {
+        EditorHistory.State next = history.redo(state());
+        if (next == null) {
+            message("Nothing to redo");
+            return;
+        }
+        restore(next);
+    }
+
+    private UiNode newNode(WidgetType<?> type) {
+        UiNode node = new UiNode(type.name());
+        for (PropertySpec<?> spec : type.properties()) {
+            Object def = spec.defaultValue();
+            if (SEEDED.contains(spec.name()) && def != null && !PropertySpec.asString(def).isEmpty()) node.prop(spec.name(), def);
+        }
+        if (NAMED_CATEGORIES.contains(type.category())) node.id(EditorRules.uniqueId(document.root(), type.name()));
+        return node;
+    }
+
+    private void prepare(UiNode node, UiNode parent) {
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        int defaultW = type != null ? type.defaultWidth() : 60;
+        int defaultH = type != null ? type.defaultHeight() : 14;
+        String layout = EditorRules.layoutOf(parent);
+        switch (layout) {
+            case "absolute" -> {
+                if (!node.props().containsKey("x") && !node.props().containsKey("y")) {
+                    int n = parent.children().size() % 8;
+                    node.prop("x", 4 + n * 8).prop("y", 4 + n * 8);
+                }
+                if (!node.props().containsKey("w")) node.prop("w", defaultW);
+                if (!node.props().containsKey("h")) node.prop("h", defaultH);
+            }
+            case "tabs" -> {
+                if (!node.layout().containsKey("tab")) node.layout("tab", "Tab " + (parent.children().size() + 1));
+            }
+            case "form" -> {
+                if (type != null && !node.type().equals("section") && !node.layout().containsKey("label") && NAMED_CATEGORIES.contains(type.category())
+                        && !type.isContainer()) {
+                    node.layout("label", type.displayName());
+                }
+            }
+            default -> {
+                boolean linear = layout.equals("vertical") || layout.equals("horizontal");
+                if (linear && type != null && type.isContainer()) {
+                    String key = layout.equals("vertical") ? "height" : "width";
+                    if (!node.layout().containsKey(key)) node.layout(key, layout.equals("vertical") ? defaultH : defaultW);
+                    if (!node.layout().containsKey("fill")) node.layout("fill", true);
+                } else if (!node.props().containsKey("w") && !node.props().containsKey("h")) {
+                    node.prop("w", defaultW).prop("h", defaultH);
+                }
+                if (layout.equals("anchor") && !node.layout().containsKey("anchor")) node.layout("anchor", "top_left");
+                if (layout.equals("vertical") && !node.layout().containsKey("fill")) node.layout("fill", true);
+            }
+        }
+    }
+
+    void insert(UiNode node, @Nullable UiNode container) {
+        UiNode root = document.root();
+        UiNode parent;
+        int index;
+        if (container != null) {
+            parent = container;
+            index = parent.children().size();
+        } else if (selected != null && EditorRules.isContainer(selected)) {
+            parent = selected;
+            index = parent.children().size();
+        } else if (selected != null && selected != root && root.parentOf(selected) != null) {
+            parent = root.parentOf(selected);
+            index = parent.children().indexOf(selected) + 1;
+        } else if (EditorRules.isContainer(root)) {
+            parent = root;
+            index = root.children().size();
+        } else {
+            message("The root widget cannot hold children");
+            return;
+        }
+        recordUndo(null);
+        prepare(node, parent);
+        parent.children().add(index, node);
+        selected = node;
+        documentChanged(true);
+        canvas.reveal(node);
+        message("Added " + describe(node));
+    }
+
+    private void delete() {
+        if (!canEditSelected()) return;
+        UiNode parent = document.root().parentOf(selected);
+        if (parent == null) return;
+        recordUndo(null);
+        int index = parent.children().indexOf(selected);
+        parent.children().remove(index);
+        selected = parent.children().isEmpty() ? parent : parent.children().get(Math.min(index, parent.children().size() - 1));
+        documentChanged(true);
+    }
+
+    private void reId(UiNode node) {
+        if (node.id() != null && document.root().findById(node.id()) != null) {
+            node.id(EditorRules.uniqueId(document.root(), node.id().replaceAll("\\d+$", "")));
+        }
+        for (UiNode child : node.children()) reId(child);
+    }
+
+    private void duplicate() {
+        if (!canEditSelected()) return;
+        UiNode parent = document.root().parentOf(selected);
+        if (parent == null) return;
+        recordUndo(null);
+        UiNode copy = selected.copy();
+        reId(copy);
+        if (EditorRules.layoutOf(parent).equals("absolute")) {
+            copy.prop("x", PropertySpec.asInt(copy.prop("x")) + 8).prop("y", PropertySpec.asInt(copy.prop("y")) + 8);
+        }
+        parent.children().add(parent.children().indexOf(selected) + 1, copy);
+        selected = copy;
+        documentChanged(true);
+    }
+
+    private void moveSelected(int delta) {
+        if (!canEditSelected()) return;
+        UiNode parent = document.root().parentOf(selected);
+        if (parent == null) return;
+        int index = parent.children().indexOf(selected);
+        int target = index + delta;
+        if (target < 0 || target >= parent.children().size()) return;
+        recordUndo(null);
+        parent.children().remove(index);
+        parent.children().add(target, selected);
+        documentChanged(true);
+    }
+
+    private void wrapInPanel() {
+        if (!canEditSelected()) return;
+        UiNode parent = document.root().parentOf(selected);
+        if (parent == null) return;
+        recordUndo(null);
+        UiNode wrapper = new UiNode("panel").prop("layout", "vertical").prop("gap", 2);
+        wrapper.layout().putAll(selected.layout());
+        selected.layout().clear();
+        for (String key : List.of("x", "y", "w", "h")) {
+            Object value = selected.props().remove(key);
+            if (value != null) wrapper.prop(key, value);
+        }
+        parent.children().set(parent.children().indexOf(selected), wrapper);
+        wrapper.child(selected);
+        selected.layout("fill", true);
+        selected = wrapper;
+        documentChanged(true);
+    }
+
+    private void selectParent() {
+        if (selected == null) return;
+        UiNode parent = document.root().parentOf(selected);
+        if (parent != null) select(parent);
+    }
+
+    private void copyNode() {
+        if (selected == null) return;
+        Minecraft.getInstance().keyboardHandler.setClipboard(selected.toJson().toString());
+        message("Copied " + describe(selected));
+    }
+
+    private void pasteNode() {
+        UiNode node = nodeFromClipboard();
+        if (node == null) {
+            message("The clipboard does not hold a widget");
+            return;
+        }
+        reId(node);
+        insert(node, null);
+    }
+
+    @Nullable
+    private static UiNode nodeFromClipboard() {
+        try {
+            JsonElement json = JsonParser.parseString(Minecraft.getInstance().keyboardHandler.getClipboard());
+            if (!json.isJsonObject()) return null;
+            JsonObject object = json.getAsJsonObject();
+            if (object.has("root") && object.get("root").isJsonObject()) object = object.getAsJsonObject("root");
+            if (!object.has("type")) return null;
+            return UiNode.fromJson(object);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void copyDocument() {
+        Minecraft.getInstance().keyboardHandler.setClipboard(document.toJsonString());
+        message("Copied the layout JSON");
+    }
+
+    private void pasteDocument() {
+        UiDocument pasted;
+        try {
+            pasted = UiDocument.fromJsonString(Minecraft.getInstance().keyboardHandler.getClipboard());
+        } catch (RuntimeException e) {
+            message("The clipboard does not hold a layout");
+            return;
+        }
+        replaceDocument(pasted, "Pasted the layout from the clipboard");
+    }
+
+    public void replaceDocument(UiDocument replacement, String note) {
+        recordUndo(null);
+        document = replacement;
+        selected = document.root();
+        documentChanged(true);
+        message(note);
+    }
+
+    void openNodeMenu(@Nullable UiNode node, @Nullable Widget anchor, int offsetX, int offsetY) {
+        List<MenuItem> items = new ArrayList<>();
+        UiNode target = node != null ? node : document.root();
+        items.add(MenuItem.title(Component.literal(describe(target))));
+        if (EditorRules.isContainer(target)) items.add(MenuItem.subMenu(Component.literal("Add child"), insertItems(target)));
+        boolean editable = target != document.root();
+        items.add(MenuItem.of(Component.literal("Duplicate"), this::duplicate).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Delete"), this::delete).enabled(editable));
+        items.add(MenuItem.separator());
+        items.add(MenuItem.of(Component.literal("Move up"), () -> moveSelected(-1)).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Move down"), () -> moveSelected(1)).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(editable));
+        items.add(MenuItem.separator());
+        items.add(MenuItem.of(Component.literal("Copy"), this::copyNode));
+        items.add(MenuItem.of(Component.literal("Paste"), this::pasteNode));
+        if (anchor != null) {
+            root().openContextMenu(items, anchor, offsetX, offsetY);
+        } else {
+            root().openContextMenu(items);
+        }
+    }
+
+    private void togglePreview() {
+        canvas.setPreviewing(!canvas.isPreviewing());
+        if (!canvas.isPreviewing()) canvas.rebuild();
+        message(canvas.isPreviewing() ? "Preview: widgets take input, press P or Esc to go back" : "Editing");
+    }
+
+    private void confirmDiscard(Runnable action) {
+        if (!dirty) {
+            action.run();
+            return;
+        }
+        Confirm.ask(root(), Component.literal("Discard changes?"), Component.literal("This layout has unsaved changes."), action);
+    }
+
+    private void load(@Nullable Identifier id, UiDocument doc) {
+        document = doc;
+        layoutId = id;
+        file = null;
+        dirty = false;
+        selected = doc.root();
+        history.clear();
+        canvas.resetView();
+        canvas.rebuild();
+        refreshTree();
+        refreshProperties();
+    }
+
+    private static final Validator<String> ID_VALIDATOR = Validator.of(
+            s -> s.contains(":") && Identifier.tryParse(s.strip()) != null,
+            Component.literal("Use namespace:path, for example mymod:settings"));
+
+    private void newLayout() {
+        confirmDiscard(() -> Prompt.text(root(), Component.literal("New layout"), Component.literal("Id"),
+                layoutId == null ? BBLib.MOD_ID + ":" : layoutId.getNamespace() + ":", ID_VALIDATOR, value -> {
+                    Identifier id = Identifier.parse(value.strip());
+                    load(id, UiDocument.blank(id.getPath()));
+                    message("New layout " + id);
+                }));
+    }
+
+    private void openPrompt() {
+        List<Identifier> ids = new ArrayList<>(UiLayouts.ids());
+        if (ids.isEmpty()) {
+            message("No layouts found in resource packs or config/bblib/ui");
+            return;
+        }
+        confirmDiscard(() -> Prompt.choose(root(), Component.literal("Open layout"), ids, id -> Component.literal(id.toString()), layoutId, id -> {
+            UiDocument doc = UiLayouts.get(id);
+            if (doc == null) {
+                message("Could not read " + id);
+                return;
+            }
+            load(id, doc);
+            message("Opened " + id);
+        }));
+    }
+
+    private void reload() {
+        if (layoutId == null) return;
+        Identifier id = layoutId;
+        confirmDiscard(() -> {
+            Path target = file != null ? file : LayoutFiles.saveTarget(id);
+            UiDocument doc = null;
+            if (Files.isRegularFile(target)) {
+                try {
+                    doc = UiLayouts.read(target);
+                } catch (IOException | RuntimeException e) {
+                    message("Could not read " + LayoutFiles.describe(target) + ": " + e.getMessage());
+                    return;
+                }
+            }
+            if (doc == null) doc = UiLayouts.get(id);
+            if (doc == null) {
+                message("Nothing saved for " + id + " yet");
+                return;
+            }
+            Path keep = file;
+            load(id, doc);
+            file = keep;
+            message("Reloaded " + id);
+        });
+    }
+
+    private void save() {
+        if (layoutId == null) {
+            saveAs();
+            return;
+        }
+        writeTo(layoutId, file != null ? file : LayoutFiles.saveTarget(layoutId));
+    }
+
+    private void saveAs() {
+        String initial = layoutId != null ? layoutId.toString() : BBLib.MOD_ID + ":" + JavaExporter.identifier(document.name()).toLowerCase();
+        Prompt.text(root(), Component.literal("Save layout as"), Component.literal("Id"), initial, ID_VALIDATOR, value -> {
+            Identifier id = Identifier.parse(value.strip());
+            writeTo(id, LayoutFiles.saveTarget(id));
+        });
+    }
+
+    private void writeTo(Identifier id, Path target) {
+        try {
+            UiLayouts.write(target, document);
+        } catch (IOException e) {
+            BBLib.LOGGER.error("Could not save UI layout to {}", target, e);
+            Toasts.error(Component.literal("Save failed"), Component.literal(e.getMessage() == null ? target.toString() : e.getMessage()));
+            message("Save failed: " + e.getMessage());
+            return;
+        }
+        layoutId = id;
+        file = target;
+        dirty = false;
+        if (LayoutFiles.isSourceFile(target)) UiLayouts.update(id, document.copy());
+        message("Saved to " + LayoutFiles.describe(target));
+    }
+
+    private void exportJava() {
+        String code = JavaExporter.export(document);
+        Minecraft.getInstance().keyboardHandler.setClipboard(code);
+        if (layoutId == null) {
+            message("Copied the Java to the clipboard");
+            return;
+        }
+        Path target = LayoutFiles.exportFile(layoutId);
+        try {
+            Files.createDirectories(target.getParent());
+            Files.writeString(target, code, StandardCharsets.UTF_8);
+            message("Copied the Java to the clipboard and wrote " + LayoutFiles.describe(target));
+        } catch (IOException e) {
+            message("Copied the Java to the clipboard; writing " + LayoutFiles.describe(target) + " failed");
+        }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (shortcut(event.key())) return true;
+        return super.keyPressed(event);
+    }
+
+    private boolean shortcut(int key) {
+        if (!root().layers().isEmpty()) return false;
+        Widget focused = root().focused();
+        boolean typing = focused instanceof TextField || focused instanceof TextArea;
+        boolean ctrl = Modifiers.ctrl();
+        if (ctrl && key == InputConstants.KEY_S) {
+            save();
+            return true;
+        }
+        if (typing) return false;
+        if (ctrl) {
+            switch (key) {
+                case InputConstants.KEY_Z -> {
+                    if (Modifiers.shift()) redo();
+                    else undo();
+                }
+                case InputConstants.KEY_Y -> redo();
+                case InputConstants.KEY_C -> copyNode();
+                case InputConstants.KEY_V -> pasteNode();
+                case InputConstants.KEY_D -> duplicate();
+                case InputConstants.KEY_N -> newLayout();
+                case InputConstants.KEY_O -> openPrompt();
+                case InputConstants.KEY_EQUALS, GLFW.GLFW_KEY_KP_ADD -> canvas.setZoom(canvas.zoom() + 0.25f);
+                case InputConstants.KEY_MINUS, GLFW.GLFW_KEY_KP_SUBTRACT -> canvas.setZoom(canvas.zoom() - 0.25f);
+                case InputConstants.KEY_0 -> canvas.resetView();
+                default -> {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (Modifiers.alt() && (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN)) {
+            moveSelected(key == InputConstants.KEY_UP ? -1 : 1);
+            return true;
+        }
+        if (key == InputConstants.KEY_DELETE && !canvas.isPreviewing()) {
+            delete();
+            return true;
+        }
+        if (key == InputConstants.KEY_P && (!canvas.isPreviewing() || focused == null || !isInside(focused, canvas))) {
+            togglePreview();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isInside(Widget widget, Widget ancestor) {
+        for (Widget w = widget; w != null; w = w.parent()) {
+            if (w == ancestor) return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected void onEscape() {
+        if (canvas.isPreviewing()) {
+            togglePreview();
+            return;
+        }
+        confirmDiscard(this::onClose);
+    }
+}

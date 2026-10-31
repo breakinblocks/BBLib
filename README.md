@@ -64,6 +64,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 | `ui.widget` | client | All widgets, overlays, dialogs, context menu, toasts, color picker |
 | `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `LayoutScreen`, `BusyScreen`, cursor applier |
 | `ui.doc` | client | `UiDocument`, `UiNode`, `WidgetType`, `WidgetTypes`, `PropertySpec`, `UiBuilder`, `BuiltUi`, `UiLayouts`, `JavaExporter` |
+| `ui.doc.editor` | client | `UiEditorScreen`, `EditorCanvas`, `EditorHistory`, `EditorRules`, `LayoutFiles` |
 | `ui.hud` | client | `HudRegistry`, `HudElement`, `RowsHudElement`, `HudLayer`, `HudEditScreen` |
 | `ui.color` | client | `Theme`, `Themes`, `ColorToken`, `Skin`, `ThemeLoader`, `Colors` (packed int helpers) |
 | `ui.render` | client | `UiGraphics`, `Painter`, `ViewportRenderState`, `ViewportRenderer` |
@@ -425,6 +426,23 @@ public class SettingsScreen extends LayoutScreen {
 
 `JavaExporter.export(document)` turns a layout into Java source: the imports it needs and a `buildName()` method that creates each widget as its own variable with one statement per property, then adds it to its parent. Use it to move a screen from JSON into code once the design settles. Mod widget types get an export with `JavaExporter.register("mymod:gauge", template)`; without one they export as a placeholder label.
 
+### UI editor
+
+In a development environment `/bblib ui edit` opens an editor for UI layouts, and `/bblib ui edit <id>` opens an existing one. The palette on the left adds a widget to the selected container (or next to the selected widget), the structure list shows the tree, and the property panel edits the selected widget's properties, its common fields and the layout fields its parent uses. A property set back to its default is removed from the JSON.
+
+On the canvas a click selects, dragging moves widgets inside absolute and anchor panels, and the handles resize (in other layouts resizing sets the layout `width` and `height`). Moves snap to 4 pixels unless Shift is held, arrow keys nudge, dragging the root or the middle mouse button pans, and Ctrl+scroll zooms. Right-click opens a menu to add children, duplicate, delete, reorder or wrap a widget in a panel. `P` switches to preview mode, where the widgets take input.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+S, Ctrl+N, Ctrl+O | save, new, open |
+| Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) | undo, redo |
+| Ctrl+C, Ctrl+V, Ctrl+D, Delete | copy, paste, duplicate, delete the selected widget |
+| Alt+Up, Alt+Down | move the selected widget among its siblings |
+| Ctrl+=, Ctrl+-, Ctrl+0 | zoom in, zoom out, reset the view |
+| P, Esc | enter and leave preview mode |
+
+Saving writes `config/bblib/ui/<namespace>/<path>.json` when that file already exists or when the game is not a development environment. Otherwise the editor looks upward from the game directory for `src/main/resources/assets/<namespace>` (including subprojects such as `common`) and saves into its `bblib/ui` folder, so the layout ends up in the mod's sources. A layout saved into sources is used straight away by `/bblib ui open`; other screens pick it up after the next build. File > Export Java copies the `JavaExporter` output to the clipboard and writes it to `config/bblib/ui/exports/`. Copy and paste of widgets and of whole layouts goes through the clipboard as JSON. View > Preview theme renders the canvas with another theme.
+
 ### Layout inspector
 
 `/bblib inspect` (development environments only) or `UiInspector.setEnabled(true)` overlays every BBLib screen with the widget tree: panels outlined in magenta, other widgets in cyan. Hovering a widget highlights it, outlines a panel's content area (inside its padding) in green, and shows a tooltip with its class and id, bounds, screen position, preferred size, non-default `LayoutData`, its own layout, padding and chrome, the parent and its layout, and whether it is hidden, disabled or focused. F8 copies a text dump of the hovered widget and everything under it to the clipboard and the log; with nothing hovered it dumps the whole screen. `UiInspector.dump(widget)` and `UiInspector.describe(widget)` return the same information from code.
@@ -475,7 +493,7 @@ The access transformer and matching access widener open `MultilineTextField$Stri
 
 ## Commands
 
-Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib ui list` and `/bblib ui open <id>` (UI layouts; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
+Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib ui list`, `/bblib ui open <id>` and `/bblib ui edit [id]` (UI layouts and the editor; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
 
 Server: `/bblib nbtedit block|entity|player|item`.
 
