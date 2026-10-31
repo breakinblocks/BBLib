@@ -37,6 +37,7 @@
 - Added JSON UI layouts: `UiDocument` and `UiNode` describe a widget tree, `WidgetTypes` registers the built-in and mod widget types with their properties, `UiBuilder` builds a document with per-id overrides, `LayoutScreen` opens one, and layouts load from `assets/<namespace>/bblib/ui/` or `config/bblib/ui/`.
 - Added `JavaExporter`, which turns a UI layout into Java source with one statement per widget property.
 - Added an in-game UI layout editor (`/bblib ui edit [id]`, development environments only) with a widget palette, structure list, property panel, drag to move and resize, undo and redo, preview mode, and saving into the mod's sources or `config/bblib/ui/`.
+- Added Figma import to the UI editor: File > Import from Figma reads a frame through the Figma REST API and turns auto layout, layer names and text into a layout (`FigmaImporter`, `FigmaClient`).
 
 ## 1.0.1 for Minecraft 26.1.2
 
