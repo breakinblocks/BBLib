@@ -20,6 +20,8 @@
 - Committed dirty text fields in `FormWindow` before `onAccept` runs.
 - Treated a validator that throws as invalid instead of letting the exception reach the render loop.
 
+- Closed a `BBScreen` when its last window or layer closes, so the close box or Escape no longer leaves an empty dimmed screen behind. `closeWhenEmpty(false)` keeps the screen open.
+
 ## 1.0.1 for Minecraft 26.1.2
 
 - Preserved NBT target dimensions and entity UUIDs, rejected replaced block entities, and prevented string truncation and character loss during editing.
