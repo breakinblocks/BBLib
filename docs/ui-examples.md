@@ -5,6 +5,11 @@ against both branches (`1.21.1` and `26.1.2`) with the same source, and each was
 client before it was written up. Package declarations are left out; put the classes in your
 mod's client package.
 
+The sources are kept in this repository as test code, in
+`common/src/sharedTest/java/com/breakinblocks/bblib/examples` with the loader registration snippets in
+each loader's `src/test/java`. They compile with every build, and `ExamplesDocTest` fails if a source and
+its code block on this page stop matching.
+
 1. [A settings form with validation](#1-a-settings-form-with-validation): `FormScreen`, rows of labelled
    controls, a draft that only applies on Accept, field and form validation.
 2. [A list and detail window](#2-a-list-and-detail-window): `Window`, `ListView` with a custom row
