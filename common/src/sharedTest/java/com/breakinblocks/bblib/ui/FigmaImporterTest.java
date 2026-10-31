@@ -135,6 +135,48 @@ class FigmaImporterTest {
         assertEquals("Radius", radius.layout().get("label"));
     }
 
+    private static String stored(UiNode node) {
+        return node.toJson().toString().replace("\"", "\\\"");
+    }
+
+    @Test
+    void pluginFramesSkipHelpersAndKeepTheirOrigin() {
+        String window = stored(new UiNode("window").id("root").prop("title", "Old").prop("layout", "absolute"));
+        String button = stored(new UiNode("button").id("go").prop("label", "Go").prop("x", 4).prop("y", 4).prop("w", 60).prop("h", 14));
+        String page = stored(new UiNode("panel").id("hidden").layout("tab", "Two"));
+        String tabs = stored(new UiNode("tabs").id("tabs").prop("x", 4).prop("y", 30).prop("w", 100).prop("h", 40));
+        JsonObject frame = json("""
+                {'name':'window#root','type':'FRAME','layoutMode':'NONE','absoluteBoundingBox':{'x':0,'y':0,'width':400,'height':200},
+                 'sharedPluginData':{'bblib':{'node':'%s','mode':'NONE','originX':'2','originY':'14','document':'{\\'name\\':\\'Kept\\'}'}},
+                 'children':[
+                   {'name':'Rectangle','type':'RECTANGLE','absoluteBoundingBox':{'x':4,'y':4,'width':392,'height':24},'sharedPluginData':{'bblib':{'helper':'1'}}},
+                   {'name':'title','type':'TEXT','characters':'New title','absoluteBoundingBox':{'x':12,'y':8,'width':40,'height':16},'sharedPluginData':{'bblib':{'helper':'1'}}},
+                   {'name':'button#go','type':'FRAME','absoluteBoundingBox':{'x':32,'y':36,'width':120,'height':28},'sharedPluginData':{'bblib':{'node':'%s'}},
+                    'children':[{'name':'label','type':'TEXT','characters':'Start','absoluteBoundingBox':{'x':50,'y':40,'width':30,'height':16}}]},
+                   {'name':'tabs#tabs','type':'FRAME','layoutMode':'VERTICAL','absoluteBoundingBox':{'x':12,'y':88,'width':200,'height':80},
+                    'sharedPluginData':{'bblib':{'node':'%s','mode':'VERTICAL'}},
+                    'children':[
+                      {'name':'tabs','type':'FRAME','layoutMode':'HORIZONTAL','absoluteBoundingBox':{'x':12,'y':88,'width':200,'height':28},'sharedPluginData':{'bblib':{'helper':'1'}},
+                       'children':[{'name':'Two','type':'TEXT','characters':'Two','absoluteBoundingBox':{'x':14,'y':90,'width':20,'height':16},'sharedPluginData':{'bblib':{'helper':'1'}}}]},
+                      {'name':'panel#hidden','type':'FRAME','visible':false,'absoluteBoundingBox':{'x':12,'y':116,'width':200,'height':52},'sharedPluginData':{'bblib':{'node':'%s'}}}
+                    ]}
+                 ]}
+                """.formatted(window, button, tabs, page));
+        UiDocument doc = FigmaImporter.convert(frame, 2);
+        assertEquals("Kept", doc.name());
+        UiNode root = doc.root();
+        assertEquals("window", root.type());
+        assertEquals("New title", root.prop("title"));
+        assertEquals(2, root.children().size());
+        UiNode go = root.findById("go");
+        assertEquals("Start", go.prop("label"));
+        assertEquals(List.of(14, 4, 60, 14), List.of(go.prop("x"), go.prop("y"), go.prop("w"), go.prop("h")));
+        UiNode tabNode = root.findById("tabs");
+        assertEquals(List.of(4, 30), List.of(tabNode.prop("x"), tabNode.prop("y")));
+        assertEquals(1, tabNode.children().size());
+        assertEquals("Two", tabNode.children().get(0).layout().get("tab"));
+    }
+
     @Test
     void layerNamesMapToTypesAndIds() {
         assertEquals("textfield", FigmaImporter.explicitType("Text field", "FRAME"));
