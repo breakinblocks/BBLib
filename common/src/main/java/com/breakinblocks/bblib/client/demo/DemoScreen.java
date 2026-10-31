@@ -28,6 +28,7 @@ import com.breakinblocks.bblib.ui.widget.EntityView;
 import com.breakinblocks.bblib.ui.widget.FluidGauge;
 import com.breakinblocks.bblib.ui.widget.FormRows;
 import com.breakinblocks.bblib.ui.widget.Graph;
+import com.breakinblocks.bblib.ui.widget.IdField;
 import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.ItemView;
 import com.breakinblocks.bblib.ui.widget.KeyValueRows;
@@ -154,6 +155,12 @@ public class DemoScreen extends BBScreen {
                 .row("Type", CycleButton.ofEnum(Mode.class, m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))))
                         .bind(() -> editorMode, m -> editorMode = m))
                 .row(Component.literal("Editor"), new SwitchPanel<>(() -> editorMode, modeEditors()::create), 34)
+                .section("Pickers")
+                .row("Item", IdField.items())
+                .row("Mob", IdField.entities())
+                .row("Effect", IdField.effects())
+                .row("Sound", IdField.sounds())
+                .row("Enchantment", IdField.enchantments())
                 .section("Dialogs")
                 .row("Open", new Panel().layout(LinearLayout.horizontal(4)).with(
                         new Button(Component.literal("Text"), this::promptText).size(50, 14),
