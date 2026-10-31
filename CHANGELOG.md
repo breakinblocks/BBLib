@@ -27,6 +27,7 @@
 - Added `FormRows`, a labelled form layout with an auto-sized label column, section headers, full-width rows, a right-aligned button bar and rows that collapse when their control is hidden.
 - Added `DecimalField` for decimal input with a range, step and decimal places; out-of-range values below the minimum show the allowed range until they snap on commit.
 - Added `Binder`, which binds form widgets to model getters and setters with load, all-or-nothing apply, reset, dirty tracking, validation and ready-made Apply and Reset buttons. Added `setValue` to `Dropdown` and `CycleButton`.
+- Added `DialogWindow`, a content-sized modal form with validated Accept and Cancel, and `Prompt.text` and `Prompt.choose` for one-line text input and picking from a searchable list.
 
 ## 1.0.1 for Minecraft 1.21.1
 
