@@ -38,6 +38,12 @@ public final class UiLayouts {
         BBLib.LOGGER.info("Loaded {} UI layouts from resource packs", parsed.size());
     }
 
+    public static synchronized void update(ResourceLocation id, UiDocument document) {
+        Map<ResourceLocation, UiDocument> copy = new LinkedHashMap<>(resources);
+        copy.put(id, document);
+        resources = Collections.unmodifiableMap(copy);
+    }
+
     public static Map<ResourceLocation, UiDocument> resources() {
         return resources;
     }

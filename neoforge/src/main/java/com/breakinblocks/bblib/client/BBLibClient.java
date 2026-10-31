@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.doc.UiLayoutLoader;
 import com.breakinblocks.bblib.ui.doc.UiLayouts;
+import com.breakinblocks.bblib.ui.doc.editor.UiEditorScreen;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
@@ -101,7 +102,22 @@ public final class BBLibClient {
                                     ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
                                     Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
                                     return 1;
-                                }))))
+                                })))
+                        .then(Commands.literal("edit")
+                                .executes(ctx -> {
+                                    Minecraft.getInstance().tell(() -> UiEditorScreen.open(null));
+                                    return 1;
+                                })
+                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> {
+                                            for (ResourceLocation id : UiLayouts.ids()) builder.suggest(id.toString());
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(ctx -> {
+                                            ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                            Minecraft.getInstance().tell(() -> UiEditorScreen.open(id));
+                                            return 1;
+                                        }))))
                 .then(Commands.literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (ResourceLocation id : Themes.ids()) {
