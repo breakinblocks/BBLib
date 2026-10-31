@@ -182,6 +182,8 @@ Containers: `Panel`, `ScrollPanel` (one axis, `reserveBarSpace` policy, `reveal(
 
 Selection in `ListView` and `PagedGrid` follows one rule: `select(index)` calls `onSelect` and `selectItem(item)` does not. Both take a `notify` flag when you need the other behavior, for example `selectItem(added, true)` after adding an item. `PagedGrid` selects on left click once `selectable(true)` is set.
 
+`ListEditor<T>` wraps a `ListView` over a mutable list with Add, Remove, Up and Down buttons that enable themselves. `adder(supplier)` adds an item at once and `addPrompt(done -> ...)` adds whatever the callback receives, which suits a `Prompt` dialog. A new item is appended and selected with `onSelect` called; removing selects the neighbour; moving keeps the item selected. `confirmRemove(item -> question)` asks before removing, `onEdit` runs on double click, `onChange` after every edit, and `reorderable(false)` hides the arrows. `addItem`, `removeItem` and `moveSelected` do the same from code.
+
 3D: `EntityView` (mouse follow, auto spin, or orbit drag) and `Viewport3D` (orbit and zoom; `Viewport3D.ofBlock` renders a block state). Both go through the 26.1 picture-in-picture pipeline: `EntityView` builds an `EntityRenderState`, `Viewport3D` submits a `ViewportRenderState` handled by `ViewportRenderer`, which the mod registers on `RegisterPictureInPictureRenderersEvent`.
 
 Color: `ColorPicker` (hue/saturation disc, brightness bar, optional alpha bar with checkerboard, hex field, palette menu, 16 swatches, recent colors, live preview, Shift+Enter accepts and Escape restores the original) with `Palette` presets for chat colors, dye colors, Nord, reds, greens and blues.

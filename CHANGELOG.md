@@ -29,6 +29,7 @@
 - Added `DecimalField` for decimal input with a range, step and decimal places; out-of-range values below the minimum show the allowed range until they snap on commit.
 - Added `Binder`, which binds form widgets to model getters and setters with load, all-or-nothing apply, reset, dirty tracking, validation and ready-made Apply and Reset buttons. Added `setValue` to `Dropdown` and `CycleButton`.
 - Added `DialogWindow`, a content-sized modal form with validated Accept and Cancel, and `Prompt.text` and `Prompt.choose` for one-line text input and picking from a searchable list.
+- Added `ListEditor`, a list with Add, Remove, Up and Down buttons that enable themselves, add through a factory or a prompt, optionally confirm removal and keep the selection on the edited item.
 
 ## 1.0.1 for Minecraft 26.1.2
 
