@@ -31,6 +31,7 @@
 - Added `ListEditor`, a list with Add, Remove, Up and Down buttons that enable themselves, add through a factory or a prompt, optionally confirm removal and keep the selection on the edited item.
 - Added `SwitchPanel`, which rebuilds its content when a watched value changes, and `EditorRegistry`, which builds an editor for a value by class, interface, rule or fallback.
 - Added `RegistryPicker` and `IdField` for choosing items, blocks, entities, effects, sounds and enchantments from a searchable list with icons, with unknown ids rejected.
+- Added a layout inspector, toggled with `/bblib inspect` in development environments, that outlines widgets, describes the hovered one and copies a dump of its subtree with F8.
 
 ## 1.0.1 for Minecraft 1.21.1
 

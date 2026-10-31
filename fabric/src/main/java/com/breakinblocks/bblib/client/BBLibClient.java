@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.client.demo.DemoScreen;
 import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
@@ -63,6 +64,11 @@ public final class BBLibClient implements ClientModInitializer {
                 }))
                 .then(ClientCommandManager.literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
                     Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new DemoScreen(null)));
+                    return 1;
+                }))
+                .then(ClientCommandManager.literal("inspect").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
+                    boolean on = UiInspector.toggle();
+                    ctx.getSource().sendFeedback(Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"));
                     return 1;
                 }))
                 .then(ClientCommandManager.literal("themes").executes(ctx -> {
