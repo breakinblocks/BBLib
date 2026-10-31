@@ -7,6 +7,7 @@ import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.form.Binder;
+import com.breakinblocks.bblib.ui.form.EditorRegistry;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Anchor;
 import com.breakinblocks.bblib.ui.geom.Axis;
@@ -43,6 +44,7 @@ import com.breakinblocks.bblib.ui.widget.Separator;
 import com.breakinblocks.bblib.ui.widget.Slider;
 import com.breakinblocks.bblib.ui.widget.SlotDecor;
 import com.breakinblocks.bblib.ui.widget.StatBar;
+import com.breakinblocks.bblib.ui.widget.SwitchPanel;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.widget.TextBlock;
 import com.breakinblocks.bblib.ui.widget.TextField;
@@ -89,6 +91,7 @@ public class DemoScreen extends BBScreen {
     private double formVolume = 0.5;
     private double formRatio = 1.25;
     private String dialogResult = "None yet";
+    private Mode editorMode = Mode.WHITELIST;
     private final List<String> formTags = new ArrayList<>(List.of("boss", "night", "rare"));
     @Nullable
     private Window mainWindow;
@@ -147,6 +150,10 @@ public class DemoScreen extends BBScreen {
                         .addPrompt(done -> Prompt.text(root, Component.literal("Add tag"), Component.literal("Tag"), "",
                                 Validator.of(s -> !s.isBlank() && !formTags.contains(s.strip()), Component.literal("Enter a new tag")), text -> done.accept(text.strip())))
                         .confirmRemove(tag -> Component.literal("Remove the tag " + tag + "?")), 76)
+                .section("Editors")
+                .row("Type", CycleButton.ofEnum(Mode.class, m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))))
+                        .bind(() -> editorMode, m -> editorMode = m))
+                .row(Component.literal("Editor"), new SwitchPanel<>(() -> editorMode, modeEditors()::create), 34)
                 .section("Dialogs")
                 .row("Open", new Panel().layout(LinearLayout.horizontal(4)).with(
                         new Button(Component.literal("Text"), this::promptText).size(50, 14),
@@ -156,6 +163,13 @@ public class DemoScreen extends BBScreen {
                 .buttons(binder.resetButton().size(50, 14), binder.applyButton().size(50, 14));
         scroll.add(form, LayoutData.filled());
         return scroll;
+    }
+
+    private EditorRegistry<Mode> modeEditors() {
+        return new EditorRegistry<Mode>()
+                .when(m -> m == Mode.WHITELIST, m -> new FormRows().row("Allow", new TextField().hint(Component.literal("minecraft:diamond"))))
+                .when(m -> m == Mode.BLACKLIST, m -> new FormRows().row("Block", new TextField().hint(Component.literal("minecraft:dirt"))))
+                .fallback(m -> new Label(Component.literal("Nothing to configure for " + m.name().toLowerCase(Locale.ROOT))).dim());
     }
 
     private void promptText() {
