@@ -62,7 +62,8 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 | `ui.layout` | client | `AbsoluteLayout`, `AnchorLayout`, `LinearLayout`, `GridLayout`, `FlowLayout` |
 | `ui.behavior` | client | `DragBehavior`, `ResizeBehavior` |
 | `ui.widget` | client | All widgets, overlays, dialogs, context menu, toasts, color picker |
-| `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `BusyScreen`, cursor applier |
+| `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `LayoutScreen`, `BusyScreen`, cursor applier |
+| `ui.doc` | client | `UiDocument`, `UiNode`, `WidgetType`, `WidgetTypes`, `PropertySpec`, `UiBuilder`, `BuiltUi`, `UiLayouts` |
 | `ui.hud` | client | `HudRegistry`, `HudElement`, `RowsHudElement`, `HudLayer`, `HudEditScreen` |
 | `ui.color` | client | `Theme`, `Themes`, `ColorToken`, `Skin`, `ThemeLoader`, `Colors` (packed int helpers) |
 | `ui.render` | client | `UiGraphics`, `Painter`, `ViewportRenderState`, `ViewportRenderer` |
@@ -356,6 +357,72 @@ Supply your own unique translation key (for example, `"key.examplemod.edit_hud":
 
 `/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event::registerCategory, event::register)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
 
+### UI layouts
+
+A screen can be described as a JSON layout instead of code. Layouts are stored at `assets/<namespace>/bblib/ui/<path>.json` (resource packs can replace them), and a file at `config/bblib/ui/<namespace>/<path>.json` overrides the resource copy.
+
+```json
+{
+  "format": 1,
+  "name": "Machine settings",
+  "width": 240,
+  "height": 160,
+  "root": {
+    "type": "window", "id": "root",
+    "props": { "title": "Machine settings", "layout": "vertical", "gap": 4, "padding": 4 },
+    "children": [
+      { "type": "form", "layout": { "fill": true },
+        "children": [
+          { "type": "section", "props": { "text": "General" } },
+          { "type": "textfield", "id": "label", "props": { "hint": "Grinder" }, "layout": { "label": "Label" } },
+          { "type": "intfield", "id": "radius", "props": { "min": 1, "max": 32 }, "layout": { "label": "Radius" } }
+        ] },
+      { "type": "button", "id": "save", "props": { "label": "$gui.done" }, "layout": { "height": 14 } }
+    ]
+  }
+}
+```
+
+Each node has a `type`, an optional `id`, `props` for the widget, `layout` for how its parent places it, and `children` for containers. Text starting with `$` is a translation key.
+
+| Type | Properties |
+| --- | --- |
+| `panel`, `scroll`, `window` | `layout` (`absolute`, `anchor`, `vertical`, `horizontal`, `grid`, `flow`), `gap`, `columns`, `rows`, `cellWidth`, `cellHeight`, `mainAlign`, `crossAlign`, `fillCross`, `padding`, `chrome`, `header`; windows add `title`, `closable`, `collapsible`, `draggable`, `resizable` |
+| `tabs` | children are pages; each child's `layout.tab` is its title |
+| `form` | a `FormRows`: `gap`, `rowHeight`, `labelWidth`; a child's `layout.label` makes it a labelled row, `section` children become headers, anything else is a full-width row |
+| `label`, `text`, `section` | `text`, `color` (`#RRGGBB` or `#AARRGGBB`), `style` (`normal`, `dim`, `title`, `header`), `align`, `shadow` |
+| `button` | `label`, `icon` (sprite id), `item`, `flat`, `textAlign` |
+| `textfield`, `textarea` | `value`, `maxLength`, `hint` or `placeholder`, `editable` |
+| `intfield`, `decimalfield` | `min`, `max`, `step`, `value`; decimals add `places` |
+| `checkbox`, `slider`, `cycle`, `dropdown` | `label`, `checked`; `min`, `max`, `step`, `value`; `options` (a list) and `value` |
+| `idfield` | `registry` (`items`, `blocks`, `entities`, `effects`, `sounds`, `enchantments`), `value`, `required` |
+| `separator`, `spacer`, `image`, `item`, `progress` | `axis`; size from `w` and `h`; `sprite`, `tint`; `item`, `slotBackground`; `value`, `vertical` |
+
+Every node also takes `x`, `y`, `w`, `h`, `visible`, `enabled` and `tooltip`, and its `layout` takes the `LayoutData` fields: `anchor`, `offsetX`, `offsetY`, `weight`, `fill`, `width`, `height`, `margin` (`"4"`, `"4,2"` or `"l,t,r,b"`), `crossAlign`, `column`, `row`, `columnSpan`, `rowSpan`, `lineBreak`. A node without layout keys keeps its own `x` and `y` in an absolute panel.
+
+Open a layout with a `LayoutScreen` and add behavior by widget id:
+
+```java
+public class SettingsScreen extends LayoutScreen {
+    public SettingsScreen(Screen parent) {
+        super(MyMod.id("settings"), Component.literal("Settings"), parent);
+    }
+
+    @Override
+    protected UiBuilder configure(UiBuilder builder) {
+        return builder.override("progress", node -> new ProgressBar(machine::progress));
+    }
+
+    @Override
+    protected void onBuilt(BuiltUi ui) {
+        ui.get("save", Button.class).onPress(this::save);
+        new Binder().text(ui.get("label", TextField.class), settings::label, settings::setLabel).load();
+    }
+}
+```
+
+`UiLayouts.get(id)` returns a copy of a document and `UiLayouts.build(document)` or `UiLayouts.builder(document)` builds it anywhere, not only in a screen. `BuiltUi` finds widgets by id (`get(id, Type.class)` or `find(id)`) and maps between nodes and widgets. `override(id, factory)` swaps in a widget the layout cannot describe, such as one reading live data; it still takes the node's position and layout. Mods add their own widget types with `WidgetTypes.register(WidgetType.builder("mymod:gauge", Gauge.class, node -> new Gauge()).prop(...).build())`. In a development environment `/bblib ui list` lists the known layouts and `/bblib ui open <id>` opens one.
+
 ### Layout inspector
 
 `/bblib inspect` (development environments only) or `UiInspector.setEnabled(true)` overlays every BBLib screen with the widget tree: panels outlined in magenta, other widgets in cyan. Hovering a widget highlights it, outlines a panel's content area (inside its padding) in green, and shows a tooltip with its class and id, bounds, screen position, preferred size, non-default `LayoutData`, its own layout, padding and chrome, the parent and its layout, and whether it is hidden, disabled or focused. F8 copies a text dump of the hovered widget and everything under it to the clipboard and the log; with nothing hovered it dumps the whole screen. `UiInspector.dump(widget)` and `UiInspector.describe(widget)` return the same information from code.
@@ -406,7 +473,7 @@ The access transformer and matching access widener open `MultilineTextField$Stri
 
 ## Commands
 
-Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
+Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib ui list` and `/bblib ui open <id>` (UI layouts; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
 
 Server: `/bblib nbtedit block|entity|player|item`.
 

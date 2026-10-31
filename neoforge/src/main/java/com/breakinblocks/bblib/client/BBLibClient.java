@@ -6,6 +6,8 @@ import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
+import com.breakinblocks.bblib.ui.doc.UiLayoutLoader;
+import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
@@ -13,6 +15,7 @@ import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.ui.render.ViewportRenderState;
 import com.breakinblocks.bblib.ui.render.ViewportRenderer;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
+import com.breakinblocks.bblib.ui.screen.LayoutScreen;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -50,6 +53,7 @@ public final class BBLibClient {
 
     private static void registerReloadListeners(AddClientReloadListenersEvent event) {
         event.addListener(BBLib.id("themes"), new ThemeLoader());
+        event.addListener(BBLib.id("ui_layouts"), new UiLayoutLoader());
     }
 
     private static void registerPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event) {
@@ -90,6 +94,22 @@ public final class BBLibClient {
                     ctx.getSource().sendSuccess(() -> Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"), false);
                     return 1;
                 }))
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("ui").requires(source -> Services.PLATFORM.isDevelopmentEnvironment())
+                        .then(LiteralArgumentBuilder.<CommandSourceStack>literal("list").executes(ctx -> {
+                            String ids = String.join(", ", UiLayouts.ids().stream().map(Identifier::toString).toList());
+                            ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.ui.list", ids.isEmpty() ? "-" : ids), false);
+                            return 1;
+                        }))
+                        .then(LiteralArgumentBuilder.<CommandSourceStack>literal("open").then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
+                                .suggests((ctx, builder) -> {
+                                    for (Identifier id : UiLayouts.ids()) builder.suggest(id.toString());
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    Identifier id = IdentifierArgument.getId(ctx, "id");
+                                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
+                                    return 1;
+                                }))))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (Identifier id : Themes.ids()) {
