@@ -84,6 +84,8 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 
 ## GUI toolkit
 
+Complete, tested examples are in [docs/ui-examples.md](docs/ui-examples.md): a settings form with validation, a list and detail window with dialogs, a machine screen with synced values and actions, and a custom widget.
+
 ### Core model
 
 | Piece | Purpose |
