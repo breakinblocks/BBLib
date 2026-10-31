@@ -55,9 +55,13 @@ public final class ContextMenu {
     }
 
     public void openBelow(Widget anchor) {
+        openAt(anchor, 0, anchor.height());
+    }
+
+    public void openAt(Widget anchor, int offsetX, int offsetY) {
         MenuPanel panel = new MenuPanel(this, items, null);
         panels.add(panel);
-        root.pushLayerAt(panel, anchor, 0, anchor.height(), options());
+        root.pushLayerAt(panel, anchor, offsetX, offsetY, options());
     }
 
     private LayerOptions options() {

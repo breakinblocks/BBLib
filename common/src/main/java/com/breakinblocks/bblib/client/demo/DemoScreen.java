@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.core.Validator;
+import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.form.Binder;
 import com.breakinblocks.bblib.ui.form.EditorRegistry;
 import com.breakinblocks.bblib.ui.geom.Align;
@@ -35,6 +36,8 @@ import com.breakinblocks.bblib.ui.widget.KeyValueRows;
 import com.breakinblocks.bblib.ui.widget.Label;
 import com.breakinblocks.bblib.ui.widget.ListEditor;
 import com.breakinblocks.bblib.ui.widget.ListView;
+import com.breakinblocks.bblib.ui.widget.MenuBar;
+import com.breakinblocks.bblib.ui.widget.MenuItem;
 import com.breakinblocks.bblib.ui.widget.NumberStepper;
 import com.breakinblocks.bblib.ui.widget.PagedGrid;
 import com.breakinblocks.bblib.ui.widget.ProgressBar;
@@ -49,6 +52,7 @@ import com.breakinblocks.bblib.ui.widget.SwitchPanel;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.widget.TextBlock;
 import com.breakinblocks.bblib.ui.widget.TextField;
+import com.breakinblocks.bblib.ui.widget.Toasts;
 import com.breakinblocks.bblib.ui.widget.ToggleButton;
 import com.breakinblocks.bblib.ui.widget.Viewport3D;
 import com.breakinblocks.bblib.ui.widget.Window;
@@ -114,8 +118,30 @@ public class DemoScreen extends BBScreen {
         tabs.addTab(Component.translatable("gui.bblib.demo.three_d"), build3d());
         tabs.addTab(Component.translatable("gui.bblib.demo.layout"), buildLayout());
         tabs.addTab(Component.translatable("gui.bblib.demo.forms"), buildForms());
-        main.add(tabs, LayoutData.filled());
+        main.layout(LinearLayout.vertical(0).fillCross(true));
+        main.add(buildMenuBar(main), LayoutData.create().height(MenuBar.DEFAULT_HEIGHT));
+        main.add(tabs, LayoutData.weighted(1));
         openCentered(main);
+    }
+
+    private MenuBar buildMenuBar(Window main) {
+        return new MenuBar()
+                .menu("File", () -> List.of(
+                        MenuItem.of(Component.translatable("gui.bblib.demo.new_window"), this::spawnWindow),
+                        MenuItem.of(Component.translatable("gui.bblib.demo.modal"), this::openModal),
+                        MenuItem.separator(),
+                        MenuItem.of(Component.translatable("gui.bblib.demo.close"), main::close)))
+                .menu("View", () -> {
+                    List<MenuItem> themes = new ArrayList<>();
+                    for (var id : Themes.ids()) {
+                        themes.add(MenuItem.of(Component.literal(id.toString()), () -> setTheme(Themes.find(id))));
+                    }
+                    return List.of(
+                            MenuItem.of(Component.literal("Layout inspector: " + (UiInspector.isEnabled() ? "on" : "off")), UiInspector::toggle),
+                            MenuItem.subMenu(Component.translatable("gui.bblib.demo.theme"), themes));
+                })
+                .menu("Help", () -> List.of(
+                        MenuItem.of(Component.literal("About"), () -> Toasts.info(Component.literal("BBLib"), Component.literal("Widget demo")))));
     }
 
     private Panel buildForms() {

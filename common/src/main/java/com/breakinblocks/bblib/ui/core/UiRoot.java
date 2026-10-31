@@ -290,10 +290,14 @@ public class UiRoot extends Panel {
     }
 
     public ContextMenu openContextMenu(List<MenuItem> items, Widget anchor) {
+        return openContextMenu(items, anchor, 0, anchor.height());
+    }
+
+    public ContextMenu openContextMenu(List<MenuItem> items, Widget anchor, int offsetX, int offsetY) {
         closeContextMenu();
         ContextMenu menu = new ContextMenu(this, items);
         contextMenu = menu;
-        menu.openBelow(anchor);
+        menu.openAt(anchor, offsetX, offsetY);
         return menu;
     }
 

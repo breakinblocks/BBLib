@@ -32,6 +32,7 @@
 - Added `SwitchPanel`, which rebuilds its content when a watched value changes, and `EditorRegistry`, which builds an editor for a value by class, interface, rule or fallback.
 - Added `RegistryPicker` and `IdField` for choosing items, blocks, entities, effects, sounds and enchantments from a searchable list with icons, with unknown ids rejected.
 - Added a layout inspector, toggled with `/bblib inspect` in development environments, that outlines widgets, describes the hovered one and copies a dump of its subtree with F8.
+- Added `MenuBar`, a window menu strip whose menus open under their titles and switch as the mouse moves across them, and `openContextMenu(items, anchor, offsetX, offsetY)`.
 
 ## 1.0.1 for Minecraft 1.21.1
 
