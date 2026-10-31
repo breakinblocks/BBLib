@@ -174,7 +174,7 @@ Text: `TextField` (filter, validator with error message and invalid color, hint,
 
 Display: `KeyValueRows`, `ProgressBar` (procedural or textured, both axes, blocked overlay), `StatBar`, `FluidGauge`, `Graph` (ring buffer, auto scaled), `ItemView`, `Image`, `Separator`, `Spacer`, `SlotDecor`, `SlotOverlay` (tint locked slots), `HoverArea`.
 
-Containers: `Panel`, `ScrollPanel` (one axis, `reserveBarSpace` policy, `reveal(rect)`), `FilteredListPanel` (substring filter over child labels with `visibleCount()`), `CollapsibleGroups` (grouped rows with headers, expand and collapse all, `+`/`=`/`-` hotkeys, collapse state kept across rebuilds), `ListView<T>` (virtualised rows, filter, selection, row tooltips, double click, keyboard), `PagedGrid<T>` (row-scrolling grid with selection, double click, fluid cell renderer, JEI ingredient lookup), `Window` (title bar, close, collapse, drag, resize), `FormWindow`.
+Containers: `Panel`, `ScrollPanel` (one axis, `reserveBarSpace` policy, `reveal(rect)`), `FilteredListPanel` (substring filter over child labels with `visibleCount()`), `CollapsibleGroups` (grouped rows with headers, expand and collapse all, `+`/`=`/`-` hotkeys, collapse state kept across rebuilds), `ListView<T>` (virtualised rows, filter, selection, row tooltips, double click, keyboard), `PagedGrid<T>` (row-scrolling grid with selection, double click, fluid cell renderer, JEI ingredient lookup), `Window` (title bar, close, collapse, drag, resize), `FormWindow`, `FormRows` (labelled form layout, see below).
 
 Selection in `ListView` and `PagedGrid` follows one rule: `select(index)` calls `onSelect` and `selectItem(item)` does not. Both take a `notify` flag when you need the other behavior, for example `selectItem(added, true)` after adding an item. `PagedGrid` selects on left click once `selectable(true)` is set.
 
@@ -183,6 +183,25 @@ Selection in `ListView` and `PagedGrid` follows one rule: `select(index)` calls 
 Color: `ColorPicker` (hue/saturation disc, brightness bar, optional alpha bar with checkerboard, hex field, palette menu, 16 swatches, recent colors, live preview, Shift+Enter accepts and Escape restores the original) with `Palette` presets for chat colors, dye colors, Nord, reds, greens and blues.
 
 Every value-driven widget reads live state through suppliers; most offer `bind(supplier, consumer)` for two-way use.
+
+### Form rows
+
+`FormRows` lays out a labelled form without hand-built row panels: a label column sized to the widest label, controls that fill the rest of the width, section headers, full-width rows and a right-aligned button bar.
+
+```java
+FormRows form = new FormRows()
+        .section("Profile")
+        .row("Name", nameField)
+        .row("Limit", limitField)
+        .section("Behavior")
+        .row("Mode", modeDropdown)
+        .row("Notes", notesArea, 40)
+        .full(new Label(Component.literal("Changes apply on save")).dim())
+        .buttons(resetButton, applyButton);
+scroll.add(form, LayoutData.filled());
+```
+
+Rows are `rowHeight` tall (14 by default) unless the control is taller, a height is passed to `row`, or the control has a fixed height in its `LayoutData`; a fixed width there keeps the control narrower than the column. A row whose control is hidden, for example through `visibleWhen`, hides its label and gives up its space, which suits fields that only apply to some modes. `gap`, `labelGap`, `sectionGap`, `rowHeight` and `labelWidth` (a fixed label column) tune the spacing. `entries()` lists the rows in order and `labelOf(control)` returns a row's label; removing a control removes its label too.
 
 ### Validation
 
