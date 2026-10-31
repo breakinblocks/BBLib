@@ -21,6 +21,8 @@
   "gui.bblib.demo.three_d": "3D",
   "gui.bblib.demo.layout": "Layout",
   "gui.bblib.demo.forms": "Forms",
+  "gui.bblib.apply": "Apply",
+  "gui.bblib.reset": "Reset",
   "bblib.validation.range": "Must be between %s and %s",
   "bblib.validation.min": "Must be at least %s",
   "bblib.validation.max": "Must be at most %s",

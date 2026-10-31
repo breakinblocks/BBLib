@@ -205,6 +205,32 @@ scroll.add(form, LayoutData.filled());
 
 Rows are `rowHeight` tall (14 by default) unless the control is taller, a height is passed to `row`, or the control has a fixed height in its `LayoutData`; a fixed width there keeps the control narrower than the column. A row whose control is hidden, for example through `visibleWhen`, hides its label and gives up its space, which suits fields that only apply to some modes. `gap`, `labelGap`, `sectionGap`, `rowHeight` and `labelWidth` (a fixed label column) tune the spacing. `entries()` lists the rows in order and `labelOf(control)` returns a row's label; removing a control removes its label too.
 
+### Binding a form to data
+
+`Binder` (in `ui.form`) connects widgets to the data they edit, so an editor needs no hand-written "copy into the controls" and "copy back" methods. Each widget holds the edited value; the model only changes on `apply()`.
+
+```java
+Binder binder = new Binder()
+        .text(nameField, () -> action.getName(), action::setName)
+        .integer(limitField, action::getLimit, action::setLimit)
+        .decimal(ratioField, action::getRatio, action::setRatio)
+        .checkbox(enabledBox, action::isEnabled, action::setEnabled)
+        .dropdown(modeDropdown, action::getMode, action::setMode)
+        .load();
+form.buttons(binder.resetButton(), binder.applyButton());
+```
+
+| Call | Behavior |
+| --- | --- |
+| `load()` | Copies the model into the widgets and marks them clean. Call it once after binding and again when the model changes underneath. |
+| `apply()` | Writes every widget back to the model, all or nothing: it returns `false` and writes nothing while a bound field is invalid or a binder rule fails. |
+| `reset()` | Reloads the model values, throwing away edits. |
+| `isDirty()`, `isDirty(widget)` | Whether anything, or one widget, differs from what was loaded. |
+| `isValid()`, `validationError()` | Validation across the bound widgets (visible and enabled only) plus `validWhen(condition, message)` or `validation(supplier)`. |
+| `applyButton()`, `resetButton()` | Ready-made buttons: Apply is enabled while there are valid edits and shows the error on its tooltip, Reset while there are edits. |
+
+Typed helpers cover `TextField`, `TextArea`, `IntField`, `DecimalField`, `Checkbox`, `ToggleButton`, `Dropdown`, `CycleButton` and `Slider`; `bind(widget, read, write, getter, setter)` handles any other widget, including your own. Leave bound widgets unbound in the widget sense (no `bind(...)` or change callbacks writing to the model), because the binder decides when the model changes. `onApply` and `onReset` run after each. `Dropdown.setValue` and `CycleButton.setValue` set a value without firing their callbacks.
+
 ### Validation
 
 `TextField`, `IntField` and `TextArea` take a validator. A validator is an ordinary function, so it can read anything in scope: another field, menu state, a list the server sent. It runs again every frame the field paints, so a field that depends on another one turns red, or back, as soon as the other value changes.

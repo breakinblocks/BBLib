@@ -74,6 +74,10 @@ public class Dropdown<T> extends Button {
         return this;
     }
 
+    public void setValue(@Nullable T value) {
+        this.localSelected = value;
+    }
+
     @Nullable
     public T value() {
         return selected.get();
