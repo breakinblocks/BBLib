@@ -56,7 +56,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 
 | Package | Side | Contents |
 | --- | --- | --- |
-| `ui.core` | client | `Widget`, `Panel`, `UiRoot`, `Layout`, `LayoutData`, `Behavior`, `EditSession`, `LayerOptions`, `CursorType`, JEI ingredient types |
+| `ui.core` | client | `Widget`, `Panel`, `UiRoot`, `Layout`, `LayoutData`, `Behavior`, `EditSession`, `LayerOptions`, `CursorType`, `Validator`, `Validatable`, JEI ingredient types |
 | `ui.layout` | client | `AbsoluteLayout`, `AnchorLayout`, `LinearLayout`, `GridLayout`, `FlowLayout` |
 | `ui.behavior` | client | `DragBehavior`, `ResizeBehavior` |
 | `ui.widget` | client | All widgets, overlays, dialogs, context menu, toasts, color picker |
@@ -86,7 +86,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 
 | Piece | Purpose |
 | --- | --- |
-| `Widget` | Base class. Bounds relative to its parent, `visible`/`enabled` plus `visibleWhen`/`enabledWhen` suppliers, focus, hover with enter/exit hooks, alpha, per-widget theme override, declarative tooltips, `Behavior` list, `cursor()` shape hint, `ingredientUnderMouse()` for JEI, double-click hook, `id` lookup via `find(id)`. |
+| `Widget` | Base class. Bounds relative to its parent, `visible`/`enabled` plus `visibleWhen`/`enabledWhen` suppliers, focus, hover with enter/exit hooks, alpha, per-widget theme override, declarative tooltips (subclasses can add lines through `resolveTooltip()`), `Behavior` list, `cursor()` shape hint, `ingredientUnderMouse()` for JEI, double-click hook, `id` lookup via `find(id)`. |
 | `Panel` | Ordered children, a `Layout`, padding, scale, clipping, scroll offsets, chrome (`NONE`, `WINDOW`, `PANEL`, `INSET`), optional header text, background and foreground painter callbacks, mouse capture on press, `bringToFront`, `packToContent`, dirty-layout tracking. |
 | `UiRoot` | Top of a tree. Owns the theme, the focused widget (click on nothing clears focus, Tab and Shift+Tab cycle), screen size, the layer stack, double-click detection (300 ms, same button and widget), Shift+Enter routing to `AcceptsShiftEnter` widgets, context menus, cursor resolution, ghost target collection, and the single deferred tooltip per frame. |
 | `Layout` | Strategy applied to a panel's children. Constraints sit on the child through `LayoutData` (anchor, offset, relative position and size, fixed size, weight, fill, cross alignment, margin, grid cell and span, line break). |
@@ -111,7 +111,7 @@ Layouts:
 
 `BBContainerScreen<T>` does the same for `AbstractContainerScreen`. Its root covers the menu image rect; vanilla draws slots between the root's background pass and the layer and tooltip pass, so chrome sits under items while popups and tooltips sit above them. `installWindowBackground()` paints the themed window and title strip, `sendButton(id)` sends a vanilla menu button click.
 
-`FormScreen` hosts a `FormWindow`: a top region (title, optional close button, optional search box), a scrolling main region and a bottom region with Accept and Cancel. Shift+Enter accepts, Escape runs the cancel path. `formBounds()` chooses the window size (75% by 90% of the screen by default).
+`FormScreen` hosts a `FormWindow`: a top region (title, optional close button, optional search box), a scrolling main region and a bottom region with Accept and Cancel. Shift+Enter accepts, Escape runs the cancel path. Accept stays disabled while any field in the form is invalid or a form-level check fails (see [Validation](#validation)). `formBounds()` chooses the window size (75% by 90% of the screen by default).
 
 `BusyScreen` is an optional busy overlay with thread-safe status lines and an indeterminate bar; `finish()` closes it from any thread.
 
@@ -162,13 +162,13 @@ public class GrinderScreen extends BBContainerScreen<GrinderMenu> {
 - `Confirm.ask(root, title, description, answer)` is an in-screen yes/no dialog (Enter or Y, Escape or N).
 - `root.openContextMenu(items)` and `openContextMenu(items, anchor)` show a `ContextMenu` built from `MenuItem` entries: titles, separators, actions with sprite or item icons, disabled rows, rows that ask for confirmation, rows that keep the menu open, and sub-menus. Menus split into columns when taller than the screen.
 - `Toasts.info` and `Toasts.error` add themed toasts to the vanilla toast system.
-- `TextOverlay` (single line with Accept and Cancel) and `TextAreaOverlay` (multi line, Shift+Enter accepts) are the standard editing popups.
+- `TextOverlay` (single line with Accept and Cancel) and `TextAreaOverlay` (multi line, Shift+Enter accepts) are the standard editing popups. Both disable Accept while their field is invalid and show the validation message on its tooltip.
 
 ### Widgets
 
 Controls: `Button` (label, sprite, item or fluid icon, left and right press, `selectedWhen`, flat mode, hand cursor), `ToggleButton`, `CycleButton<T>`, `ConfirmButton` (two stage with timeout), `MultiStateButton`, `Checkbox` (radio variant, `RadioGroup`), `Slider`, `NumberStepper` (base/shift/ctrl steps or a custom `StepFunction`), `SegmentedControl<T>`, `Dropdown<T>`, `TabPanel`.
 
-Text: `TextField` (filter, validator with invalid color, hint, max length, dirty tracking, `seed()` that refuses to clobber typing, wheel value hook, commit on Enter and focus loss, Escape clears focus, I-beam cursor), `IntField` (bounded, snaps out-of-range text, wheel steps), `SearchBox`, `TextArea` (vanilla `MultilineTextField` model, click and drag selection, double-click word selection, keeps its caret visible inside a `ScrollPanel`), `Label`, `TextBlock` (wrapped).
+Text: `TextField` (filter, validator with error message and invalid color, hint, max length, dirty tracking, `seed()` that refuses to clobber typing, wheel value hook, commit on Enter and focus loss, Escape clears focus, I-beam cursor), `IntField` (bounded, snaps out-of-range text, wheel steps), `SearchBox`, `TextArea` (vanilla `MultilineTextField` model, validator, click and drag selection, double-click word selection, keeps its caret visible inside a `ScrollPanel`), `Label`, `TextBlock` (wrapped).
 
 Display: `KeyValueRows`, `ProgressBar` (procedural or textured, both axes, blocked overlay), `StatBar`, `FluidGauge`, `Graph` (ring buffer, auto scaled), `ItemView`, `Image`, `Separator`, `Spacer`, `SlotDecor`, `SlotOverlay` (tint locked slots), `HoverArea`.
 
@@ -179,6 +179,47 @@ Containers: `Panel`, `ScrollPanel` (one axis, `reserveBarSpace` policy, `reveal(
 Color: `ColorPicker` (hue/saturation disc, brightness bar, optional alpha bar with checkerboard, hex field, palette menu, 16 swatches, recent colors, live preview, Shift+Enter accepts and Escape restores the original) with `Palette` presets for chat colors, dye colors, Nord, reds, greens and blues.
 
 Every value-driven widget reads live state through suppliers; most offer `bind(supplier, consumer)` for two-way use.
+
+### Validation
+
+`TextField`, `IntField` and `TextArea` take a validator. A validator is an ordinary function, so it can read anything in scope: another field, menu state, a list the server sent. It runs again every frame the field paints, so a field that depends on another one turns red, or back, as soon as the other value changes.
+
+| Call | Behavior |
+| --- | --- |
+| `validator(predicate)` | Pass or fail with no message. `validator(null)` removes the validator. |
+| `validator(predicate, message)` | Fails with a fixed `Component` message. |
+| `validation(Validator<String>)` | Returns `null` when the value is valid, or a `Component` saying what is wrong. Use it when the message depends on the value or on other data. |
+
+Each call replaces the previous validator. `Validator.of(test)`, `Validator.of(test, message)` and `Validator.of(test, () -> message)` build one from a predicate, and `first.and(second)` chains two and reports the first failure. A validator that throws counts as invalid rather than crashing the screen; the exception is logged at debug level.
+
+An invalid field draws its text in the theme's `NEGATIVE` color and puts its message, in red, above its normal tooltip. A `TextField` will not commit an invalid value: Enter, focus loss and `commit()` leave it dirty and skip `onCommit`.
+
+`FormWindow` checks the fields inside it. Accept is disabled while any visible, enabled `Validatable` in the window fails, and Shift+Enter and `accept()` follow the same rule. Fields that are hidden or disabled, or sit in a hidden or disabled panel, are skipped. A refused accept focuses the first invalid field and scrolls it into view. The first message, preferring one that has text, is shown at the left of the bottom bar and on the Accept tooltip. Before `onAccept` runs, the form commits every dirty text field, so their `onCommit` handlers have already run when it fires.
+
+Put a rule on the field it belongs to, so the message appears on that field and a refused accept focuses it. Use a form-level check for a rule that belongs to no single field:
+
+```java
+TextField name = new TextField().validator(s -> !s.isBlank(), Component.literal("Enter a name"));
+IntField min = new IntField().range(0, 64);
+IntField max = new IntField().range(0, 64);
+max.validation(s -> max.intValue() >= min.intValue() ? null : Component.literal("Max must be at least Min"));
+
+form.main().add(name);
+form.main().add(min);
+form.main().add(max);
+form.validation(() -> takenNames.contains(name.value()) ? Component.literal("That name is taken") : null);
+```
+
+| `FormWindow` call | Behavior |
+| --- | --- |
+| `validWhen(condition)` | Form-level check with no message. `validWhen(null)` removes it. |
+| `validWhen(condition, message)` | Form-level check with a fixed message. |
+| `validation(supplier)` | Form-level check that returns `null` or a message. |
+| `validateFields(false)` | Stops checking fields; only the form-level check gates Accept. |
+| `showValidationMessage(false)` | Hides the message in the bottom bar. The Accept tooltip still shows it. |
+| `isValid()`, `validationError()`, `invalidFields()` | Current state, for custom buttons or indicators. |
+
+The three form-level calls replace each other. A custom widget takes part in form validation by implementing `Validatable` (`validationError()` returning `null` when valid); the form does not look inside a `Validatable`, so a composite widget reports for its own children.
 
 ### Behaviors
 

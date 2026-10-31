@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.core.LayerOptions;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.util.TextUtil;
@@ -34,8 +35,9 @@ public class TextAreaOverlay extends Panel implements AcceptsShiftEnter {
         scroll.layout(LinearLayout.vertical(0));
         scroll.add(area, LayoutData.filled());
         add(scroll);
-        Button accept = new Button(Component.literal("✓"), this::accept)
-                .tooltip(List.of(Component.translatable("gui.accept"), TextUtil.hotkey("Shift+Enter")));
+        List<Component> acceptTooltip = List.of(Component.translatable("gui.accept"), TextUtil.hotkey("Shift+Enter"));
+        Button accept = new Button(Component.literal("✓"), this::accept).enabledWhen(area::isValid)
+                .tooltip(() -> Validator.withError(acceptTooltip, area.validationError()));
         Button cancel = new Button(Component.literal("✗"), this::cancel)
                 .tooltip(List.of(Component.translatable("gui.cancel"), TextUtil.hotkey("Esc")));
         add(accept.id("accept"));
@@ -81,6 +83,7 @@ public class TextAreaOverlay extends Panel implements AcceptsShiftEnter {
     }
 
     public void accept() {
+        if (!area.isValid()) return;
         if (onAccept != null) onAccept.accept(area.value());
         if (session != null) session.accept();
         remove();

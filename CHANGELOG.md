@@ -12,6 +12,13 @@
 - Added opt-in HUD keybindings using each consuming mod's controls category, display name, and translation key.
 - Removed automatic registration of the global BBLib HUD key and retained the shared editor through `/bblib hud` and an optional "Edit All HUD Layouts" binding.
 
+- Added validators that return an error message to `TextField`, `IntField` and `TextArea` through `validator(predicate, message)` and `validation(Validator)`. Validators can read other fields or any other data and are rechecked every frame.
+- Showed a field's validation message above its tooltip and on the Accept tooltip of `TextOverlay`, `TextAreaOverlay` and `FormWindow`.
+- Added validation to `TextArea`; `TextAreaOverlay` now refuses to accept invalid text.
+- Blocked Accept, Shift+Enter and `accept()` in `FormWindow` while a visible, enabled field inside it is invalid or a form-level check (`validWhen`, `validation`) fails. The form shows the first message in the bottom bar and focuses the first invalid field on a refused accept; `validateFields(false)` turns the field check off.
+- Committed dirty text fields in `FormWindow` before `onAccept` runs.
+- Treated a validator that throws as invalid instead of letting the exception reach the render loop.
+
 ## 1.0.1 for Minecraft 1.21.1
 
 - Preserved NBT target dimensions and entity UUIDs, rejected replaced block entities, and prevented string truncation and character loss during editing.

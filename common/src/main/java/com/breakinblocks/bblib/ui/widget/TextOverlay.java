@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.core.EditSession;
 import com.breakinblocks.bblib.ui.core.LayerOptions;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
@@ -51,8 +52,9 @@ public class TextOverlay extends Panel implements AcceptsShiftEnter {
         field.commitOnFocusLoss(false);
         field.onCommit(v -> accept());
         add(field);
+        List<Component> acceptTooltip = List.of(Component.translatable("gui.accept"), TextUtil.hotkey("Enter"));
         acceptButton = new Button(Component.literal("✓"), this::accept).enabledWhen(() -> editable && field.isValid())
-                .tooltip(List.of(Component.translatable("gui.accept"), TextUtil.hotkey("Enter")));
+                .tooltip(() -> Validator.withError(acceptTooltip, field.validationError()));
         cancelButton = new Button(Component.literal("✗"), this::cancel)
                 .tooltip(List.of(Component.translatable("gui.cancel"), TextUtil.hotkey("Esc")));
         acceptButton.setBounds(new Rect(width - 34, titleHeight, BUTTON_SIZE, BUTTON_SIZE));
