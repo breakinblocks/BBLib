@@ -63,6 +63,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 | `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `LayoutScreen`, `BusyScreen`, cursor applier |
 | `ui.doc` | client | `UiDocument`, `UiNode`, `WidgetType`, `WidgetTypes`, `PropertySpec`, `UiBuilder`, `BuiltUi`, `UiLayouts`, `JavaExporter` |
 | `ui.doc.editor` | client | `UiEditorScreen`, `EditorCanvas`, `EditorHistory`, `EditorRules`, `LayoutFiles` |
+| `ui.doc.figma` | client | `FigmaImporter`, `FigmaClient` |
 | `ui.hud` | client | `HudRegistry`, `HudElement`, `RowsHudElement`, `HudLayer`, `HudEditScreen` |
 | `ui.color` | client | `Theme`, `Themes`, `ColorToken`, `Skin`, `ThemeLoader`, `Colors` (packed int helpers) |
 | `ui.render` | client | `UiGraphics`, `Painter` |
@@ -439,6 +440,25 @@ On the canvas a click selects, dragging moves widgets inside absolute and anchor
 | P, Esc | enter and leave preview mode |
 
 Saving writes `config/bblib/ui/<namespace>/<path>.json` when that file already exists or when the game is not a development environment. Otherwise the editor looks upward from the game directory for `src/main/resources/assets/<namespace>` (including subprojects such as `common`) and saves into its `bblib/ui` folder, so the layout ends up in the mod's sources. A layout saved into sources is used straight away by `/bblib ui open`; other screens pick it up after the next build. File > Export Java copies the `JavaExporter` output to the clipboard and writes it to `config/bblib/ui/exports/`. Copy and paste of widgets and of whole layouts goes through the clipboard as JSON. View > Preview theme renders the canvas with another theme.
+
+### Figma import
+
+File > Import from Figma in the editor reads a frame through the Figma REST API and replaces the current layout with it. Paste a frame link (Copy link to selection in Figma; a file link imports the first frame), a [personal access token](https://www.figma.com/developers/api#access-tokens) with read access to file content, and a scale (Figma pixels per GUI pixel, so 2 for a design drawn at double size). The link, token and scale are kept in `config/bblib/figma.json` in plain text; leave the token field empty to use the `FIGMA_TOKEN` environment variable instead. File > Import again from Figma repeats the last import, for going back and forth between Figma and the game.
+
+| In Figma | In the layout |
+| --- | --- |
+| Frame with vertical or horizontal auto layout | panel with `vertical` or `horizontal` layout; spacing becomes `gap`, the average padding `padding`, alignment `mainAlign` and `crossAlign`; wrapping auto layout becomes `flow` |
+| Frame with grid auto layout | panel with `grid` layout and its column and row counts |
+| Frame without auto layout | panel with `absolute` layout; children keep their position and size |
+| Child set to Fill container | `weight` 1 along the parent's direction, `fill` across it; fixed sizes become the layout `width` or `height` |
+| Text | `label`, or `text` when it has line breaks or a fixed width; a colored (not gray) fill becomes `color` |
+| Line, or a rectangle 3 pixels thin or less | `separator` |
+| Vector shapes | `spacer` of the same size |
+| Hidden layer | left out |
+
+A layer named after a widget type becomes that widget: `Button`, `Text field`, `checkbox`, `Dropdown` and so on, matched against the type names and display names, ignoring case, spaces and anything after `/`, `,`, `=` or `(` so component variants such as `Button/Primary, State=Default` work. A few common names are understood as well (`Input`, `Toggle`, `Select`, `Divider`, `Icon`). `#id` at the end of a name sets the widget id (`TextField#label`, or just `#label`). Text layers only take a type from their name when it has a `#`, because Figma names text layers after their content. A named widget takes its text from its first text layer: a button's or checkbox's `label`, a text field's `hint`, a text area's `placeholder`, the options of a dropdown or cycle button. A text layer named `title` inside a window frame becomes its title. The root frame becomes a panel with window chrome unless its name gives another type, and other frames with a fill get panel chrome.
+
+Frames created by the BBLib Figma plugin (see below) also carry the original widget JSON, so an import restores properties Figma has no way to show (ids, ranges, registries, max lengths) and takes only positions, sizes and text from the design.
 
 ### Layout inspector
 

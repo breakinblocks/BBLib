@@ -15,6 +15,7 @@ import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.doc.WidgetType;
 import com.breakinblocks.bblib.ui.doc.WidgetTypes;
+import com.breakinblocks.bblib.ui.doc.figma.FigmaClient;
 import com.breakinblocks.bblib.ui.geom.Insets;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
@@ -22,6 +23,9 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.screen.BBScreen;
 import com.breakinblocks.bblib.ui.util.Modifiers;
 import com.breakinblocks.bblib.ui.widget.Confirm;
+import com.breakinblocks.bblib.ui.widget.DialogWindow;
+import com.breakinblocks.bblib.ui.widget.FormRows;
+import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.Label;
 import com.breakinblocks.bblib.ui.widget.ListView;
 import com.breakinblocks.bblib.ui.widget.MenuBar;
@@ -180,6 +184,8 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.of(Component.literal("Save as..."), this::saveAs),
                         MenuItem.of(Component.literal("Reload from disk"), this::reload).enabled(layoutId != null),
                         MenuItem.separator(),
+                        MenuItem.of(Component.literal("Import from Figma..."), this::importFromFigma),
+                        MenuItem.of(Component.literal("Import again from Figma"), this::reimportFromFigma).enabled(!FigmaClient.loadSettings().lastLink().isBlank()),
                         MenuItem.of(Component.literal("Export Java"), this::exportJava),
                         MenuItem.of(Component.literal("Copy layout JSON"), this::copyDocument),
                         MenuItem.of(Component.literal("Paste layout JSON"), this::pasteDocument),
@@ -756,6 +762,55 @@ public class UiEditorScreen extends BBScreen {
         dirty = false;
         if (LayoutFiles.isSourceFile(target)) UiLayouts.update(id, document.copy());
         message("Saved to " + LayoutFiles.describe(target));
+    }
+
+    private void importFromFigma() {
+        FigmaClient.Settings settings = FigmaClient.loadSettings();
+        DialogWindow dialog = new DialogWindow(Component.literal("Import from Figma")).width(Math.min(320, width - 20));
+        TextField link = new TextField().maxLength(512).hint(Component.literal("Copy link to selection"));
+        link.setValue(settings.lastLink());
+        TextField token = new TextField().maxLength(256)
+                .hint(Component.literal(FigmaClient.hasEnvironmentToken() ? "Using " + FigmaClient.TOKEN_ENV : "Personal access token"));
+        token.setValue(settings.token());
+        IntField scale = new IntField().range(1, 8);
+        scale.setValue(settings.scale());
+        scale.tooltip(Component.literal("Figma pixels per GUI pixel"));
+        dialog.main().add(new FormRows().labelWidth(36).row("Link", link).row("Token", token).row("Scale", scale), LayoutData.filled());
+        dialog.onAccept(() -> startFigmaImport(link.value(), token.value(), scale.intValue()));
+        dialog.open(root());
+        link.requestFocus();
+    }
+
+    private void reimportFromFigma() {
+        FigmaClient.Settings settings = FigmaClient.loadSettings();
+        if (settings.lastLink().isBlank()) {
+            importFromFigma();
+            return;
+        }
+        startFigmaImport(settings.lastLink(), settings.token(), settings.scale());
+    }
+
+    private void startFigmaImport(String linkText, String tokenText, int scale) {
+        FigmaClient.Link link = FigmaClient.parseLink(linkText);
+        if (link == null) {
+            message("That is not a Figma file or frame link");
+            return;
+        }
+        try {
+            FigmaClient.saveSettings(new FigmaClient.Settings(tokenText.strip(), linkText.strip(), scale));
+        } catch (IOException e) {
+            BBLib.LOGGER.warn("Could not save Figma settings to {}", FigmaClient.settingsFile(), e);
+        }
+        message("Importing from Figma...");
+        FigmaClient.importFrame(link, FigmaClient.effectiveToken(tokenText), scale).whenComplete((doc, error) -> Minecraft.getInstance().execute(() -> {
+            if (error != null) {
+                String reason = FigmaClient.describe(error);
+                message("Figma import failed: " + reason);
+                Toasts.error(Component.literal("Figma import failed"), Component.literal(reason));
+                return;
+            }
+            replaceDocument(doc, "Imported " + doc.name() + " from Figma");
+        }));
     }
 
     private void exportJava() {
