@@ -65,6 +65,14 @@ public final class FigmaImporter {
         root.props().remove("h");
         root.layout().clear();
         String name = string(frame, "name", "Figma import");
+        String stored = shared(frame, "document");
+        if (stored != null) {
+            try {
+                JsonObject info = JsonParser.parseString(stored).getAsJsonObject();
+                if (info.has("name")) name = info.get("name").getAsString();
+            } catch (RuntimeException ignored) {
+            }
+        }
         return new UiDocument(name, Math.max(16, px(box.w)), Math.max(16, px(box.h)), root);
     }
 
@@ -83,10 +91,10 @@ public final class FigmaImporter {
 
     @Nullable
     private UiNode node(JsonObject json, @Nullable JsonObject parentJson, @Nullable UiNode parent, boolean root) {
-        if (json.has("visible") && !json.get("visible").getAsBoolean()) return null;
         String figmaType = string(json, "type", "");
         String name = string(json, "name", "");
         UiNode stored = pluginNode(json);
+        if (stored == null && json.has("visible") && !json.get("visible").getAsBoolean()) return null;
         String explicit = explicitType(name, figmaType);
         String id = idFrom(name);
         UiNode node;
@@ -102,7 +110,11 @@ public final class FigmaImporter {
         }
         WidgetType<?> widgetType = WidgetTypes.get(node.type());
         boolean container = widgetType != null && widgetType.isContainer();
-        applyText(node, json, figmaType, stored != null);
+        if (stored != null) {
+            applyNamedTexts(node, json, figmaType);
+        } else {
+            applyText(node, json, figmaType);
+        }
         if (container) {
             applyContainer(node, json, root, stored != null);
             List<JsonObject> children = children(json);
@@ -114,7 +126,7 @@ public final class FigmaImporter {
                 }
                 children.removeIf(c -> string(c, "type", "").equals("TEXT") && string(c, "name", "").equalsIgnoreCase("title"));
             }
-            for (JsonObject child : children) {
+            for (JsonObject child : flatten(children)) {
                 UiNode converted = node(child, json, node, false);
                 if (converted != null) node.child(converted);
             }
@@ -124,14 +136,46 @@ public final class FigmaImporter {
     }
 
     @Nullable
-    private static UiNode pluginNode(JsonObject json) {
+    private static String shared(JsonObject json, String key) {
         if (!json.has("sharedPluginData") || !json.get("sharedPluginData").isJsonObject()) return null;
         JsonObject shared = json.getAsJsonObject("sharedPluginData");
         if (!shared.has(PLUGIN_NAMESPACE) || !shared.get(PLUGIN_NAMESPACE).isJsonObject()) return null;
-        JsonObject data = shared.getAsJsonObject(PLUGIN_NAMESPACE);
-        if (!data.has(PLUGIN_KEY)) return null;
+        JsonElement value = shared.getAsJsonObject(PLUGIN_NAMESPACE).get(key);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+    }
+
+    private static boolean isHelper(JsonObject json) {
+        return "1".equals(shared(json, "helper"));
+    }
+
+    private static List<JsonObject> flatten(List<JsonObject> children) {
+        List<JsonObject> out = new ArrayList<>();
+        for (JsonObject child : children) {
+            if (!isHelper(child)) {
+                out.add(child);
+            } else if (!string(child, "type", "").equals("TEXT")) {
+                out.addAll(flatten(children(child)));
+            }
+        }
+        return out;
+    }
+
+    private static int sharedInt(JsonObject json, String key) {
+        String value = shared(json, key);
+        if (value == null) return 0;
         try {
-            JsonElement parsed = JsonParser.parseString(data.get(PLUGIN_KEY).getAsString());
+            return (int) Math.round(Double.parseDouble(value));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    @Nullable
+    private static UiNode pluginNode(JsonObject json) {
+        String text = shared(json, PLUGIN_KEY);
+        if (text == null) return null;
+        try {
+            JsonElement parsed = JsonParser.parseString(text);
             if (!parsed.isJsonObject() || !parsed.getAsJsonObject().has("type")) return null;
             return UiNode.fromJson(parsed.getAsJsonObject());
         } catch (RuntimeException e) {
@@ -186,13 +230,52 @@ public final class FigmaImporter {
         };
     }
 
-    private void applyText(UiNode node, JsonObject json, String figmaType, boolean stored) {
+    private void applyNamedTexts(UiNode node, JsonObject json, String figmaType) {
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        if (type == null) return;
+        if (figmaType.equals("TEXT")) {
+            if (type.property("text") != null) node.prop("text", string(json, "characters", ""));
+            return;
+        }
+        if (type.isContainer()) return;
+        List<JsonObject> texts = new ArrayList<>();
+        collectTextNodes(json, texts);
+        for (JsonObject text : texts) {
+            PropertySpec<?> spec = type.property(string(text, "name", ""));
+            if (spec == null) continue;
+            String value = string(text, "characters", "").strip();
+            switch (spec.kind()) {
+                case INT -> {
+                    if (value.matches("-?\\d+")) node.prop(spec.name(), Integer.parseInt(value));
+                }
+                case DECIMAL -> {
+                    if (value.matches("-?\\d+(\\.\\d+)?")) node.prop(spec.name(), Double.parseDouble(value));
+                }
+                case LIST -> node.prop(spec.name(), PropertySpec.asList(value));
+                case BOOL, CHOICE -> {
+                }
+                default -> node.prop(spec.name(), value.isEmpty() ? null : value);
+            }
+        }
+    }
+
+    private static void collectTextNodes(JsonObject json, List<JsonObject> out) {
+        for (JsonObject child : children(json)) {
+            if (string(child, "type", "").equals("TEXT")) {
+                out.add(child);
+            } else {
+                collectTextNodes(child, out);
+            }
+        }
+    }
+
+    private void applyText(UiNode node, JsonObject json, String figmaType) {
         String key = TEXT_PROPS.get(node.type());
         if (node.type().equals("cycle") || node.type().equals("dropdown")) {
             List<String> texts = new ArrayList<>();
             collectTexts(json, texts);
             if (!texts.isEmpty()) {
-                if (!stored || texts.size() > 1) node.prop("options", texts);
+                node.prop("options", texts);
                 node.prop("value", texts.get(0));
             }
             return;
@@ -206,7 +289,7 @@ public final class FigmaImporter {
             return;
         }
         node.prop(key, text);
-        if (!stored && figmaType.equals("TEXT") && (node.type().equals("label") || node.type().equals("text"))) {
+        if (figmaType.equals("TEXT") && (node.type().equals("label") || node.type().equals("text"))) {
             String color = accentColor(json);
             if (color != null) node.prop("color", color);
         }
@@ -256,12 +339,22 @@ public final class FigmaImporter {
         return null;
     }
 
+    private static String figmaMode(JsonObject json) {
+        String mode = string(json, "layoutMode", "NONE");
+        return string(json, "layoutWrap", "NO_WRAP").equals("WRAP") ? mode + "_WRAP" : mode;
+    }
+
     private void applyContainer(UiNode node, JsonObject json, boolean root, boolean stored) {
         WidgetType<?> type = WidgetTypes.get(node.type());
         if (type == null || type.property("layout") == null) return;
         String mode = string(json, "layoutMode", "NONE");
         boolean wrap = string(json, "layoutWrap", "NO_WRAP").equals("WRAP");
         int gap = px(number(json, "itemSpacing", 0));
+        if (stored && figmaMode(json).equals(shared(json, "mode"))) {
+            String layout = PropertySpec.asString(node.props().getOrDefault("layout", ""));
+            if (layout.equals("vertical") || layout.equals("horizontal")) node.prop("gap", gap == 0 ? null : gap);
+            return;
+        }
         switch (mode) {
             case "VERTICAL", "HORIZONTAL" -> {
                 node.prop("layout", wrap ? "flow" : mode.toLowerCase(Locale.ROOT));
@@ -313,18 +406,36 @@ public final class FigmaImporter {
             return;
         }
         if (!auto || string(json, "layoutPositioning", "AUTO").equals("ABSOLUTE")) {
-            if (parentLayout.equals("absolute") || parentLayout.isEmpty() || !auto) {
-                node.prop("x", px(box.x - parentBox.x));
-                node.prop("y", px(box.y - parentBox.y));
-                node.prop("w", Math.max(1, px(box.w)));
-                node.prop("h", Math.max(1, px(box.h)));
+            if (parentLayout.equals("absolute") || parentLayout.isEmpty() || parentLayout.equals("anchor") || !auto) {
+                int originX = sharedInt(parentJson, "originX");
+                int originY = sharedInt(parentJson, "originY");
+                int x = px(box.x - parentBox.x) - originX;
+                int y = px(box.y - parentBox.y) - originY;
+                int w = Math.max(1, px(box.w));
+                int h = Math.max(1, px(box.h));
+                if (parentLayout.equals("anchor")) {
+                    placeAnchored(node, x, y, w, h, px(parentBox.w) - originX * 2, px(parentBox.h) - originY - originX, stored);
+                } else {
+                    node.prop("x", x);
+                    node.prop("y", y);
+                    node.prop("w", w);
+                    node.prop("h", h);
+                }
             }
             return;
         }
-        if (stored) return;
         boolean vertical = parentMode.equals("VERTICAL");
         String mainSizing = string(json, vertical ? "layoutSizingVertical" : "layoutSizingHorizontal", "");
         String crossSizing = string(json, vertical ? "layoutSizingHorizontal" : "layoutSizingVertical", "");
+        if (stored) {
+            if (mainSizing.equals("FIXED") && node.layout().containsKey(vertical ? "height" : "width")) {
+                node.layout(vertical ? "height" : "width", Math.max(1, px(vertical ? box.h : box.w)));
+            }
+            if (crossSizing.equals("FIXED") && node.layout().containsKey(vertical ? "width" : "height")) {
+                node.layout(vertical ? "width" : "height", Math.max(1, px(vertical ? box.w : box.h)));
+            }
+            return;
+        }
         boolean grow = number(json, "layoutGrow", 0) > 0 || mainSizing.equals("FILL");
         boolean stretch = string(json, "layoutAlign", "").equals("STRETCH") || crossSizing.equals("FILL");
         if (grow) node.layout("weight", 1.0);
@@ -333,6 +444,22 @@ public final class FigmaImporter {
         int h = Math.max(1, px(box.h));
         if (!grow && !mainSizing.equals("HUG")) node.layout(vertical ? "height" : "width", vertical ? h : w);
         if (!stretch && !crossSizing.equals("HUG")) node.layout(vertical ? "width" : "height", vertical ? w : h);
+    }
+
+    private static void placeAnchored(UiNode node, int x, int y, int w, int h, int contentW, int contentH, boolean stored) {
+        String anchor = PropertySpec.asString(node.layout().getOrDefault("anchor", "top_left"));
+        int baseX = anchor.endsWith("right") ? contentW - w : anchor.endsWith("center") ? (contentW - w) / 2 : 0;
+        int baseY = anchor.startsWith("bottom") ? contentH - h : anchor.startsWith("center") ? (contentH - h) / 2 : 0;
+        if (!node.layout().containsKey("anchor")) node.layout("anchor", "top_left");
+        node.layout("offsetX", x - baseX == 0 ? null : x - baseX);
+        node.layout("offsetY", y - baseY == 0 ? null : y - baseY);
+        node.props().remove("x");
+        node.props().remove("y");
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        boolean keepW = !stored || node.props().containsKey("w") || type == null || type.defaultWidth() != w;
+        boolean keepH = !stored || node.props().containsKey("h") || type == null || type.defaultHeight() != h;
+        if (keepW) node.prop("w", w);
+        if (keepH) node.prop("h", h);
     }
 
     private static List<JsonObject> children(JsonObject json) {

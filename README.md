@@ -458,7 +458,13 @@ File > Import from Figma in the editor reads a frame through the Figma REST API 
 
 A layer named after a widget type becomes that widget: `Button`, `Text field`, `checkbox`, `Dropdown` and so on, matched against the type names and display names, ignoring case, spaces and anything after `/`, `,`, `=` or `(` so component variants such as `Button/Primary, State=Default` work. A few common names are understood as well (`Input`, `Toggle`, `Select`, `Divider`, `Icon`). `#id` at the end of a name sets the widget id (`TextField#label`, or just `#label`). Text layers only take a type from their name when it has a `#`, because Figma names text layers after their content. A named widget takes its text from its first text layer: a button's or checkbox's `label`, a text field's `hint`, a text area's `placeholder`, the options of a dropdown or cycle button. A text layer named `title` inside a window frame becomes its title. The root frame becomes a panel with window chrome unless its name gives another type, and other frames with a fill get panel chrome.
 
-Frames created by the BBLib Figma plugin (see below) also carry the original widget JSON, so an import restores properties Figma has no way to show (ids, ranges, registries, max lengths) and takes only positions, sizes and text from the design.
+Frames created by the BBLib Figma plugin (next section) also carry the original widget JSON, so an import restores properties Figma has no way to show (ids, ranges, registries, max lengths) and takes only positions, sizes and text from the design.
+
+### Figma plugin
+
+The Figma REST API cannot create designs, so the other direction, from a layout into Figma, goes through a small Figma plugin in [`figma-plugin/`](figma-plugin). In the Figma desktop app choose Plugins > Development > Import plugin from manifest and pick `figma-plugin/manifest.json`. Then, in the game, use File > Copy layout JSON in the editor, run the BBLib Layouts plugin in Figma, paste the JSON, pick a scale and press Create frame.
+
+The plugin draws each widget as a frame in the dark theme's colors and names it `type#id`. It uses auto layout for vertical, horizontal, flow and grid panels, forms and tab panels, and plain frames with positions for absolute and anchor panels. Each frame stores its widget JSON as shared plugin data, and helper layers it adds for looks (window title bars, form row labels, tab strips) are marked so an import skips them. Edit the frames in Figma (move and resize them, change their text, reorder them in auto layout), copy the link of the root frame and import it with the same scale: the editor gets the stored properties back with the new positions, sizes and text. Text layers the plugin names after a property (`label`, `hint`, `value`, `title`) update that property. Changing a frame's auto layout direction in Figma replaces its stored layout with the one Figma shows.
 
 ### Layout inspector
 
