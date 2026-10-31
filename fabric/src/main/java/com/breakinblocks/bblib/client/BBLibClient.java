@@ -6,11 +6,13 @@ import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
+import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
 import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
+import com.breakinblocks.bblib.ui.screen.LayoutScreen;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.client.KeyMapping;
@@ -36,6 +38,7 @@ public final class BBLibClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FabricThemeLoader());
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FabricUiLayoutLoader());
         HudRenderCallback.EVENT.register(HudRegistry::render);
         ClientTickEvents.END_CLIENT_TICK.register(BBLibClient::onClientTick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> registerClientCommands(dispatcher));
@@ -71,6 +74,22 @@ public final class BBLibClient implements ClientModInitializer {
                     ctx.getSource().sendFeedback(Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"));
                     return 1;
                 }))
+                .then(ClientCommandManager.literal("ui").requires(source -> Services.PLATFORM.isDevelopmentEnvironment())
+                        .then(ClientCommandManager.literal("list").executes(ctx -> {
+                            String ids = String.join(", ", UiLayouts.ids().stream().map(ResourceLocation::toString).toList());
+                            ctx.getSource().sendFeedback(Component.translatable("commands.bblib.ui.list", ids.isEmpty() ? "-" : ids));
+                            return 1;
+                        }))
+                        .then(ClientCommandManager.literal("open").then(ClientCommandManager.argument("id", ResourceLocationArgument.id())
+                                .suggests((ctx, builder) -> {
+                                    for (ResourceLocation id : UiLayouts.ids()) builder.suggest(id.toString());
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    ResourceLocation id = ctx.getArgument("id", ResourceLocation.class);
+                                    Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
+                                    return 1;
+                                }))))
                 .then(ClientCommandManager.literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (ResourceLocation id : Themes.ids()) {

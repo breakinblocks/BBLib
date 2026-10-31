@@ -6,11 +6,14 @@ import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
+import com.breakinblocks.bblib.ui.doc.UiLayoutLoader;
+import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
 import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
+import com.breakinblocks.bblib.ui.screen.LayoutScreen;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.client.KeyMapping;
@@ -46,6 +49,7 @@ public final class BBLibClient {
 
     private static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ThemeLoader());
+        event.registerReloadListener(new UiLayoutLoader());
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
@@ -82,6 +86,22 @@ public final class BBLibClient {
                     ctx.getSource().sendSuccess(() -> Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"), false);
                     return 1;
                 }))
+                .then(Commands.literal("ui").requires(source -> Services.PLATFORM.isDevelopmentEnvironment())
+                        .then(Commands.literal("list").executes(ctx -> {
+                            String ids = String.join(", ", UiLayouts.ids().stream().map(ResourceLocation::toString).toList());
+                            ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.ui.list", ids.isEmpty() ? "-" : ids), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("open").then(Commands.argument("id", ResourceLocationArgument.id())
+                                .suggests((ctx, builder) -> {
+                                    for (ResourceLocation id : UiLayouts.ids()) builder.suggest(id.toString());
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                    Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
+                                    return 1;
+                                }))))
                 .then(Commands.literal("themes").executes(ctx -> {
                     StringBuilder builder = new StringBuilder();
                     for (ResourceLocation id : Themes.ids()) {
