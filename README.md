@@ -343,7 +343,7 @@ The access transformer and matching access widener open `MultilineTextField$Stri
 
 ## Commands
 
-Client: `/bblib demo` (a screen that exercises every widget), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
+Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
 
 Server: `/bblib nbtedit block|entity|player|item`.
 

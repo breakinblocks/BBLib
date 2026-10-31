@@ -11,6 +11,7 @@ import java.util.Map;
 
 public final class FabricPlatformHelper implements IPlatformHelper {
     public boolean isClient() { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
+    public boolean isDevelopmentEnvironment() { return FabricLoader.getInstance().isDevelopmentEnvironment(); }
     public boolean isModLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
     public Path configDirectory() { return FabricLoader.getInstance().getConfigDir(); }
     public Map<String, String> modNames() {
