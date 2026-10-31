@@ -26,6 +26,7 @@
 
 - Added `select(index, notify)` and `selectItem(item, notify)` to `ListView` and `PagedGrid`, and `onSelect` and `selectable(true)` to `PagedGrid`. The one-argument methods behave as before.
 - Added `FormRows`, a labelled form layout with an auto-sized label column, section headers, full-width rows, a right-aligned button bar and rows that collapse when their control is hidden.
+- Added `DecimalField` for decimal input with a range, step and decimal places; out-of-range values below the minimum show the allowed range until they snap on commit.
 
 ## 1.0.1 for Minecraft 26.1.2
 
