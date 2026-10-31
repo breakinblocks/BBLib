@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.ui.core;
 
 import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.geom.Anchor;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
@@ -343,6 +344,7 @@ public class UiRoot extends Panel {
 
     public void renderLayersAndTooltip(UiGraphics g) {
         renderLayers(g);
+        if (UiInspector.isEnabled()) UiInspector.render(this, g);
         g.flushTooltip();
         currentGraphics = null;
     }
@@ -584,6 +586,7 @@ public class UiRoot extends Panel {
 
     public boolean handleKeyPressed(int key, int scanCode, int modifiers) {
         validateFocus();
+        if (UiInspector.handleKey(this, key)) return true;
         if (isEnter(key) && Modifiers.shift(modifiers)) {
             AcceptsShiftEnter acceptor = findShiftEnterAcceptor();
             if (acceptor != null && acceptor.acceptsOnShiftEnter()) {

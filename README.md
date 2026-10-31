@@ -355,6 +355,10 @@ Supply your own unique translation key (for example, `"key.examplemod.edit_hud":
 
 `/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event::registerCategory, event::register)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
 
+### Layout inspector
+
+`/bblib inspect` (development environments only) or `UiInspector.setEnabled(true)` overlays every BBLib screen with the widget tree: panels outlined in magenta, other widgets in cyan. Hovering a widget highlights it, outlines a panel's content area (inside its padding) in green, and shows a tooltip with its class and id, bounds, screen position, preferred size, non-default `LayoutData`, its own layout, padding and chrome, the parent and its layout, and whether it is hidden, disabled or focused. F8 copies a text dump of the hovered widget and everything under it to the clipboard and the log; with nothing hovered it dumps the whole screen. `UiInspector.dump(widget)` and `UiInspector.describe(widget)` return the same information from code.
+
 ### Cursor shapes, tasks and double clicks
 
 `Widget.cursor()` returns a `CursorType` hint; text fields request an I-beam, buttons a hand, scrollbars and window edges the resize shapes. A client tick hook applies the resolved shape through GLFW and resets it when the screen closes. `ClientTasks.later(Runnable)` queues work for the next client tick in insertion order. `UiRoot` detects double clicks and routes them to `Behavior.mouseDoubleClicked` and then `Widget.onMouseDoubleClicked`.
@@ -401,7 +405,7 @@ The access transformer and matching access widener open `MultilineTextField$Stri
 
 ## Commands
 
-Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
+Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
 
 Server: `/bblib nbtedit block|entity|player|item`.
 

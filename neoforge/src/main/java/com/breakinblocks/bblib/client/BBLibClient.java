@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.client.demo.DemoScreen;
 import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudLayer;
 import com.breakinblocks.bblib.ui.hud.HudKeyBindings;
@@ -82,6 +83,11 @@ public final class BBLibClient {
                 }))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new DemoScreen(null)));
+                    return 1;
+                }))
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("inspect").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
+                    boolean on = UiInspector.toggle();
+                    ctx.getSource().sendSuccess(() -> Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"), false);
                     return 1;
                 }))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("themes").executes(ctx -> {

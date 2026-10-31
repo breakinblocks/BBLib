@@ -38,6 +38,8 @@
   "gui.bblib.picker.enchantments": "Choose an enchantment",
   "bblib.validation.required": "Required",
   "bblib.validation.unknown_id": "Unknown id: %s",
+  "commands.bblib.inspect.on": "Layout inspector on. Open a BBLib screen and hover widgets; F8 copies the hovered subtree.",
+  "commands.bblib.inspect.off": "Layout inspector off.",
   "bblib.validation.range": "Must be between %s and %s",
   "bblib.validation.min": "Must be at least %s",
   "bblib.validation.max": "Must be at most %s",
