@@ -51,6 +51,11 @@ public class CycleButton<T> extends Button {
         return current.get();
     }
 
+    public void setValue(T value) {
+        int index = values.indexOf(value);
+        if (index >= 0) localIndex = index;
+    }
+
     public void advance(int delta) {
         int index = values.indexOf(current.get());
         if (index < 0) index = 0;

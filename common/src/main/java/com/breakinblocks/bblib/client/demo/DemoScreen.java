@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.form.Binder;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Anchor;
 import com.breakinblocks.bblib.ui.geom.Axis;
@@ -111,26 +112,31 @@ public class DemoScreen extends BBScreen {
         ScrollPanel scroll = new ScrollPanel().padding(4);
         scroll.layout(LinearLayout.vertical(0));
         TextField name = new TextField().validator(s -> !s.isBlank(), Component.literal("Enter a name"));
-        name.setValue(formName);
-        name.responder(s -> formName = s);
         IntField limit = new IntField().range(1, 64);
-        limit.setValue(formLimit);
-        limit.onValue(v -> formLimit = v);
         DecimalField ratio = new DecimalField().range(0.5, 2).step(0.25).places(2);
-        ratio.setValue(formRatio);
-        ratio.onValue(v -> formRatio = v);
+        Dropdown<Mode> modeBox = new Dropdown<>(List.of(Mode.values()), m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))));
+        Checkbox enabled = new Checkbox(Component.literal("Run when loaded"));
+        Slider volume = new Slider(0, 1).step(0.05).formatter(v -> Component.literal(Math.round(v * 100) + "%"));
+        Binder binder = new Binder()
+                .text(name, () -> formName, v -> formName = v)
+                .integer(limit, () -> formLimit, v -> formLimit = v)
+                .decimal(ratio, () -> formRatio, v -> formRatio = v)
+                .dropdown(modeBox, () -> formMode, v -> formMode = v)
+                .checkbox(enabled, () -> formEnabled, v -> formEnabled = v)
+                .slider(volume, () -> formVolume, v -> formVolume = v)
+                .load();
         FormRows form = new FormRows()
                 .section("Profile")
                 .row("Name", name)
                 .row("Limit", limit)
                 .row("Ratio", ratio)
                 .section("Behavior")
-                .row("Mode", new Dropdown<>(List.of(Mode.values()), m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))))
-                        .bind(() -> formMode, m -> formMode = m))
-                .row("Enabled", new Checkbox(Component.literal("Run when loaded"), formEnabled, v -> formEnabled = v))
-                .row("Volume", new Slider(0, 1).bind(() -> formVolume, v -> formVolume = v).step(0.05)
-                        .formatter(v -> Component.literal(Math.round(v * 100) + "%")))
-                .row("Hidden unless enabled", new Label(Component.literal("Only visible while Enabled is ticked")).visibleWhen(() -> formEnabled));
+                .row("Mode", modeBox)
+                .row("Enabled", enabled)
+                .row("Volume", volume)
+                .row("Hidden unless enabled", new Label(Component.literal("Only visible while Enabled is ticked")).visibleWhen(enabled::isChecked))
+                .full(new Label(() -> Component.literal("Saved: " + formName + ", " + formLimit + ", " + formRatio + ", " + formMode + ", " + formEnabled)).dim())
+                .buttons(binder.resetButton().size(50, 14), binder.applyButton().size(50, 14));
         scroll.add(form, LayoutData.filled());
         return scroll;
     }
