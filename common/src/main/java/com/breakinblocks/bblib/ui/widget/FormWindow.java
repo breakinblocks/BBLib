@@ -49,6 +49,7 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
     private boolean validateFields = true;
     private boolean showValidationMessage = true;
     private boolean validating;
+    private boolean accepting;
 
     public FormWindow(Component title) {
         chrome(Chrome.WINDOW);
@@ -155,6 +156,10 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
         return this;
     }
 
+    public Insets mainInset() {
+        return mainInset;
+    }
+
     public FormWindow onAccept(Runnable action) {
         this.onAccept = action;
         return this;
@@ -250,12 +255,18 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
     }
 
     public void accept() {
-        commitFields();
-        if (!isValid()) {
-            focusFirstInvalid();
-            return;
+        if (accepting) return;
+        accepting = true;
+        try {
+            commitFields();
+            if (!isValid()) {
+                focusFirstInvalid();
+                return;
+            }
+            if (onAccept != null) onAccept.run();
+        } finally {
+            accepting = false;
         }
-        if (onAccept != null) onAccept.run();
     }
 
     private void commitFields() {

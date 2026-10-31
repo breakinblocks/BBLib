@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.form.Binder;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Anchor;
@@ -34,6 +35,7 @@ import com.breakinblocks.bblib.ui.widget.ListView;
 import com.breakinblocks.bblib.ui.widget.NumberStepper;
 import com.breakinblocks.bblib.ui.widget.PagedGrid;
 import com.breakinblocks.bblib.ui.widget.ProgressBar;
+import com.breakinblocks.bblib.ui.widget.Prompt;
 import com.breakinblocks.bblib.ui.widget.ScrollPanel;
 import com.breakinblocks.bblib.ui.widget.SegmentedControl;
 import com.breakinblocks.bblib.ui.widget.Separator;
@@ -52,6 +54,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -84,6 +87,7 @@ public class DemoScreen extends BBScreen {
     private Mode formMode = Mode.WHITELIST;
     private double formVolume = 0.5;
     private double formRatio = 1.25;
+    private String dialogResult = "None yet";
     @Nullable
     private Window mainWindow;
 
@@ -136,10 +140,25 @@ public class DemoScreen extends BBScreen {
                 .row("Enabled", enabled)
                 .row("Volume", volume)
                 .row("Hidden unless enabled", new Label(Component.literal("Only visible while Enabled is ticked")).visibleWhen(enabled::isChecked))
+                .section("Dialogs")
+                .row("Open", new Panel().layout(LinearLayout.horizontal(4)).with(
+                        new Button(Component.literal("Text"), this::promptText).size(50, 14),
+                        new Button(Component.literal("Choose"), this::promptChoose).size(50, 14)))
+                .row("Result", new Label(() -> Component.literal(dialogResult)))
                 .full(new Label(() -> Component.literal("Saved: " + formName + ", " + formLimit + ", " + formRatio + ", " + formMode + ", " + formEnabled)).dim())
                 .buttons(binder.resetButton().size(50, 14), binder.applyButton().size(50, 14));
         scroll.add(form, LayoutData.filled());
         return scroll;
+    }
+
+    private void promptText() {
+        Prompt.text(root, Component.literal("Rename"), Component.literal("New name"), formName,
+                Validator.of(s -> !s.isBlank(), Component.literal("Enter a name")), value -> dialogResult = "Text: " + value);
+    }
+
+    private void promptChoose() {
+        Prompt.choose(root, Component.literal("Pick a color"), List.of(DyeColor.values()),
+                color -> Component.literal(TextUtil.prettify(color.getSerializedName())), color -> dialogResult = "Chose " + color.getSerializedName());
     }
 
     private Panel buildControls() {
