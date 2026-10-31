@@ -31,6 +31,7 @@ import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.ItemView;
 import com.breakinblocks.bblib.ui.widget.KeyValueRows;
 import com.breakinblocks.bblib.ui.widget.Label;
+import com.breakinblocks.bblib.ui.widget.ListEditor;
 import com.breakinblocks.bblib.ui.widget.ListView;
 import com.breakinblocks.bblib.ui.widget.NumberStepper;
 import com.breakinblocks.bblib.ui.widget.PagedGrid;
@@ -87,6 +88,7 @@ public class DemoScreen extends BBScreen {
     private double formVolume = 0.5;
     private double formRatio = 1.25;
     private String dialogResult = "None yet";
+    private final List<String> formTags = new ArrayList<>(List.of("boss", "night", "rare"));
     @Nullable
     private Window mainWindow;
 
@@ -139,6 +141,11 @@ public class DemoScreen extends BBScreen {
                 .row("Enabled", enabled)
                 .row("Volume", volume)
                 .row("Hidden unless enabled", new Label(Component.literal("Only visible while Enabled is ticked")).visibleWhen(enabled::isChecked))
+                .section("Lists")
+                .row(Component.literal("Tags"), new ListEditor<>(formTags, Component::literal)
+                        .addPrompt(done -> Prompt.text(root, Component.literal("Add tag"), Component.literal("Tag"), "",
+                                Validator.of(s -> !s.isBlank() && !formTags.contains(s.strip()), Component.literal("Enter a new tag")), text -> done.accept(text.strip())))
+                        .confirmRemove(tag -> Component.literal("Remove the tag " + tag + "?")), 76)
                 .section("Dialogs")
                 .row("Open", new Panel().layout(LinearLayout.horizontal(4)).with(
                         new Button(Component.literal("Text"), this::promptText).size(50, 14),
