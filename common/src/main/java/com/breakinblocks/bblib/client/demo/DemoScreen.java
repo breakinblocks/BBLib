@@ -19,6 +19,7 @@ import com.breakinblocks.bblib.ui.widget.Button;
 import com.breakinblocks.bblib.ui.widget.Checkbox;
 import com.breakinblocks.bblib.ui.widget.ConfirmButton;
 import com.breakinblocks.bblib.ui.widget.CycleButton;
+import com.breakinblocks.bblib.ui.widget.DecimalField;
 import com.breakinblocks.bblib.ui.widget.Dropdown;
 import com.breakinblocks.bblib.ui.widget.EntityView;
 import com.breakinblocks.bblib.ui.widget.FluidGauge;
@@ -80,6 +81,7 @@ public class DemoScreen extends BBScreen {
     private boolean formEnabled = true;
     private Mode formMode = Mode.WHITELIST;
     private double formVolume = 0.5;
+    private double formRatio = 1.25;
     @Nullable
     private Window mainWindow;
 
@@ -114,10 +116,14 @@ public class DemoScreen extends BBScreen {
         IntField limit = new IntField().range(1, 64);
         limit.setValue(formLimit);
         limit.onValue(v -> formLimit = v);
+        DecimalField ratio = new DecimalField().range(0.5, 2).step(0.25).places(2);
+        ratio.setValue(formRatio);
+        ratio.onValue(v -> formRatio = v);
         FormRows form = new FormRows()
                 .section("Profile")
                 .row("Name", name)
                 .row("Limit", limit)
+                .row("Ratio", ratio)
                 .section("Behavior")
                 .row("Mode", new Dropdown<>(List.of(Mode.values()), m -> Component.literal(TextUtil.prettify(m.name().toLowerCase(Locale.ROOT))))
                         .bind(() -> formMode, m -> formMode = m))
