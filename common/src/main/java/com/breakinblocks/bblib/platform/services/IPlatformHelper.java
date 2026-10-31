@@ -6,7 +6,6 @@ import java.util.Map;
 
 public interface IPlatformHelper {
     boolean isClient();
-
     boolean isDevelopmentEnvironment();
     boolean isModLoaded(String modId);
     Path configDirectory();
