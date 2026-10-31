@@ -262,6 +262,11 @@ public abstract class Widget {
         return tooltipLines != null || tooltipRenderer != null;
     }
 
+    @Nullable
+    protected List<Component> resolveTooltip() {
+        return tooltipLines == null ? null : tooltipLines.get();
+    }
+
     public <T extends Widget> T focusable(boolean focusable) {
         this.focusable = focusable;
         return self();
@@ -462,8 +467,8 @@ public abstract class Widget {
         if (hovered && !g.hasTooltip() && isEnabledForTooltip()) {
             if (tooltipRenderer != null) {
                 tooltipRenderer.accept(g);
-            } else if (tooltipLines != null) {
-                List<Component> lines = tooltipLines.get();
+            } else {
+                List<Component> lines = resolveTooltip();
                 if (lines != null && !lines.isEmpty()) {
                     g.tooltip(lines);
                 }

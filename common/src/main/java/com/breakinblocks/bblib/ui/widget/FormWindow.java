@@ -4,6 +4,9 @@ import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.AcceptsShiftEnter;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
+import com.breakinblocks.bblib.ui.core.Validatable;
+import com.breakinblocks.bblib.ui.core.Validator;
+import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Insets;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -13,9 +16,14 @@ import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
-public class FormWindow extends Panel implements AcceptsShiftEnter {
+public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable {
     public static final int BOTTOM_HEIGHT = 25;
     public static final int DEFAULT_TOP_HEIGHT = 20;
 
@@ -36,6 +44,11 @@ public class FormWindow extends Panel implements AcceptsShiftEnter {
     private Runnable onAccept;
     @Nullable
     private Runnable onCancel;
+    @Nullable
+    private Validator<FormWindow> check;
+    private boolean validateFields = true;
+    private boolean showValidationMessage = true;
+    private boolean validating;
 
     public FormWindow(Component title) {
         chrome(Chrome.WINDOW);
@@ -53,8 +66,9 @@ public class FormWindow extends Panel implements AcceptsShiftEnter {
         main = new ScrollPanel().reserveBarSpace(ScrollPanel.ReservePolicy.WHEN_SCROLLABLE);
         main.layout(LinearLayout.vertical(0));
         bottom = new Panel().layout(LinearLayout.horizontal(4).mainAlign(Align.END).crossAlign(Align.CENTER)).padding(Insets.symmetric(4, 0));
-        acceptButton = new Button(Component.translatable("gui.accept"), this::accept)
-                .tooltip(List.of(TextUtil.hotkey("Shift+Enter")));
+        List<Component> acceptTooltip = List.of(TextUtil.hotkey("Shift+Enter"));
+        acceptButton = new Button(Component.translatable("gui.accept"), this::accept).enabledWhen(this::isValid)
+                .tooltip(() -> Validator.withError(acceptTooltip, validationError()));
         cancelButton = new Button(Component.translatable("gui.cancel"), this::cancel)
                 .tooltip(List.of(TextUtil.hotkey("Esc")));
         bottom.add(acceptButton, LayoutData.create().size(60, 16));
@@ -151,8 +165,125 @@ public class FormWindow extends Panel implements AcceptsShiftEnter {
         return this;
     }
 
+    public FormWindow validWhen(@Nullable BooleanSupplier condition) {
+        this.check = condition == null ? null : form -> condition.getAsBoolean() ? null : Component.empty();
+        return this;
+    }
+
+    public FormWindow validWhen(BooleanSupplier condition, Component message) {
+        this.check = form -> condition.getAsBoolean() ? null : message;
+        return this;
+    }
+
+    public FormWindow validation(@Nullable Supplier<Component> check) {
+        this.check = check == null ? null : form -> check.get();
+        return this;
+    }
+
+    public FormWindow validateFields(boolean validate) {
+        this.validateFields = validate;
+        return this;
+    }
+
+    public boolean validatesFields() {
+        return validateFields;
+    }
+
+    public FormWindow showValidationMessage(boolean show) {
+        this.showValidationMessage = show;
+        return this;
+    }
+
+    public List<Widget> invalidFields() {
+        if (validating) return List.of();
+        validating = true;
+        try {
+            return new ArrayList<>(collectInvalid().keySet());
+        } finally {
+            validating = false;
+        }
+    }
+
+    private Map<Widget, Component> collectInvalid() {
+        Map<Widget, Component> out = new LinkedHashMap<>();
+        for (Widget child : children()) {
+            collectInvalid(child, out);
+        }
+        return out;
+    }
+
+    private static void collectInvalid(Widget widget, Map<Widget, Component> out) {
+        if (!widget.isVisible() || !widget.isEnabled()) return;
+        if (widget instanceof Validatable validatable) {
+            Component error = Validator.check(w -> {
+                Component reported = validatable.validationError();
+                return reported != null || validatable.isValid() ? reported : Component.empty();
+            }, widget);
+            if (error != null) out.put(widget, error);
+            return;
+        }
+        if (widget instanceof Panel panel) {
+            for (Widget child : panel.children()) {
+                collectInvalid(child, out);
+            }
+        }
+    }
+
+    @Override
+    @Nullable
+    public Component validationError() {
+        if (validating) return null;
+        validating = true;
+        try {
+            Component fallback = null;
+            if (validateFields) {
+                for (Component error : collectInvalid().values()) {
+                    if (Validator.hasMessage(error)) return error;
+                    if (fallback == null) fallback = error;
+                }
+            }
+            Component error = Validator.check(check, this);
+            return error != null ? error : fallback;
+        } finally {
+            validating = false;
+        }
+    }
+
     public void accept() {
+        commitFields();
+        if (!isValid()) {
+            focusFirstInvalid();
+            return;
+        }
         if (onAccept != null) onAccept.run();
+    }
+
+    private void commitFields() {
+        forEachDescendant(w -> {
+            if (w instanceof TextField field) field.commitIfDirty();
+        });
+    }
+
+    private void focusFirstInvalid() {
+        if (!validateFields) return;
+        for (Widget field : invalidFields()) {
+            if (!field.isFocusable()) continue;
+            field.requestFocus();
+            reveal(field);
+            return;
+        }
+    }
+
+    private void reveal(Widget widget) {
+        int x = widget.x();
+        int y = widget.y();
+        Panel p = widget.parent();
+        while (p != null && p != main) {
+            x = p.childToLocalX(x) + p.x();
+            y = p.childToLocalY(y) + p.y();
+            p = p.parent();
+        }
+        if (p == main) main.reveal(new Rect(x, y, widget.width(), widget.height()));
     }
 
     public void cancel() {
@@ -208,5 +339,23 @@ public class FormWindow extends Panel implements AcceptsShiftEnter {
             int by = c.bottom() - bottomHeight();
             g.fill(c.x(), by, c.right(), by + 1, g.color(ColorToken.BORDER_SOFT));
         }
+    }
+
+    @Override
+    protected void paintForeground(UiGraphics g) {
+        super.paintForeground(g);
+        if (!showBottom || !showValidationMessage) return;
+        Component error = validationError();
+        if (!Validator.hasMessage(error)) return;
+        Rect c = contentRect();
+        int left = c.x() + 4;
+        int right = c.right();
+        for (Widget child : bottom.children()) {
+            if (child.isVisible()) right = Math.min(right, bottom.x() + bottom.childToLocalX(child.x()));
+        }
+        int maxWidth = right - 4 - left;
+        if (maxWidth < 12) return;
+        int by = c.bottom() - bottomHeight();
+        g.text(g.fit(error, maxWidth), left, by + (bottomHeight() - 8) / 2 + 1, g.color(ColorToken.NEGATIVE), g.theme().textShadow());
     }
 }

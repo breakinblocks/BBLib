@@ -3,6 +3,8 @@ package com.breakinblocks.bblib.ui.widget;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validatable;
+import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
@@ -18,12 +20,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-public class TextField extends Widget implements UiRoot.ScrollTarget {
+public class TextField extends Widget implements UiRoot.ScrollTarget, Validatable {
     private String value = "";
     private int cursor;
     private int selectionAnchor;
@@ -31,7 +34,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget {
     private int maxLength = 64;
     private Predicate<String> filter = s -> true;
     @Nullable
-    private Predicate<String> validator;
+    private Validator<String> validator;
     @Nullable
     private Component hint;
     @Nullable
@@ -76,12 +79,40 @@ public class TextField extends Widget implements UiRoot.ScrollTarget {
     }
 
     public TextField validator(@Nullable Predicate<String> validator) {
+        this.validator = validator == null ? null : Validator.of(validator);
+        return this;
+    }
+
+    public TextField validator(Predicate<String> validator, Component message) {
+        this.validator = Validator.of(validator, message);
+        return this;
+    }
+
+    public TextField validation(@Nullable Validator<String> validator) {
         this.validator = validator;
         return this;
     }
 
+    @Nullable
+    public Validator<String> validation() {
+        return validator;
+    }
+
+    @Override
+    @Nullable
+    public Component validationError() {
+        return Validator.check(validator, value);
+    }
+
+    @Override
     public boolean isValid() {
-        return validator == null || validator.test(value);
+        return validationError() == null;
+    }
+
+    @Override
+    @Nullable
+    protected List<Component> resolveTooltip() {
+        return Validator.withError(super.resolveTooltip(), validationError());
     }
 
     public TextField hint(Component hint) {

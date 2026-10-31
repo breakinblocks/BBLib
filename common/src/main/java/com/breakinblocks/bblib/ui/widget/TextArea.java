@@ -5,6 +5,8 @@ import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
+import com.breakinblocks.bblib.ui.core.Validatable;
+import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
@@ -23,9 +25,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
-public class TextArea extends Widget {
+public class TextArea extends Widget implements Validatable {
     private MultilineTextField model;
     private final Font font;
     private int padding = 4;
@@ -33,6 +37,8 @@ public class TextArea extends Widget {
     private Component placeholder;
     @Nullable
     private Consumer<String> responder;
+    @Nullable
+    private Validator<String> validator;
     private boolean editable = true;
     private boolean drawBackground = true;
     private boolean escapeCancels;
@@ -93,6 +99,38 @@ public class TextArea extends Widget {
     public TextArea maxLength(int length) {
         model.setCharacterLimit(length);
         return this;
+    }
+
+    public TextArea validator(@Nullable Predicate<String> validator) {
+        this.validator = validator == null ? null : Validator.of(validator);
+        return this;
+    }
+
+    public TextArea validator(Predicate<String> validator, Component message) {
+        this.validator = Validator.of(validator, message);
+        return this;
+    }
+
+    public TextArea validation(@Nullable Validator<String> validator) {
+        this.validator = validator;
+        return this;
+    }
+
+    @Nullable
+    public Validator<String> validation() {
+        return validator;
+    }
+
+    @Override
+    @Nullable
+    public Component validationError() {
+        return Validator.check(validator, model.value());
+    }
+
+    @Override
+    @Nullable
+    protected List<Component> resolveTooltip() {
+        return Validator.withError(super.resolveTooltip(), validationError());
     }
 
     public TextArea editable(boolean editable) {
@@ -201,7 +239,8 @@ public class TextArea extends Widget {
         if (drawBackground) {
             Painter.textField(g, r, focused, isEnabled() && editable);
         }
-        int color = !isEnabled() || !editable ? g.color(ColorToken.TEXT_DISABLED) : g.color(ColorToken.TEXT);
+        int color = !isValid() ? g.color(ColorToken.NEGATIVE)
+                : !isEnabled() || !editable ? g.color(ColorToken.TEXT_DISABLED) : g.color(ColorToken.TEXT);
         int textX = padding;
         int textY = padding;
         String value = model.value();
