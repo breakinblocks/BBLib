@@ -338,8 +338,7 @@ public class WaypointScreen extends BBScreen {
             Waypoint renamed = new Waypoint(text.strip(), w.pos(), w.color());
             waypoints.set(waypoints.indexOf(w), renamed);
             list.invalidateFilter();
-            list.selectItem(renamed);
-            selected = renamed;
+            list.selectItem(renamed, true);
         });
         overlay.open(root, renameButton, 0, renameButton.height(), EditSession.of(accepted -> {
         }));
@@ -385,8 +384,8 @@ How it fits together:
   shows the message on its tooltip while the name is empty or already used, and Enter does nothing until
   the name is valid. The `EditSession` reports whether the popup was accepted or cancelled; this example
   does not need the result.
-- `ListView.selectItem(...)` does not call `onSelect` (`select(int)` does), so after a rename the screen
-  sets `selected` itself.
+- `selectItem(renamed, true)` selects the renamed waypoint and calls `onSelect`, which updates `selected`.
+  The one-argument `selectItem` selects without calling it, which is what the rebuild below wants.
 - Because `build()` runs again on a resize, `buildListColumn()` puts the saved search text back into the
   new search box and selects the saved waypoint in the new list.
 - Closing the window with its close box closes the screen too, because it was the only thing open.
