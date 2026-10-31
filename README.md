@@ -61,7 +61,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 | `ui.behavior` | client | `DragBehavior`, `ResizeBehavior` |
 | `ui.widget` | client | All widgets, overlays, dialogs, context menu, toasts, color picker |
 | `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `LayoutScreen`, `BusyScreen`, cursor applier |
-| `ui.doc` | client | `UiDocument`, `UiNode`, `WidgetType`, `WidgetTypes`, `PropertySpec`, `UiBuilder`, `BuiltUi`, `UiLayouts` |
+| `ui.doc` | client | `UiDocument`, `UiNode`, `WidgetType`, `WidgetTypes`, `PropertySpec`, `UiBuilder`, `BuiltUi`, `UiLayouts`, `JavaExporter` |
 | `ui.hud` | client | `HudRegistry`, `HudElement`, `RowsHudElement`, `HudLayer`, `HudEditScreen` |
 | `ui.color` | client | `Theme`, `Themes`, `ColorToken`, `Skin`, `ThemeLoader`, `Colors` (packed int helpers) |
 | `ui.render` | client | `UiGraphics`, `Painter` |
@@ -419,6 +419,8 @@ public class SettingsScreen extends LayoutScreen {
 ```
 
 `UiLayouts.get(id)` returns a copy of a document and `UiLayouts.build(document)` or `UiLayouts.builder(document)` builds it anywhere, not only in a screen. `BuiltUi` finds widgets by id (`get(id, Type.class)` or `find(id)`) and maps between nodes and widgets. `override(id, factory)` swaps in a widget the layout cannot describe, such as one reading live data; it still takes the node's position and layout. Mods add their own widget types with `WidgetTypes.register(WidgetType.builder("mymod:gauge", Gauge.class, node -> new Gauge()).prop(...).build())`. In a development environment `/bblib ui list` lists the known layouts and `/bblib ui open <id>` opens one.
+
+`JavaExporter.export(document)` turns a layout into Java source: the imports it needs and a `buildName()` method that creates each widget as its own variable with one statement per property, then adds it to its parent. Use it to move a screen from JSON into code once the design settles. Mod widget types get an export with `JavaExporter.register("mymod:gauge", template)`; without one they export as a placeholder label.
 
 ### Layout inspector
 

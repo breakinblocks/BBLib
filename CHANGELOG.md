@@ -34,6 +34,7 @@
 - Added a layout inspector, toggled with `/bblib inspect` in development environments, that outlines widgets, describes the hovered one and copies a dump of its subtree with F8.
 - Added `MenuBar`, a window menu strip whose menus open under their titles and switch as the mouse moves across them, and `openContextMenu(items, anchor, offsetX, offsetY)`.
 - Added JSON UI layouts: `UiDocument` and `UiNode` describe a widget tree, `WidgetTypes` registers the built-in and mod widget types with their properties, `UiBuilder` builds a document with per-id overrides, `LayoutScreen` opens one, and layouts load from `assets/<namespace>/bblib/ui/` or `config/bblib/ui/`.
+- Added `JavaExporter`, which turns a UI layout into Java source with one statement per widget property.
 
 ## 1.0.1 for Minecraft 1.21.1
 
