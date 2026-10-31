@@ -28,6 +28,8 @@ public abstract class BBScreen extends Screen {
     private boolean dimBackground = true;
     private boolean blurBackground;
     private boolean returnToParent = true;
+    private boolean closeWhenEmpty = true;
+    private boolean hadContent;
     private boolean cursorRecorded;
     private double savedCursorX;
     private double savedCursorY;
@@ -93,6 +95,25 @@ public abstract class BBScreen extends Screen {
         return this;
     }
 
+    protected BBScreen closeWhenEmpty(boolean close) {
+        this.closeWhenEmpty = close;
+        return this;
+    }
+
+    private boolean hasContent() {
+        return !root.children().isEmpty() || !root.layers().isEmpty();
+    }
+
+    private void closeIfEmpty() {
+        if (!closeWhenEmpty || !isCurrent()) return;
+        if (hasContent()) {
+            hadContent = true;
+        } else if (hadContent) {
+            hadContent = false;
+            onClose();
+        }
+    }
+
     public BBScreen returnToParent(boolean value) {
         this.returnToParent = value;
         return this;
@@ -139,6 +160,7 @@ public abstract class BBScreen extends Screen {
         root.setScreenSize(width, height);
         build(root);
         root.layoutNow();
+        hadContent = hasContent();
     }
 
     public Widget openWindow(Window window) {
@@ -181,23 +203,32 @@ public abstract class BBScreen extends Screen {
     public void tick() {
         super.tick();
         root.tick();
+        closeIfEmpty();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 3) {
-            if (!root.handleEscape()) {
+            if (root.handleEscape()) {
+                closeIfEmpty();
+            } else {
                 onEscape();
             }
             return true;
         }
-        if (root.handleMouseClicked(mouseX, mouseY, button)) return true;
+        if (root.handleMouseClicked(mouseX, mouseY, button)) {
+            closeIfEmpty();
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (root.handleMouseReleased(mouseX, mouseY, button)) return true;
+        if (root.handleMouseReleased(mouseX, mouseY, button)) {
+            closeIfEmpty();
+            return true;
+        }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -221,7 +252,10 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (root.handleKeyPressed(keyCode, scanCode, modifiers)) return true;
+        if (root.handleKeyPressed(keyCode, scanCode, modifiers)) {
+            closeIfEmpty();
+            return true;
+        }
         if (keyCode == InputConstants.KEY_ESCAPE && shouldCloseOnEsc()) {
             onEscape();
             return true;
@@ -253,7 +287,10 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        if (root.handleCharTyped(codePoint, modifiers)) return true;
+        if (root.handleCharTyped(codePoint, modifiers)) {
+            closeIfEmpty();
+            return true;
+        }
         return super.charTyped(codePoint, modifiers);
     }
 
