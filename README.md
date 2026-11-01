@@ -41,7 +41,7 @@ Declare `bblib` as a required dependency in your loader metadata (`neoforge.mods
 
 Set `recipe_viewer=jei` in `gradle.properties` to include JEI in development runs. Java 21 and the checked-in Gradle wrapper are required. The module layout, convention plugins, and service-loader adapters follow Graveless.
 
-Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations are in each loader's resources. Use `:neoforge:publishMod` or `:fabric:publishMod` to publish a loader's jar and Maven artifacts; `:common:publish` publishes the shared development artifact. Publishing requires the existing Maven and mod-host environment variables.
+Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations are in each loader's resources.
 
 ### Migrating integrations to the shared API
 
