@@ -2,11 +2,11 @@
 
 BBLib is a shared library mod for NeoForge and Fabric 26.1.2 (Java 25). It exists so that Breakin Blocks mods can stop re-implementing the same screens, overlays and helpers. It ships:
 
-- A retained-mode **GUI toolkit** with themes, layouts, draggable and resizable windows, modal layers, context menus, a color picker, a multi-line text editor, HUD overlays with an in-game layout editor, and about forty ready-made widgets.
-- A **utility layer**: an RGBA color value type with palettes, math and chunk helpers, a chat-format-code parser, custom named text colors, item and fluid keys, search term parsing, and network codec helpers.
-- An **NBT editor** for items, block entities, entities and players, opened through `/bblib nbtedit`.
-- **JEI hooks** so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
-- **Menu helpers**: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
+- A retained-mode GUI toolkit with themes, layouts, draggable and resizable windows, modal layers, context menus, a color picker, a multi-line text editor, HUD overlays with an in-game layout editor, and about forty ready-made widgets.
+- A utility layer: an RGBA color value type with palettes, math and chunk helpers, a chat-format-code parser, custom named text colors, item and fluid keys, search term parsing, and network codec helpers.
+- An NBT editor for items, block entities, entities and players, opened through `/bblib nbtedit`.
+- JEI hooks so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
+- Menu helpers: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
 Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.1`. Loader jars are `bblib-neoforge-26.1.2-1.0.1.jar` and `bblib-fabric-26.1.2-1.0.1.jar`. The common jar is a development dependency, not an installable mod.
 
@@ -43,7 +43,7 @@ Development runs use loader-specific `runs/26.1.2/client` and `runs/26.1.2/serve
 
 Set `recipe_viewer=jei` in `gradle.properties` to include JEI in development runs. Java 25 and the checked-in Gradle wrapper are required. The module layout, convention plugins, and service-loader adapters follow Graveless.
 
-Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. Minecraft 26.1.2 is unobfuscated, so Fabric uses the non-remapping Loom plugin; both loader jars use the official class names. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations live in each loader's resources. Use `:neoforge:publishMod` or `:fabric:publishMod` to publish a loader's jar and Maven artifacts; `:common:publish` publishes the shared development artifact. Publishing requires the existing Maven and mod-host environment variables.
+Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. Minecraft 26.1.2 is unobfuscated, so Fabric uses the non-remapping Loom plugin; both loader jars use the official class names. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations are in each loader's resources. Use `:neoforge:publishMod` or `:fabric:publishMod` to publish a loader's jar and Maven artifacts; `:common:publish` publishes the shared development artifact. Publishing requires the existing Maven and mod-host environment variables.
 
 ### Migrating integrations to the shared API
 
