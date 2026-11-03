@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 for Minecraft 1.21.1
 
 - Converted the project to common, NeoForge, and Fabric modules with separate loader artifacts and publishing tasks.
 - Added Fabric support for the GUI toolkit, scoped HUD editor, themes, commands, networking, and JEI integration.
