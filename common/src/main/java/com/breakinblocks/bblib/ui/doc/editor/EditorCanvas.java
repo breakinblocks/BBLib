@@ -32,7 +32,10 @@ public class EditorCanvas extends Panel {
     private static final float MAX_ZOOM = 4f;
 
     private enum Mode {
-        MOVE, RESIZE, PAN
+        MOVE, RESIZE, PAN, MARQUEE
+    }
+
+    private record Member(UiNode node, int x, int y) {
     }
 
     private static final class Drag {
@@ -48,6 +51,11 @@ public class EditorCanvas extends Panel {
         final int w;
         final int h;
         final double scale;
+        List<Member> members = List.of();
+        @Nullable
+        UiNode collapseTo;
+        double currentX;
+        double currentY;
         boolean started;
 
         Drag(Mode mode, @Nullable UiNode node, int hx, int hy, double startX, double startY, int x, int y, int w, int h, double scale) {
@@ -299,11 +307,13 @@ public class EditorCanvas extends Panel {
             return;
         }
         UiNode selected = editor.selected();
-        if (hoverNode != null && hoverNode != selected) {
+        if (hoverNode != null && !editor.isSelected(hoverNode)) {
             Rect r = rectOf(hoverNode);
             if (r != null) g.outline(r, g.color(ColorToken.FOCUS) & 0x00FFFFFF | 0x90000000);
         }
-        if (selected != null) {
+        if (editor.isGroup()) {
+            paintGroup(g, content);
+        } else if (selected != null) {
             Rect r = rectOf(selected);
             if (r != null) {
                 UiNode parent = editor.document().root().parentOf(selected);
@@ -323,7 +333,32 @@ public class EditorCanvas extends Panel {
                 g.text(tag, r.x() + 2, ty + 1, 0xFF000000, false);
             }
         }
+        if (drag != null && drag.mode == Mode.MARQUEE && drag.started) {
+            Rect marquee = marqueeRect(drag);
+            g.fill(marquee, g.color(ColorToken.ACCENT) & 0x00FFFFFF | 0x30000000);
+            g.outline(marquee, g.color(ColorToken.ACCENT));
+        }
         g.popScissor();
+    }
+
+    private void paintGroup(UiGraphics g, Rect content) {
+        int accent = g.color(ColorToken.ACCENT);
+        Rect first = null;
+        for (UiNode node : editor.group()) {
+            Rect r = rectOf(node);
+            if (r == null) continue;
+            g.outline(r.grow(1), accent);
+            if (first == null) first = r;
+        }
+        if (first == null) return;
+        Component tag = Component.literal(editor.selectionCount() + " widgets");
+        int ty = first.y() - 11 >= content.y() ? first.y() - 11 : first.bottom() + 2;
+        g.fill(new Rect(first.x(), ty, g.textWidth(tag) + 4, 10), accent);
+        g.text(tag, first.x() + 2, ty + 1, 0xFF000000, false);
+    }
+
+    private static Rect marqueeRect(Drag drag) {
+        return Rect.fromCorners((int) drag.startX, (int) drag.startY, (int) drag.currentX, (int) drag.currentY);
     }
 
     @Override
@@ -361,10 +396,11 @@ public class EditorCanvas extends Panel {
             return switch (drag.mode) {
                 case PAN, MOVE -> CursorType.HAND;
                 case RESIZE -> resizeCursor(drag.hx, drag.hy);
+                case MARQUEE -> CursorType.CROSSHAIR;
             };
         }
         UiNode selected = editor.selected();
-        if (selected != null) {
+        if (selected != null && !editor.isGroup()) {
             int[] handle = handleAt(selected, mouseX, mouseY);
             if (handle != null) return resizeCursor(handle[0], handle[1]);
         }
@@ -411,7 +447,8 @@ public class EditorCanvas extends Panel {
         if (previewing) return true;
         UiDocument doc = editor.document();
         UiNode selected = editor.selected();
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && selected != null) {
+        boolean left = button == InputConstants.MOUSE_BUTTON_LEFT;
+        if (left && selected != null && !editor.isGroup() && !Modifiers.ctrl() && !Modifiers.shift()) {
             int[] handle = handleAt(selected, lx, ly);
             Rect r = handle == null ? null : rectOf(selected);
             if (handle != null && r != null) {
@@ -424,20 +461,51 @@ public class EditorCanvas extends Panel {
         }
         UiNode node = nodeAt(lx, ly);
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
-            if (node != null) editor.select(node);
+            if (node != null) editor.selectForMenu(node);
             editor.openNodeMenu(editor.selected(), this, (int) lx, (int) ly);
             return true;
         }
-        editor.select(node);
-        if (node != null && button == InputConstants.MOUSE_BUTTON_LEFT) {
+        if (left && node != null && Modifiers.ctrl()) {
+            editor.toggleSelect(node);
+            return true;
+        }
+        if (left && node != null && Modifiers.shift()) {
+            if (EditorRules.isContainer(node)) {
+                drag = new Drag(Mode.MARQUEE, node, 0, 0, lx, ly, 0, 0, 0, 0, 1);
+                drag.currentX = lx;
+                drag.currentY = ly;
+            } else {
+                editor.addSelect(node);
+            }
+            return true;
+        }
+        boolean keepGroup = left && node != null && editor.isGroup() && editor.isSelected(node);
+        if (!keepGroup) editor.select(node);
+        if (node != null && left) {
             if (node == doc.root()) {
                 drag = new Drag(Mode.PAN, null, 0, 0, lx, ly, panX, panY, 0, 0, 1);
-            } else if (EditorRules.canMove(doc, node)) {
-                int[] pos = EditorRules.position(doc, node);
-                drag = new Drag(Mode.MOVE, node, 0, 0, lx, ly, pos[0], pos[1], 0, 0, scaleFor(node));
+            } else {
+                List<Member> members = moveMembers(keepGroup ? editor.group() : List.of(node));
+                if (keepGroup || !members.isEmpty()) {
+                    int[] pos = EditorRules.position(doc, node);
+                    drag = new Drag(Mode.MOVE, node, 0, 0, lx, ly, pos[0], pos[1], 0, 0, scaleFor(node));
+                    drag.members = members;
+                    if (keepGroup) drag.collapseTo = node;
+                }
             }
         }
         return true;
+    }
+
+    private List<Member> moveMembers(List<UiNode> nodes) {
+        UiDocument doc = editor.document();
+        List<Member> members = new ArrayList<>();
+        for (UiNode node : nodes) {
+            if (node == doc.root() || !EditorRules.canMove(doc, node)) continue;
+            int[] pos = EditorRules.position(doc, node);
+            members.add(new Member(node, pos[0], pos[1]));
+        }
+        return members;
     }
 
     @Override
@@ -449,8 +517,15 @@ public class EditorCanvas extends Panel {
             if (preview != null) preview.setPos(panX, panY);
             return true;
         }
+        if (drag.mode == Mode.MARQUEE) {
+            drag.currentX = lx;
+            drag.currentY = ly;
+            if (Math.abs(lx - drag.startX) >= 2 || Math.abs(ly - drag.startY) >= 2) drag.started = true;
+            return true;
+        }
         if (!drag.started) {
             if (Math.abs(lx - drag.startX) < 2 && Math.abs(ly - drag.startY) < 2) return true;
+            if (drag.mode == Mode.MOVE && drag.members.isEmpty()) return true;
             drag.started = true;
             editor.recordUndo(null);
         }
@@ -460,7 +535,11 @@ public class EditorCanvas extends Panel {
         int ddx = (int) Math.round((lx - drag.startX) / drag.scale);
         int ddy = (int) Math.round((ly - drag.startY) / drag.scale);
         if (drag.mode == Mode.MOVE) {
-            EditorRules.setPosition(doc, node, snap(drag.x + ddx), snap(drag.y + ddy));
+            int moveX = snap(drag.x + ddx) - drag.x;
+            int moveY = snap(drag.y + ddy) - drag.y;
+            for (Member member : drag.members) {
+                EditorRules.setPosition(doc, member.node(), member.x() + moveX, member.y() + moveY);
+            }
         } else {
             int x = drag.x;
             int y = drag.y;
@@ -489,11 +568,33 @@ public class EditorCanvas extends Panel {
     protected boolean onMouseReleased(double lx, double ly, int button) {
         Drag finished = drag;
         drag = null;
+        if (finished != null && finished.mode == Mode.MARQUEE) {
+            finishMarquee(finished);
+            return true;
+        }
         if (finished != null && finished.started) {
             editor.historyBreak();
             editor.refreshProperties();
+        } else if (finished != null && finished.collapseTo != null) {
+            editor.select(finished.collapseTo);
         }
         return finished != null || !previewing;
+    }
+
+    private void finishMarquee(Drag finished) {
+        UiNode container = finished.node;
+        if (container == null) return;
+        if (!finished.started) {
+            editor.addSelect(container);
+            return;
+        }
+        Rect marquee = marqueeRect(finished);
+        List<UiNode> hits = new ArrayList<>();
+        for (UiNode child : container.children()) {
+            Rect r = rectOf(child);
+            if (r != null && r.intersects(marquee)) hits.add(child);
+        }
+        editor.selectGroup(hits, null);
     }
 
     @Override
@@ -531,11 +632,13 @@ public class EditorCanvas extends Panel {
         }
         if (Modifiers.alt()) return false;
         UiDocument doc = editor.document();
-        if (!EditorRules.canMove(doc, selected) || selected == doc.root()) return false;
+        List<Member> members = moveMembers(editor.isGroup() ? editor.group() : List.of(selected));
+        if (members.isEmpty()) return false;
         int step = Modifiers.shift() ? GRID : 1;
-        int[] pos = EditorRules.position(doc, selected);
         editor.recordUndo("nudge");
-        EditorRules.setPosition(doc, selected, pos[0] + dx * step, pos[1] + dy * step);
+        for (Member member : members) {
+            EditorRules.setPosition(doc, member.node(), member.x() + dx * step, member.y() + dy * step);
+        }
         editor.documentChanged(false);
         editor.refreshProperties();
         return true;

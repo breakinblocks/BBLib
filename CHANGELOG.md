@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added multi-select to the UI editor: Ctrl+click, Shift+click, Shift+drag box selection and Ctrl+A. Moving, nudging, copying, duplicating, deleting and reordering act on the whole selection, and undo restores it.
+- Added Ctrl+X to cut in the UI editor, and Cut and Select all to its menus.
+
 ## 1.0.2 for Minecraft 1.21.1
 
 - Converted the project to common, NeoForge, and Fabric modules with separate loader artifacts and publishing tasks.

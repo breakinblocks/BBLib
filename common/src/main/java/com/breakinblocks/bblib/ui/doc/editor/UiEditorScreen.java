@@ -35,8 +35,6 @@ import com.breakinblocks.bblib.ui.widget.ScrollPanel;
 import com.breakinblocks.bblib.ui.widget.TextArea;
 import com.breakinblocks.bblib.ui.widget.TextField;
 import com.breakinblocks.bblib.ui.widget.Toasts;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -51,7 +49,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,6 +67,9 @@ public class UiEditorScreen extends BBScreen {
     private record PaletteRow(@Nullable WidgetType<?> type, String category) {
     }
 
+    private record InsertPoint(UiNode parent, int index) {
+    }
+
     private UiDocument document;
     @Nullable
     private ResourceLocation layoutId;
@@ -75,6 +78,7 @@ public class UiEditorScreen extends BBScreen {
     private boolean dirty;
     @Nullable
     private UiNode selected;
+    private final LinkedHashSet<UiNode> selection = new LinkedHashSet<>();
     @Nullable
     private ResourceLocation previewTheme;
     private Component message = Component.empty();
@@ -93,7 +97,7 @@ public class UiEditorScreen extends BBScreen {
         UiDocument existing = id == null ? null : UiLayouts.get(id);
         document = existing != null ? existing : UiDocument.blank(id == null ? "Untitled" : id.getPath());
         layoutId = id;
-        selected = document.root();
+        selectOnly(document.root());
     }
 
     public static void open(@Nullable ResourceLocation id) {
@@ -108,6 +112,22 @@ public class UiEditorScreen extends BBScreen {
     @Nullable
     public UiNode selected() {
         return selected;
+    }
+
+    public boolean isSelected(@Nullable UiNode node) {
+        return selection.contains(node);
+    }
+
+    public boolean isGroup() {
+        return selection.size() > 1;
+    }
+
+    public int selectionCount() {
+        return selection.size();
+    }
+
+    public List<UiNode> group() {
+        return EditorRules.topLevel(document.root(), selection);
     }
 
     @Nullable
@@ -146,10 +166,14 @@ public class UiEditorScreen extends BBScreen {
         Panel treePanel = new Panel().layout(LinearLayout.vertical(0)).chrome(Panel.Chrome.PANEL).header(Component.literal("Structure")).padding(1);
         left.add(treePanel, LayoutData.weighted(1.2f).fill(true));
         tree = new ListView<>(() -> treeRows, this::renderTreeRow).rowHeight(11).background(false);
-        tree.onSelect(row -> select(row.node()));
+        tree.onSelect(row -> {
+            if (Modifiers.ctrl()) toggleSelect(row.node());
+            else if (Modifiers.shift()) addSelect(row.node());
+            else select(row.node());
+        });
         tree.onClick((row, button) -> {
             if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
-                select(row.node());
+                selectForMenu(row.node());
                 openNodeMenu(row.node(), null, 0, 0);
             }
         });
@@ -195,14 +219,16 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.of(Component.literal("Undo  Ctrl+Z"), this::undo).enabled(history.canUndo()),
                         MenuItem.of(Component.literal("Redo  Ctrl+Y"), this::redo).enabled(history.canRedo()),
                         MenuItem.separator(),
+                        MenuItem.of(Component.literal("Cut  Ctrl+X"), this::cut).enabled(canEditSelected()),
                         MenuItem.of(Component.literal("Copy  Ctrl+C"), this::copyNode).enabled(selected != null),
                         MenuItem.of(Component.literal("Paste  Ctrl+V"), this::pasteNode),
                         MenuItem.of(Component.literal("Duplicate  Ctrl+D"), this::duplicate).enabled(canEditSelected()),
                         MenuItem.of(Component.literal("Delete  Del"), this::delete).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Select all  Ctrl+A"), this::selectAll),
                         MenuItem.separator(),
                         MenuItem.of(Component.literal("Move up  Alt+Up"), () -> moveSelected(-1)).enabled(canEditSelected()),
                         MenuItem.of(Component.literal("Move down  Alt+Down"), () -> moveSelected(1)).enabled(canEditSelected()),
-                        MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected() && !isGroup()),
                         MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(canEditSelected())))
                 .menu("Insert", () -> insertItems(null))
                 .menu("View", () -> List.of(
@@ -263,14 +289,15 @@ public class UiEditorScreen extends BBScreen {
     }
 
     private void renderTreeRow(com.breakinblocks.bblib.ui.render.UiGraphics g, TreeRow row, int index, Rect rect, boolean hovered, boolean selectedRow) {
-        if (selectedRow) {
+        boolean inSelection = selection.contains(row.node());
+        if (inSelection) {
             Painter.selectionTint(g, rect);
         } else if (hovered) {
             Painter.hoverTint(g, rect);
         }
         int x = rect.x() + 2 + row.depth() * 6;
         if (row.depth() > 0) g.hLine(x - 5, x - 2, rect.y() + 5, g.color(ColorToken.BORDER_SOFT));
-        ColorToken color = selectedRow ? ColorToken.ACCENT : row.node() == document.root() ? ColorToken.TEXT_TITLE : ColorToken.TEXT;
+        ColorToken color = inSelection ? ColorToken.ACCENT : row.node() == document.root() ? ColorToken.TEXT_TITLE : ColorToken.TEXT;
         g.text(Component.literal(describe(row.node())), x, rect.y() + 2, g.color(color), false);
     }
 
@@ -338,16 +365,74 @@ public class UiEditorScreen extends BBScreen {
         properties.setOffset(offset);
     }
 
+    private void selectOnly(@Nullable UiNode node) {
+        selected = node;
+        selection.clear();
+        if (node != null) selection.add(node);
+    }
+
     void select(@Nullable UiNode node) {
         history.breakMerge();
-        if (node == selected) {
+        if (node == selected && selection.size() <= 1) {
             syncTreeSelection();
             return;
         }
-        selected = node;
+        selectOnly(node);
         if (node != null) canvas.reveal(node);
+        selectionChanged();
+    }
+
+    void selectForMenu(UiNode node) {
+        if (!selection.contains(node)) select(node);
+    }
+
+    void toggleSelect(UiNode node) {
+        if (!selection.contains(node)) {
+            addSelect(node);
+            return;
+        }
+        if (selection.size() == 1) return;
+        history.breakMerge();
+        selection.remove(node);
+        if (selected == node) selected = selection.getLast();
+        selectionChanged();
+    }
+
+    void addSelect(UiNode node) {
+        if (node == document.root()) return;
+        history.breakMerge();
+        selection.remove(document.root());
+        selection.add(node);
+        selected = node;
+        selectionChanged();
+    }
+
+    void selectGroup(Collection<UiNode> nodes, @Nullable UiNode primary) {
+        if (nodes.isEmpty()) return;
+        history.breakMerge();
+        assignSelection(nodes, primary);
+        selectionChanged();
+    }
+
+    private void assignSelection(Collection<UiNode> nodes, @Nullable UiNode primary) {
+        selection.clear();
+        selection.addAll(nodes);
+        selected = primary != null && selection.contains(primary) ? primary : selection.getLast();
+    }
+
+    private void selectionChanged() {
         syncTreeSelection();
         refreshProperties();
+    }
+
+    private void selectAll() {
+        List<UiNode> nodes = EditorRules.siblingsOf(document.root(), selected);
+        if (nodes.isEmpty()) {
+            message("Nothing to select");
+            return;
+        }
+        selectGroup(nodes, selected);
+        message("Selected " + nodes.size() + (nodes.size() == 1 ? " widget" : " widgets"));
     }
 
     private boolean canEditSelected() {
@@ -355,7 +440,12 @@ public class UiEditorScreen extends BBScreen {
     }
 
     private EditorHistory.State state() {
-        return new EditorHistory.State(document.toJsonString(), selected == null ? List.of() : EditorRules.pathOf(document.root(), selected));
+        UiNode root = document.root();
+        List<List<Integer>> group = new ArrayList<>();
+        for (UiNode node : selection) {
+            if (node != selected) group.add(EditorRules.pathOf(root, node));
+        }
+        return new EditorHistory.State(document.toJsonString(), selected == null ? List.of() : EditorRules.pathOf(root, selected), group);
     }
 
     void recordUndo(@Nullable String key) {
@@ -399,7 +489,11 @@ public class UiEditorScreen extends BBScreen {
 
     private void restore(EditorHistory.State state) {
         document = UiDocument.fromJsonString(state.json());
-        selected = EditorRules.atPath(document.root(), state.selection());
+        selectOnly(EditorRules.atPath(document.root(), state.selection()));
+        for (List<Integer> path : state.group()) {
+            UiNode node = EditorRules.atPath(document.root(), path);
+            if (node != null) selection.add(node);
+        }
         dirty = true;
         canvas.rebuild();
         refreshTree();
@@ -472,44 +566,59 @@ public class UiEditorScreen extends BBScreen {
         }
     }
 
-    void insert(UiNode node, @Nullable UiNode container) {
+    @Nullable
+    private InsertPoint insertPoint(@Nullable UiNode container) {
         UiNode root = document.root();
-        UiNode parent;
-        int index;
-        if (container != null) {
-            parent = container;
-            index = parent.children().size();
-        } else if (selected != null && EditorRules.isContainer(selected)) {
-            parent = selected;
-            index = parent.children().size();
-        } else if (selected != null && selected != root && root.parentOf(selected) != null) {
-            parent = root.parentOf(selected);
-            index = parent.children().indexOf(selected) + 1;
-        } else if (EditorRules.isContainer(root)) {
-            parent = root;
-            index = root.children().size();
-        } else {
+        if (container != null) return new InsertPoint(container, container.children().size());
+        if (selected != null && !isGroup() && EditorRules.isContainer(selected)) return new InsertPoint(selected, selected.children().size());
+        UiNode parent = selected == null || selected == root ? null : root.parentOf(selected);
+        if (parent != null) return new InsertPoint(parent, parent.children().indexOf(selected) + 1);
+        return EditorRules.isContainer(root) ? new InsertPoint(root, root.children().size()) : null;
+    }
+
+    void insert(UiNode node, @Nullable UiNode container) {
+        insertAll(List.of(node), container, false);
+    }
+
+    private void insertAll(List<UiNode> nodes, @Nullable UiNode container, boolean newIds) {
+        InsertPoint point = insertPoint(container);
+        if (point == null) {
             message("The root widget cannot hold children");
             return;
         }
         recordUndo(null);
-        prepare(node, parent);
-        parent.children().add(index, node);
-        selected = node;
+        int index = point.index();
+        for (UiNode node : nodes) {
+            if (newIds) reId(node);
+            prepare(node, point.parent());
+            point.parent().children().add(index++, node);
+        }
+        assignSelection(nodes, null);
         documentChanged(true);
-        canvas.reveal(node);
-        message("Added " + describe(node));
+        canvas.reveal(selected);
+        message(nodes.size() == 1 ? "Added " + describe(nodes.get(0)) : "Added " + nodes.size() + " widgets");
     }
 
     private void delete() {
         if (!canEditSelected()) return;
-        UiNode parent = document.root().parentOf(selected);
+        List<UiNode> group = group();
+        UiNode parent = group.isEmpty() ? null : document.root().parentOf(group.get(0));
         if (parent == null) return;
         recordUndo(null);
-        int index = parent.children().indexOf(selected);
-        parent.children().remove(index);
-        selected = parent.children().isEmpty() ? parent : parent.children().get(Math.min(index, parent.children().size() - 1));
+        int index = parent.children().indexOf(group.get(0));
+        for (UiNode node : group) {
+            UiNode owner = document.root().parentOf(node);
+            if (owner != null) owner.children().remove(node);
+        }
+        selectOnly(parent.children().isEmpty() ? parent : parent.children().get(Math.min(index, parent.children().size() - 1)));
         documentChanged(true);
+    }
+
+    private void cut() {
+        if (!canEditSelected()) return;
+        copyNode();
+        delete();
+        message("Cut to the clipboard");
     }
 
     private void reId(UiNode node) {
@@ -521,34 +630,35 @@ public class UiEditorScreen extends BBScreen {
 
     private void duplicate() {
         if (!canEditSelected()) return;
-        UiNode parent = document.root().parentOf(selected);
-        if (parent == null) return;
+        List<UiNode> group = group();
+        if (group.isEmpty()) return;
         recordUndo(null);
-        UiNode copy = selected.copy();
-        reId(copy);
-        if (EditorRules.layoutOf(parent).equals("absolute")) {
-            copy.prop("x", PropertySpec.asInt(copy.prop("x")) + 8).prop("y", PropertySpec.asInt(copy.prop("y")) + 8);
+        List<UiNode> copies = new ArrayList<>();
+        for (UiNode node : group) {
+            UiNode parent = document.root().parentOf(node);
+            if (parent == null) continue;
+            UiNode copy = node.copy();
+            reId(copy);
+            if (EditorRules.layoutOf(parent).equals("absolute")) {
+                copy.prop("x", PropertySpec.asInt(copy.prop("x")) + 8).prop("y", PropertySpec.asInt(copy.prop("y")) + 8);
+            }
+            parent.children().add(parent.children().indexOf(node) + 1, copy);
+            copies.add(copy);
         }
-        parent.children().add(parent.children().indexOf(selected) + 1, copy);
-        selected = copy;
+        assignSelection(copies, null);
         documentChanged(true);
     }
 
     private void moveSelected(int delta) {
         if (!canEditSelected()) return;
-        UiNode parent = document.root().parentOf(selected);
-        if (parent == null) return;
-        int index = parent.children().indexOf(selected);
-        int target = index + delta;
-        if (target < 0 || target >= parent.children().size()) return;
-        recordUndo(null);
-        parent.children().remove(index);
-        parent.children().add(target, selected);
+        EditorHistory.State before = state();
+        if (!EditorRules.shiftAmongSiblings(document.root(), group(), delta)) return;
+        history.record(before, null);
         documentChanged(true);
     }
 
     private void wrapInPanel() {
-        if (!canEditSelected()) return;
+        if (!canEditSelected() || isGroup()) return;
         UiNode parent = document.root().parentOf(selected);
         if (parent == null) return;
         recordUndo(null);
@@ -562,7 +672,7 @@ public class UiEditorScreen extends BBScreen {
         parent.children().set(parent.children().indexOf(selected), wrapper);
         wrapper.child(selected);
         selected.layout("fill", true);
-        selected = wrapper;
+        selectOnly(wrapper);
         documentChanged(true);
     }
 
@@ -574,31 +684,25 @@ public class UiEditorScreen extends BBScreen {
 
     private void copyNode() {
         if (selected == null) return;
-        Minecraft.getInstance().keyboardHandler.setClipboard(selected.toJson().toString());
-        message("Copied " + describe(selected));
+        List<UiNode> nodes = isGroup() ? group() : List.of(selected);
+        Minecraft.getInstance().keyboardHandler.setClipboard(EditorRules.nodesToJson(nodes).toString());
+        message(nodes.size() == 1 ? "Copied " + describe(nodes.get(0)) : "Copied " + nodes.size() + " widgets");
     }
 
     private void pasteNode() {
-        UiNode node = nodeFromClipboard();
-        if (node == null) {
+        List<UiNode> nodes = nodesFromClipboard();
+        if (nodes.isEmpty()) {
             message("The clipboard does not hold a widget");
             return;
         }
-        reId(node);
-        insert(node, null);
+        insertAll(nodes, null, true);
     }
 
-    @Nullable
-    private static UiNode nodeFromClipboard() {
+    private static List<UiNode> nodesFromClipboard() {
         try {
-            JsonElement json = JsonParser.parseString(Minecraft.getInstance().keyboardHandler.getClipboard());
-            if (!json.isJsonObject()) return null;
-            JsonObject object = json.getAsJsonObject();
-            if (object.has("root") && object.get("root").isJsonObject()) object = object.getAsJsonObject("root");
-            if (!object.has("type")) return null;
-            return UiNode.fromJson(object);
+            return EditorRules.nodesFromJson(JsonParser.parseString(Minecraft.getInstance().keyboardHandler.getClipboard()));
         } catch (RuntimeException e) {
-            return null;
+            return List.of();
         }
     }
 
@@ -621,7 +725,7 @@ public class UiEditorScreen extends BBScreen {
     public void replaceDocument(UiDocument replacement, String note) {
         recordUndo(null);
         document = replacement;
-        selected = document.root();
+        selectOnly(document.root());
         documentChanged(true);
         message(note);
     }
@@ -629,17 +733,19 @@ public class UiEditorScreen extends BBScreen {
     void openNodeMenu(@Nullable UiNode node, @Nullable Widget anchor, int offsetX, int offsetY) {
         List<MenuItem> items = new ArrayList<>();
         UiNode target = node != null ? node : document.root();
-        items.add(MenuItem.title(Component.literal(describe(target))));
-        if (EditorRules.isContainer(target)) items.add(MenuItem.subMenu(Component.literal("Add child"), insertItems(target)));
+        items.add(MenuItem.title(Component.literal(isGroup() ? selection.size() + " widgets" : describe(target))));
+        if (!isGroup() && EditorRules.isContainer(target)) items.add(MenuItem.subMenu(Component.literal("Add child"), insertItems(target)));
         boolean editable = target != document.root();
         items.add(MenuItem.of(Component.literal("Duplicate"), this::duplicate).enabled(editable));
         items.add(MenuItem.of(Component.literal("Delete"), this::delete).enabled(editable));
         items.add(MenuItem.separator());
         items.add(MenuItem.of(Component.literal("Move up"), () -> moveSelected(-1)).enabled(editable));
         items.add(MenuItem.of(Component.literal("Move down"), () -> moveSelected(1)).enabled(editable));
-        items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable && !isGroup()));
         items.add(MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(editable));
+        items.add(MenuItem.of(Component.literal("Select all"), this::selectAll));
         items.add(MenuItem.separator());
+        items.add(MenuItem.of(Component.literal("Cut"), this::cut).enabled(editable));
         items.add(MenuItem.of(Component.literal("Copy"), this::copyNode));
         items.add(MenuItem.of(Component.literal("Paste"), this::pasteNode));
         if (anchor != null) {
@@ -668,7 +774,7 @@ public class UiEditorScreen extends BBScreen {
         layoutId = id;
         file = null;
         dirty = false;
-        selected = doc.root();
+        selectOnly(doc.root());
         history.clear();
         canvas.resetView();
         canvas.rebuild();
@@ -853,6 +959,14 @@ public class UiEditorScreen extends BBScreen {
                     else undo();
                 }
                 case InputConstants.KEY_Y -> redo();
+                case InputConstants.KEY_A -> {
+                    if (canvas.isPreviewing()) return false;
+                    selectAll();
+                }
+                case InputConstants.KEY_X -> {
+                    if (canvas.isPreviewing()) return false;
+                    cut();
+                }
                 case InputConstants.KEY_C -> copyNode();
                 case InputConstants.KEY_V -> pasteNode();
                 case InputConstants.KEY_D -> duplicate();

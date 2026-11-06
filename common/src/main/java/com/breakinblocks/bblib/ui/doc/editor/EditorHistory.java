@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.Objects;
 
 public final class EditorHistory {
-    public record State(String json, List<Integer> selection) {
+    public record State(String json, List<Integer> selection, List<List<Integer>> group) {
+        public State(String json, List<Integer> selection) {
+            this(json, selection, List.of());
+        }
     }
 
     private static final int LIMIT = 200;

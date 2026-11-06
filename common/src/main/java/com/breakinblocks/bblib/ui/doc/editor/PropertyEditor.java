@@ -66,6 +66,10 @@ final class PropertyEditor {
     static FormRows build(UiEditorScreen editor, @Nullable UiNode node) {
         UiDocument doc = editor.document();
         FormRows form = new FormRows().labelWidth(56).gap(3);
+        if (editor.isGroup()) {
+            form.full(new TextBlock(Component.literal(editor.selectionCount() + " widgets selected")), 12);
+            return form;
+        }
         if (node == null) {
             form.full(new TextBlock(Component.literal("Select a widget on the canvas or in the structure list.")), 30);
             return form;

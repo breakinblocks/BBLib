@@ -4,6 +4,8 @@ import com.breakinblocks.bblib.ui.doc.PropertySpec;
 import com.breakinblocks.bblib.ui.doc.UiDocument;
 import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.doc.WidgetTypes;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -90,6 +92,72 @@ class EditorLogicTest {
         assertFalse(history.canUndo());
         assertEquals("c", history.redo(new EditorHistory.State("a", List.of())).json());
         assertTrue(history.canRedo());
+    }
+
+    @Test
+    void historyKeepsTheWholeGroupSelection() {
+        EditorHistory history = new EditorHistory();
+        history.record(new EditorHistory.State("a", List.of(0), List.of(List.of(1), List.of(2))), null);
+        EditorHistory.State back = history.undo(new EditorHistory.State("b", List.of()));
+        assertEquals(List.of(0), back.selection());
+        assertEquals(List.of(List.of(1), List.of(2)), back.group());
+    }
+
+    @Test
+    void topLevelDropsNestedNodesAndTheRootInDocumentOrder() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode abs = root.findById("abs");
+        UiNode button = root.findById("b");
+        UiNode form = root.findById("form");
+        assertEquals(List.of(abs, form), EditorRules.topLevel(root, List.of(form, button, abs, root)));
+        assertEquals(List.of(button), EditorRules.topLevel(root, List.of(button)));
+    }
+
+    @Test
+    void selectAllTakesSiblingsOrTheRootsChildren() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        assertEquals(root.children(), EditorRules.siblingsOf(root, root));
+        assertEquals(root.children(), EditorRules.siblingsOf(root, null));
+        assertEquals(root.children(), EditorRules.siblingsOf(root, root.findById("form")));
+        assertEquals(List.of(root.findById("b")), EditorRules.siblingsOf(root, root.findById("b")));
+    }
+
+    @Test
+    void groupsShiftTogetherAndStopAtTheEdges() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode abs = root.findById("abs");
+        UiNode anchored = root.findById("anchored");
+        UiNode form = root.findById("form");
+        UiNode tabs = root.findById("tabs");
+        assertTrue(EditorRules.shiftAmongSiblings(root, List.of(anchored, form), 1));
+        assertEquals(List.of(abs, tabs, anchored, form), root.children());
+        assertFalse(EditorRules.shiftAmongSiblings(root, List.of(anchored, form), 1));
+        assertTrue(EditorRules.shiftAmongSiblings(root, List.of(abs, form), -1));
+        assertEquals(List.of(abs, tabs, form, anchored), root.children());
+    }
+
+    @Test
+    void clipboardReadsOneNodeAGroupOrAWholeLayout() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode form = root.findById("form");
+        UiNode tabs = root.findById("tabs");
+
+        JsonElement single = EditorRules.nodesToJson(List.of(form));
+        assertTrue(single.isJsonObject());
+        assertEquals("form", EditorRules.nodesFromJson(single).get(0).id());
+
+        JsonElement group = EditorRules.nodesToJson(List.of(form, tabs));
+        assertTrue(group.isJsonArray());
+        assertEquals(List.of("form", "tabs"), EditorRules.nodesFromJson(group).stream().map(UiNode::id).toList());
+
+        JsonElement layout = JsonParser.parseString(doc.toJsonString());
+        assertEquals("window", EditorRules.nodesFromJson(layout).get(0).type());
+        assertTrue(EditorRules.nodesFromJson(JsonParser.parseString("[{\"type\":\"label\"},3]")).isEmpty());
+        assertTrue(EditorRules.nodesFromJson(JsonParser.parseString("\"text\"")).isEmpty());
     }
 
     @Test

@@ -430,12 +430,15 @@ In a development environment `/bblib ui edit` opens an editor for UI layouts, an
 
 On the canvas a click selects, dragging moves widgets inside absolute and anchor panels, and the handles resize (in other layouts resizing sets the layout `width` and `height`). Moves snap to 4 pixels unless Shift is held, arrow keys nudge, dragging the root or the middle mouse button pans, and Ctrl+scroll zooms. Right-click opens a menu to add children, duplicate, delete, reorder or wrap a widget in a panel. `P` switches to preview mode, where the widgets take input.
 
+Ctrl+click toggles a widget in the selection and Shift+click adds one, on the canvas and in the structure list. Shift+dragging from an empty part of a container selects the children the box touches. Moving, nudging, copying, cutting, duplicating, deleting and reordering all act on the whole selection; resizing and wrapping work on one widget at a time.
+
 | Key | Action |
 | --- | --- |
 | Ctrl+S, Ctrl+N, Ctrl+O | save, new, open |
 | Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) | undo, redo |
-| Ctrl+C, Ctrl+V, Ctrl+D, Delete | copy, paste, duplicate, delete the selected widget |
-| Alt+Up, Alt+Down | move the selected widget among its siblings |
+| Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D, Delete | cut, copy, paste, duplicate, delete the selection |
+| Ctrl+A | select the selected widget and its siblings, or the root's children when the root is selected |
+| Alt+Up, Alt+Down | move the selection among its siblings |
 | Ctrl+=, Ctrl+-, Ctrl+0 | zoom in, zoom out, reset the view |
 | P, Esc | enter and leave preview mode |
 
