@@ -213,6 +213,17 @@ public final class JavaExporter {
                         ? "GridLayout.fixed(" + columns + ", " + cellW + ", " + cellH + ", " + gap + ", " + gap + ")"
                         : "GridLayout.split(" + columns + ", " + Math.max(1, PropertySpec.asInt(p.getOrDefault("rows", 1))) + ", " + gap + ", " + gap + ")";
             }
+            case "table" -> {
+                context.use("com.breakinblocks.bblib.ui.layout.TableLayout");
+                StringBuilder table = new StringBuilder("TableLayout.create(")
+                        .append(p.containsKey("columns") ? PropertySpec.asInt(p.get("columns")) : 2).append(", ")
+                        .append(Math.max(1, PropertySpec.asInt(p.getOrDefault("rows", 1)))).append(").gap(").append(gap).append(", ").append(gap).append(')');
+                for (String key : List.of("columnSizes", "rowSizes")) {
+                    String sizes = PropertySpec.asString(p.getOrDefault(key, "")).replace("\\", "").replace("\"", "");
+                    if (!sizes.isBlank()) table.append('.').append(key).append("(\"").append(sizes).append("\")");
+                }
+                yield table.toString();
+            }
             case "flow" -> {
                 context.use("com.breakinblocks.bblib.ui.layout.FlowLayout");
                 yield "FlowLayout.create(" + gap + ", " + gap + ")";

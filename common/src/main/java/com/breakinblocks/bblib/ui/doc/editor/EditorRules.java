@@ -75,7 +75,7 @@ public final class EditorRules {
         if (LINEAR.contains(parentLayout)) return List.of("weight", "fill", "width", "height", "margin", "crossAlign");
         return switch (parentLayout) {
             case "anchor" -> List.of("anchor", "offsetX", "offsetY", "width", "height", "fill");
-            case "grid" -> List.of("column", "row", "columnSpan", "rowSpan", "fill", "width", "height", "margin");
+            case "grid", "table" -> List.of("column", "row", "columnSpan", "rowSpan", "anchor", "fill", "width", "height", "margin");
             case "flow" -> List.of("lineBreak", "width", "height", "margin");
             case "form" -> List.of("height");
             default -> List.of();

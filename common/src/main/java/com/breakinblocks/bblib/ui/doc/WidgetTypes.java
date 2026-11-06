@@ -9,6 +9,7 @@ import com.breakinblocks.bblib.ui.layout.AbsoluteLayout;
 import com.breakinblocks.bblib.ui.layout.AnchorLayout;
 import com.breakinblocks.bblib.ui.layout.FlowLayout;
 import com.breakinblocks.bblib.ui.layout.GridLayout;
+import com.breakinblocks.bblib.ui.layout.TableLayout;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.widget.Button;
 import com.breakinblocks.bblib.ui.widget.Checkbox;
@@ -46,7 +47,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class WidgetTypes {
-    public static final List<String> LAYOUTS = List.of("absolute", "anchor", "vertical", "horizontal", "grid", "flow");
+    public static final List<String> LAYOUTS = List.of("absolute", "anchor", "vertical", "horizontal", "grid", "table", "flow");
     public static final List<String> ALIGNS = List.of("start", "center", "end");
     public static final List<String> CHROMES = List.of("none", "window", "panel", "inset");
     public static final List<String> ANCHORS = List.of("top_left", "top_center", "top_right", "center_left", "center",
@@ -109,6 +110,8 @@ public final class WidgetTypes {
                 PropertySpec.info("gap", Kind.INT, 0),
                 PropertySpec.info("columns", Kind.INT, 2),
                 PropertySpec.info("rows", Kind.INT, 1),
+                PropertySpec.info("columnSizes", Kind.STRING, ""),
+                PropertySpec.info("rowSizes", Kind.STRING, ""),
                 PropertySpec.info("cellWidth", Kind.INT, 0),
                 PropertySpec.info("cellHeight", Kind.INT, 0),
                 new PropertySpec<>("mainAlign", Kind.CHOICE, "start", ALIGNS, (w, v) -> {
@@ -139,6 +142,12 @@ public final class WidgetTypes {
                 panel.layout(cellW > 0 && cellH > 0 ? GridLayout.fixed(columns, cellW, cellH, gap, gap)
                         : GridLayout.split(columns, Math.max(1, PropertySpec.asInt(node.props().getOrDefault("rows", 1))), gap, gap));
             }
+            case "table" -> panel.layout(TableLayout.create(
+                            node.props().containsKey("columns") ? PropertySpec.asInt(node.prop("columns")) : 2,
+                            PropertySpec.asInt(node.props().getOrDefault("rows", 1)))
+                    .gap(gap, gap)
+                    .columnSizes(PropertySpec.asString(node.props().getOrDefault("columnSizes", "")))
+                    .rowSizes(PropertySpec.asString(node.props().getOrDefault("rowSizes", ""))));
             case "flow" -> panel.layout(FlowLayout.create(gap, gap));
             default -> panel.layout(AbsoluteLayout.INSTANCE);
         }

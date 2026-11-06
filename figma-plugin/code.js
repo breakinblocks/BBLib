@@ -224,9 +224,9 @@ function buildContainer(node, ctx, size) {
   const gap = node.type === "form" ? (p.gap !== undefined ? p.gap : 4) : node.type === "tabs" ? 0 : p.gap || 0;
   const children = node.children || [];
 
-  if (layout === "vertical" || layout === "horizontal" || layout === "flow" || layout === "grid") {
+  if (layout === "vertical" || layout === "horizontal" || layout === "flow" || layout === "grid" || layout === "table") {
     f.layoutMode = layout === "vertical" ? "VERTICAL" : "HORIZONTAL";
-    if (layout === "flow" || layout === "grid") {
+    if (layout === "flow" || layout === "grid" || layout === "table") {
       f.layoutWrap = "WRAP";
       f.counterAxisSpacing = gap * s;
     }

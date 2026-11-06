@@ -59,6 +59,10 @@ public class Panel extends Widget {
         return self();
     }
 
+    public Layout layout() {
+        return layout;
+    }
+
     public Layout layoutStrategy() {
         return layout;
     }

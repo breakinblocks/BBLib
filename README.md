@@ -57,7 +57,7 @@ The public GUI layout and HUD ownership APIs remain shared. Config paths and sav
 | Package | Side | Contents |
 | --- | --- | --- |
 | `ui.core` | client | `Widget`, `Panel`, `UiRoot`, `Layout`, `LayoutData`, `Behavior`, `EditSession`, `LayerOptions`, `CursorType`, `Validator`, `Validatable`, JEI ingredient types |
-| `ui.layout` | client | `AbsoluteLayout`, `AnchorLayout`, `LinearLayout`, `GridLayout`, `FlowLayout` |
+| `ui.layout` | client | `AbsoluteLayout`, `AnchorLayout`, `LinearLayout`, `GridLayout`, `TableLayout`, `FlowLayout` |
 | `ui.behavior` | client | `DragBehavior`, `ResizeBehavior` |
 | `ui.widget` | client | All widgets, overlays, dialogs, context menu, toasts, color picker |
 | `ui.screen` | client | `BBScreen`, `BBContainerScreen`, `FormScreen`, `LayoutScreen`, `BusyScreen`, cursor applier |
@@ -108,6 +108,14 @@ Layouts:
 - `AnchorLayout`: anchor plus pixel offset, or relative position and size, per child.
 - `LinearLayout`: vertical or horizontal, gap, weights sharing leftover space, cross alignment and fill.
 - `GridLayout`: fixed cell size or equal split, optional explicit cell and span, `GridLayout.slots(cols)` for 18 px inventory grids.
+- `TableLayout`: rows and columns with their own sizes, for forms and control panels. Each size is `auto` (fits the largest child), a number (fixed pixels), or `*` or `2*` (a share of the spare space). Missing sizes are `auto`, and children past the last row add `auto` rows instead of overflowing. Children use the same explicit cell and span as `GridLayout`, plus `anchor`, `fill` and `margin` inside the cell.
+
+```java
+Panel form = new Panel().layout(TableLayout.create(2, 2).columnSizes("auto, *").gap(4, 4));
+form.add(new Label(Component.literal("Name")), LayoutData.cell(0, 0).anchor(Anchor.CENTER_LEFT));
+form.add(new TextField(), LayoutData.cell(1, 0).fill(true));
+```
+
 - `FlowLayout`: wrapping rows with line alignment.
 
 ### Screens
@@ -386,7 +394,7 @@ Each node has a `type`, an optional `id`, `props` for the widget, `layout` for h
 
 | Type | Properties |
 | --- | --- |
-| `panel`, `scroll`, `window` | `layout` (`absolute`, `anchor`, `vertical`, `horizontal`, `grid`, `flow`), `gap`, `columns`, `rows`, `cellWidth`, `cellHeight`, `mainAlign`, `crossAlign`, `fillCross`, `padding`, `chrome`, `header`; windows add `title`, `closable`, `collapsible`, `draggable`, `resizable` |
+| `panel`, `scroll`, `window` | `layout` (`absolute`, `anchor`, `vertical`, `horizontal`, `grid`, `table`, `flow`), `gap`, `columns`, `rows`, `columnSizes` and `rowSizes` (tables only, such as `"auto, *, 40"`), `cellWidth`, `cellHeight`, `mainAlign`, `crossAlign`, `fillCross`, `padding`, `chrome`, `header`; windows add `title`, `closable`, `collapsible`, `draggable`, `resizable` |
 | `tabs` | children are pages; each child's `layout.tab` is its title |
 | `form` | a `FormRows`: `gap`, `rowHeight`, `labelWidth`; a child's `layout.label` makes it a labelled row, `section` children become headers, anything else is a full-width row |
 | `label`, `text`, `section` | `text`, `color` (`#RRGGBB` or `#AARRGGBB`), `style` (`normal`, `dim`, `title`, `header`), `align`, `shadow` |
