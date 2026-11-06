@@ -4,6 +4,7 @@ import com.breakinblocks.bblib.ui.doc.PropertySpec;
 import com.breakinblocks.bblib.ui.doc.UiDocument;
 import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.doc.WidgetTypes;
+import com.breakinblocks.bblib.ui.layout.CellLayout.Cell;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -158,6 +159,132 @@ class EditorLogicTest {
         assertEquals("window", EditorRules.nodesFromJson(layout).get(0).type());
         assertTrue(EditorRules.nodesFromJson(JsonParser.parseString("[{\"type\":\"label\"},3]")).isEmpty());
         assertTrue(EditorRules.nodesFromJson(JsonParser.parseString("\"text\"")).isEmpty());
+    }
+
+    private static UiNode table() {
+        return new UiNode("panel").prop("layout", "table").prop("columns", 2).prop("rows", 2).prop("columnSizes", "auto, *")
+                .child(new UiNode("label").id("a"))
+                .child(new UiNode("label").id("b"))
+                .child(new UiNode("label").id("c"));
+    }
+
+    @Test
+    void cellsFollowTheSamePlacementAsTheLayout() {
+        UiNode table = table();
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(table.findById("b")));
+        assertEquals(new Cell(0, 1, 1, 1), EditorRules.cells(table).get(table.findById("c")));
+        assertSame(table.findById("c"), EditorRules.occupant(table, 0, 1));
+        assertNull(EditorRules.occupant(table, 1, 1));
+        table.findById("b").prop("visible", false);
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(table.findById("c")));
+    }
+
+    @Test
+    void movingToACellPinsEverythingAndSwapsSingleCells() {
+        UiNode table = table();
+        UiNode a = table.findById("a");
+        UiNode b = table.findById("b");
+        UiNode c = table.findById("c");
+        assertEquals(EditorRules.CellMove.NONE, EditorRules.moveToCell(table, a, 0, 0));
+        assertFalse(a.layout().containsKey("column"));
+        assertEquals(EditorRules.CellMove.BLOCKED, EditorRules.moveToCell(table, a, 2, 0));
+
+        assertEquals(EditorRules.CellMove.MOVED, EditorRules.moveToCell(table, a, 1, 1));
+        assertEquals(new Cell(1, 1, 1, 1), EditorRules.cells(table).get(a));
+        assertEquals(1, b.layout().get("column"));
+        assertEquals(0, c.layout().get("column"));
+
+        assertEquals(EditorRules.CellMove.SWAPPED, EditorRules.moveToCell(table, a, 1, 0));
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(a));
+        assertEquals(new Cell(1, 1, 1, 1), EditorRules.cells(table).get(b));
+    }
+
+    @Test
+    void spansClampToTheTableAndToOtherWidgets() {
+        UiNode table = table();
+        UiNode c = table.findById("c");
+        assertArrayEquals(new int[]{2, 1}, EditorRules.clampSpan(table, c, 5, 5));
+        EditorRules.setSpan(table, c, 2, 1);
+        assertEquals(new Cell(0, 1, 2, 1), EditorRules.cells(table).get(c));
+        assertEquals(true, c.layout().get("fill"));
+        UiNode a = table.findById("a");
+        assertArrayEquals(new int[]{1, 1}, EditorRules.clampSpan(table, a, 2, 2));
+        assertEquals(EditorRules.CellMove.BLOCKED, EditorRules.moveToCell(table, a, 0, 1));
+        EditorRules.setSpan(table, c, 1, 1);
+        assertFalse(c.layout().containsKey("columnSpan"));
+    }
+
+    @Test
+    void placingFillsFreeCellsFromTheTargetAndGrowsTheTable() {
+        UiNode table = table();
+        UiNode one = new UiNode("label");
+        UiNode two = new UiNode("label");
+        table.child(one).child(two);
+        EditorRules.placeInCells(table, List.of(one, two), 1, 1);
+        assertEquals(new Cell(1, 1, 1, 1), EditorRules.cells(table).get(one));
+        assertEquals(new Cell(0, 2, 1, 1), EditorRules.cells(table).get(two));
+        assertEquals(3, table.prop("rows"));
+        EditorRules.clearCell(two);
+        assertFalse(two.layout().containsKey("column"));
+    }
+
+    @Test
+    void insertingATrackShiftsCellsWidensSpansAndKeepsSizes() {
+        UiNode table = table();
+        UiNode c = table.findById("c");
+        EditorRules.setSpan(table, c, 2, 1);
+        EditorRules.insertTrack(table, true, 1);
+        assertEquals(3, table.prop("columns"));
+        assertEquals("auto, auto, *", table.prop("columnSizes"));
+        assertEquals(new Cell(2, 0, 1, 1), EditorRules.cells(table).get(table.findById("b")));
+        assertEquals(new Cell(0, 1, 3, 1), EditorRules.cells(table).get(c));
+        EditorRules.insertTrack(table, false, 0);
+        assertEquals(3, table.prop("rows"));
+        assertEquals(new Cell(0, 1, 1, 1), EditorRules.cells(table).get(table.findById("a")));
+        assertFalse(table.props().containsKey("rowSizes"));
+    }
+
+    @Test
+    void deletingATrackRemovesItsWidgetsAndNarrowsSpans() {
+        UiNode table = table();
+        UiNode b = table.findById("b");
+        UiNode c = table.findById("c");
+        EditorRules.setSpan(table, c, 2, 1);
+        assertEquals(1, EditorRules.deleteTrack(table, true, 0));
+        assertNull(table.findById("a"));
+        assertEquals(1, table.prop("columns"));
+        assertEquals("*", table.prop("columnSizes"));
+        assertEquals(new Cell(0, 0, 1, 1), EditorRules.cells(table).get(b));
+        assertEquals(new Cell(0, 1, 1, 1), EditorRules.cells(table).get(c));
+        assertFalse(c.layout().containsKey("columnSpan"));
+        assertEquals(-1, EditorRules.deleteTrack(table, true, 0));
+        assertEquals(1, EditorRules.deleteTrack(table, false, 0));
+        assertEquals(1, table.prop("rows"));
+        assertEquals(new Cell(0, 0, 1, 1), EditorRules.cells(table).get(c));
+    }
+
+    @Test
+    void trackSizesPadAndDropTrailingAuto() {
+        UiNode table = table();
+        assertEquals("auto", EditorRules.trackSize(table, false, 1));
+        EditorRules.setTrackSize(table, false, 1, "40");
+        assertEquals("auto, 40", table.prop("rowSizes"));
+        EditorRules.setTrackSize(table, false, 1, "auto");
+        assertFalse(table.props().containsKey("rowSizes"));
+        UiNode grid = new UiNode("panel").prop("layout", "grid").prop("columns", 2).prop("rows", 2);
+        EditorRules.setTrackSize(grid, true, 0, "*");
+        assertFalse(grid.props().containsKey("columnSizes"));
+    }
+
+    @Test
+    void newTablesDefaultToAFormShape() {
+        UiNode two = new UiNode("panel");
+        EditorRules.configureTable(two, 2, 3);
+        assertEquals("auto, *", two.prop("columnSizes"));
+        assertTrue(EditorRules.isCellContainer(two));
+        UiNode three = new UiNode("panel");
+        EditorRules.configureTable(three, 3, 1);
+        assertEquals("*, *, *", three.prop("columnSizes"));
     }
 
     @Test

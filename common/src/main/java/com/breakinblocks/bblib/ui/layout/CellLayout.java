@@ -15,6 +15,21 @@ public interface CellLayout extends Layout {
     record Placement(Widget widget, int column, int row, int columns, int rows) {
     }
 
+    record Cell(int column, int row, int columns, int rows) {
+        public boolean isExplicit() {
+            return column >= 0 && row >= 0;
+        }
+
+        public boolean covers(int c, int r) {
+            return c >= column && c < column + columns && r >= row && r < row + rows;
+        }
+
+        public boolean overlaps(Cell other) {
+            return column < other.column + other.columns && other.column < column + columns
+                    && row < other.row + other.rows && other.row < row + rows;
+        }
+    }
+
     record Tracks(int[] columnStarts, int[] columnSizes, int[] rowStarts, int[] rowSizes) {
         public static Tracks of(int[] columnSizes, int[] rowSizes, Rect content, int gapX, int gapY) {
             return new Tracks(starts(columnSizes, content.x(), gapX), columnSizes, starts(rowSizes, content.y(), gapY), rowSizes);
@@ -38,6 +53,22 @@ public interface CellLayout extends Layout {
             return rowSizes.length;
         }
 
+        public int columnAt(double x) {
+            return trackAt(columnStarts, columnSizes, x);
+        }
+
+        public int rowAt(double y) {
+            return trackAt(rowStarts, rowSizes, y);
+        }
+
+        private static int trackAt(int[] starts, int[] sizes, double position) {
+            for (int i = starts.length - 1; i >= 0; i--) {
+                if (position < starts[i]) continue;
+                return i == starts.length - 1 && position >= starts[i] + sizes[i] ? -1 : i;
+            }
+            return -1;
+        }
+
         public Rect cell(int column, int row, int columns, int rows) {
             int lastColumn = column + columns - 1;
             int lastRow = row + rows - 1;
@@ -52,33 +83,46 @@ public interface CellLayout extends Layout {
     Tracks tracks(Panel panel, Rect content);
 
     static List<Placement> placeChildren(Panel panel, int columns) {
-        List<Placement> result = new ArrayList<>();
-        Set<Long> occupied = new HashSet<>();
-        for (Widget child : panel.children()) {
-            LayoutData data = child.layoutData();
-            if (child.isVisible() && data.column() >= 0 && data.row() >= 0) {
-                occupy(occupied, new Placement(child, data.column(), data.row(), data.columnSpan(), data.rowSpan()));
-            }
-        }
+        List<Widget> visible = new ArrayList<>();
+        List<Cell> requested = new ArrayList<>();
         for (Widget child : panel.children()) {
             if (!child.isVisible()) continue;
             LayoutData data = child.layoutData();
-            int col = data.column();
-            int row = data.row();
-            int span = data.columnSpan();
-            if (col < 0 || row < 0) {
-                span = Math.min(columns, span);
+            visible.add(child);
+            requested.add(new Cell(data.column(), data.row(), data.columnSpan(), data.rowSpan()));
+        }
+        List<Cell> cells = assignCells(requested, columns);
+        List<Placement> result = new ArrayList<>();
+        for (int i = 0; i < cells.size(); i++) {
+            Cell cell = cells.get(i);
+            result.add(new Placement(visible.get(i), cell.column(), cell.row(), cell.columns(), cell.rows()));
+        }
+        return result;
+    }
+
+    static List<Cell> assignCells(List<Cell> requested, int columns) {
+        Set<Long> occupied = new HashSet<>();
+        for (Cell cell : requested) {
+            if (cell.isExplicit()) occupy(occupied, cell);
+        }
+        List<Cell> result = new ArrayList<>();
+        for (Cell cell : requested) {
+            Cell placed = cell;
+            if (!cell.isExplicit()) {
+                int span = Math.min(columns, cell.columns());
                 int index = 0;
                 while (true) {
-                    col = index % columns;
-                    row = index / columns;
-                    if (col + span <= columns && available(occupied, col, row, span, data.rowSpan())) break;
+                    int col = index % columns;
+                    int row = index / columns;
+                    if (col + span <= columns && available(occupied, col, row, span, cell.rows())) {
+                        placed = new Cell(col, row, span, cell.rows());
+                        break;
+                    }
                     index++;
                 }
             }
-            Placement placement = new Placement(child, col, row, span, data.rowSpan());
-            occupy(occupied, placement);
-            result.add(placement);
+            occupy(occupied, placed);
+            result.add(placed);
         }
         return result;
     }
@@ -104,9 +148,9 @@ public interface CellLayout extends Layout {
         return true;
     }
 
-    private static void occupy(Set<Long> occupied, Placement placement) {
-        for (int y = placement.row(); y < placement.row() + placement.rows(); y++) {
-            for (int x = placement.column(); x < placement.column() + placement.columns(); x++) {
+    private static void occupy(Set<Long> occupied, Cell placed) {
+        for (int y = placed.row(); y < placed.row() + placed.rows(); y++) {
+            for (int x = placed.column(); x < placed.column() + placed.columns(); x++) {
                 occupied.add(cell(x, y));
             }
         }

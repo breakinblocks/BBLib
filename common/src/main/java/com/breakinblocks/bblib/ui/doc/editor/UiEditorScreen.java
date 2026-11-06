@@ -19,6 +19,7 @@ import com.breakinblocks.bblib.ui.doc.figma.FigmaClient;
 import com.breakinblocks.bblib.ui.geom.Insets;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
+import com.breakinblocks.bblib.ui.layout.TrackSize;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.screen.BBScreen;
 import com.breakinblocks.bblib.ui.util.Modifiers;
@@ -60,11 +61,22 @@ public class UiEditorScreen extends BBScreen {
     private static final Set<String> SEEDED = Set.of("text", "label", "title", "options", "item");
     private static final Set<String> NAMED_CATEGORIES = Set.of("Containers", "Controls", "Input");
     private static final int LEFT_WIDTH = 112;
+    private static final String TABLE_CATEGORY = "Containers";
+    private static final Validator<String> PIXELS_VALIDATOR = Validator.of(s -> {
+        try {
+            return Integer.parseInt(s.strip()) >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }, Component.literal("Enter a size in pixels"));
 
     private record TreeRow(UiNode node, int depth) {
     }
 
-    private record PaletteRow(@Nullable WidgetType<?> type, String category) {
+    private record PaletteRow(@Nullable WidgetType<?> type, String category, boolean table) {
+    }
+
+    public record CellTarget(UiNode table, int column, int row) {
     }
 
     private record InsertPoint(UiNode parent, int index) {
@@ -79,6 +91,8 @@ public class UiEditorScreen extends BBScreen {
     @Nullable
     private UiNode selected;
     private final LinkedHashSet<UiNode> selection = new LinkedHashSet<>();
+    @Nullable
+    private CellTarget targetCell;
     @Nullable
     private ResourceLocation previewTheme;
     private Component message = Component.empty();
@@ -112,6 +126,16 @@ public class UiEditorScreen extends BBScreen {
     @Nullable
     public UiNode selected() {
         return selected;
+    }
+
+    @Nullable
+    public CellTarget targetCell() {
+        return targetCell;
+    }
+
+    void setTargetCell(@Nullable CellTarget target) {
+        targetCell = target;
+        if (target != null) message("Column " + (target.column() + 1) + ", row " + (target.row() + 1) + ": pick a widget from the palette or paste one");
     }
 
     public boolean isSelected(@Nullable UiNode node) {
@@ -158,7 +182,9 @@ public class UiEditorScreen extends BBScreen {
         rebuildPalette();
         ListView<PaletteRow> palette = new ListView<>(() -> paletteRows, this::renderPaletteRow).rowHeight(11).selectable(false).background(false);
         palette.onClick((row, button) -> {
-            if (row.type() != null && button == InputConstants.MOUSE_BUTTON_LEFT) insert(newNode(row.type()), null);
+            if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
+            if (row.table()) insertTablePrompt(null);
+            else if (row.type() != null) insert(newNode(row.type()), null);
         });
         palette.rowTooltip(row -> row.type() == null ? List.of() : List.of(Component.literal(row.type().name()).withStyle(s -> s.withColor(0xAAAAAA))));
         palettePanel.add(palette, LayoutData.weighted(1).fill(true));
@@ -262,6 +288,8 @@ public class UiEditorScreen extends BBScreen {
             byCategory.computeIfAbsent(type.category(), c -> new ArrayList<>())
                     .add(MenuItem.of(Component.literal(type.displayName()), () -> insert(newNode(type), container)));
         }
+        byCategory.computeIfAbsent(TABLE_CATEGORY, c -> new ArrayList<>())
+                .add(MenuItem.of(Component.literal("Table..."), () -> insertTablePrompt(container)));
         List<MenuItem> items = new ArrayList<>();
         byCategory.forEach((category, entries) -> items.add(MenuItem.subMenu(Component.literal(category), entries)));
         return items;
@@ -274,18 +302,19 @@ public class UiEditorScreen extends BBScreen {
             byCategory.computeIfAbsent(type.category(), c -> new ArrayList<>()).add(type);
         }
         byCategory.forEach((category, types) -> {
-            paletteRows.add(new PaletteRow(null, category));
-            for (WidgetType<?> type : types) paletteRows.add(new PaletteRow(type, category));
+            paletteRows.add(new PaletteRow(null, category, false));
+            for (WidgetType<?> type : types) paletteRows.add(new PaletteRow(type, category, false));
+            if (category.equals(TABLE_CATEGORY)) paletteRows.add(new PaletteRow(null, category, true));
         });
     }
 
     private void renderPaletteRow(com.breakinblocks.bblib.ui.render.UiGraphics g, PaletteRow row, int index, Rect rect, boolean hovered, boolean selectedRow) {
-        if (row.type() == null) {
+        if (row.type() == null && !row.table()) {
             g.text(Component.literal(row.category()), rect.x() + 2, rect.y() + 2, g.color(ColorToken.TEXT_TITLE), false);
             return;
         }
         if (hovered) Painter.hoverTint(g, rect);
-        g.text(Component.literal(row.type().displayName()), rect.x() + 8, rect.y() + 2, g.color(hovered ? ColorToken.TEXT : ColorToken.TEXT_DIM), false);
+        g.text(Component.literal(row.table() ? "Table..." : row.type().displayName()), rect.x() + 8, rect.y() + 2, g.color(hovered ? ColorToken.TEXT : ColorToken.TEXT_DIM), false);
     }
 
     private void renderTreeRow(com.breakinblocks.bblib.ui.render.UiGraphics g, TreeRow row, int index, Rect rect, boolean hovered, boolean selectedRow) {
@@ -367,6 +396,7 @@ public class UiEditorScreen extends BBScreen {
 
     private void selectOnly(@Nullable UiNode node) {
         selected = node;
+        targetCell = null;
         selection.clear();
         if (node != null) selection.add(node);
     }
@@ -415,6 +445,7 @@ public class UiEditorScreen extends BBScreen {
     }
 
     private void assignSelection(Collection<UiNode> nodes, @Nullable UiNode primary) {
+        targetCell = null;
         selection.clear();
         selection.addAll(nodes);
         selected = primary != null && selection.contains(primary) ? primary : selection.getLast();
@@ -555,13 +586,19 @@ public class UiEditorScreen extends BBScreen {
                 boolean linear = layout.equals("vertical") || layout.equals("horizontal");
                 if (linear && type != null && type.isContainer()) {
                     String key = layout.equals("vertical") ? "height" : "width";
-                    if (!node.layout().containsKey(key)) node.layout(key, layout.equals("vertical") ? defaultH : defaultW);
+                    boolean growsWithRows = layout.equals("vertical") && EditorRules.layoutOf(node).equals("table");
+                    if (!growsWithRows && !node.layout().containsKey(key)) node.layout(key, layout.equals("vertical") ? defaultH : defaultW);
                     if (!node.layout().containsKey("fill")) node.layout("fill", true);
                 } else if (!node.props().containsKey("w") && !node.props().containsKey("h")) {
                     node.prop("w", defaultW).prop("h", defaultH);
                 }
                 if (layout.equals("anchor") && !node.layout().containsKey("anchor")) node.layout("anchor", "top_left");
                 if (layout.equals("vertical") && !node.layout().containsKey("fill")) node.layout("fill", true);
+                if (EditorRules.isCellContainer(parent) && type != null) {
+                    boolean fills = type.isContainer() || type.category().equals("Input");
+                    if (fills && !node.layout().containsKey("fill")) node.layout("fill", true);
+                    if (!fills && !node.layout().containsKey("anchor")) node.layout("anchor", "center_left");
+                }
             }
         }
     }
@@ -570,6 +607,7 @@ public class UiEditorScreen extends BBScreen {
     private InsertPoint insertPoint(@Nullable UiNode container) {
         UiNode root = document.root();
         if (container != null) return new InsertPoint(container, container.children().size());
+        if (targetCell != null) return new InsertPoint(targetCell.table(), targetCell.table().children().size());
         if (selected != null && !isGroup() && EditorRules.isContainer(selected)) return new InsertPoint(selected, selected.children().size());
         UiNode parent = selected == null || selected == root ? null : root.parentOf(selected);
         if (parent != null) return new InsertPoint(parent, parent.children().indexOf(selected) + 1);
@@ -587,16 +625,106 @@ public class UiEditorScreen extends BBScreen {
             return;
         }
         recordUndo(null);
+        CellTarget cell = targetCell != null && targetCell.table() == point.parent() ? targetCell : null;
         int index = point.index();
         for (UiNode node : nodes) {
-            if (newIds) reId(node);
+            if (newIds) {
+                reId(node);
+                EditorRules.clearCell(node);
+            }
             prepare(node, point.parent());
             point.parent().children().add(index++, node);
         }
+        if (cell != null) EditorRules.placeInCells(cell.table(), nodes, cell.column(), cell.row());
         assignSelection(nodes, null);
         documentChanged(true);
         canvas.reveal(selected);
         message(nodes.size() == 1 ? "Added " + describe(nodes.get(0)) : "Added " + nodes.size() + " widgets");
+    }
+
+    private void insertTablePrompt(@Nullable UiNode container) {
+        DialogWindow dialog = new DialogWindow(Component.literal("Insert table")).width(Math.min(160, width - 20));
+        IntField columns = new IntField().range(1, 12);
+        columns.setValue(2);
+        IntField rows = new IntField().range(1, 24);
+        rows.setValue(2);
+        dialog.main().add(new FormRows().labelWidth(48).row("Columns", columns).row("Rows", rows), LayoutData.filled());
+        dialog.onAccept(() -> insertTable(container, columns.intValue(), rows.intValue()));
+        dialog.open(root());
+        columns.requestFocus();
+    }
+
+    private void insertTable(@Nullable UiNode container, int columns, int rows) {
+        WidgetType<?> panel = WidgetTypes.get("panel");
+        if (panel == null) return;
+        UiNode table = newNode(panel).id(EditorRules.uniqueId(document.root(), "table"));
+        EditorRules.configureTable(table, columns, rows);
+        insert(table, container);
+        if (selected == table) setTargetCell(new CellTarget(table, 0, 0));
+    }
+
+    void moveToCell(UiNode table, UiNode node, int column, int row) {
+        EditorRules.CellMove move = EditorRules.cellMove(table, node, column, row);
+        if (move == EditorRules.CellMove.NONE) return;
+        if (move == EditorRules.CellMove.BLOCKED) {
+            message("That widget does not fit there");
+            return;
+        }
+        recordUndo(null);
+        EditorRules.moveToCell(table, node, column, row);
+        documentChanged(true);
+        message(move == EditorRules.CellMove.SWAPPED ? "Swapped two cells" : "Moved to column " + (column + 1) + ", row " + (row + 1));
+    }
+
+    void setSpan(UiNode table, UiNode node, int columns, int rows) {
+        recordUndo(null);
+        EditorRules.setSpan(table, node, columns, rows);
+        documentChanged(true);
+    }
+
+    private void insertTrack(UiNode table, boolean column, int index) {
+        recordUndo(null);
+        EditorRules.insertTrack(table, column, index);
+        documentChanged(true);
+    }
+
+    private void deleteTrack(UiNode table, boolean column, int index) {
+        EditorHistory.State before = state();
+        int removed = EditorRules.deleteTrack(table, column, index);
+        if (removed < 0) return;
+        history.record(before, null);
+        selectOnly(table);
+        documentChanged(true);
+        message(removed == 0 ? "Deleted the " + trackName(column) : "Deleted the " + trackName(column) + " and " + removed + (removed == 1 ? " widget" : " widgets"));
+    }
+
+    private void setTrackSize(UiNode table, boolean column, int index, String size) {
+        recordUndo(null);
+        EditorRules.setTrackSize(table, column, index, size);
+        documentChanged(true);
+    }
+
+    private static String trackName(boolean column) {
+        return column ? "column" : "row";
+    }
+
+    private MenuItem trackMenu(UiNode table, boolean column, int index) {
+        List<MenuItem> items = new ArrayList<>();
+        int count = column ? EditorRules.columnCount(table) : EditorRules.rowCount(table);
+        items.add(MenuItem.of(Component.literal(column ? "Insert left" : "Insert above"), () -> insertTrack(table, column, index)));
+        items.add(MenuItem.of(Component.literal(column ? "Insert right" : "Insert below"), () -> insertTrack(table, column, index + 1)));
+        items.add(MenuItem.of(Component.literal("Delete " + trackName(column)), () -> deleteTrack(table, column, index)).enabled(count > 1));
+        if (EditorRules.layoutOf(table).equals("table")) {
+            String current = EditorRules.trackSize(table, column, index);
+            TrackSize.Kind kind = TrackSize.parse(current).kind();
+            items.add(MenuItem.separator());
+            items.add(MenuItem.of(Component.literal((kind == TrackSize.Kind.AUTO ? "> " : "") + "Fit content"), () -> setTrackSize(table, column, index, "auto")));
+            items.add(MenuItem.of(Component.literal((kind == TrackSize.Kind.STAR ? "> " : "") + "Fill space"), () -> setTrackSize(table, column, index, "*")));
+            items.add(MenuItem.of(Component.literal((kind == TrackSize.Kind.FIXED ? "> " + current + " pixels..." : "Fixed size...")),
+                    () -> Prompt.text(root(), Component.literal("Fixed " + trackName(column) + " size"), Component.literal("Pixels"),
+                            kind == TrackSize.Kind.FIXED ? current : "40", PIXELS_VALIDATOR, value -> setTrackSize(table, column, index, value.strip()))));
+        }
+        return MenuItem.subMenu(Component.literal((column ? "Column " : "Row ") + (index + 1)), items);
     }
 
     private void delete() {
@@ -639,6 +767,7 @@ public class UiEditorScreen extends BBScreen {
             if (parent == null) continue;
             UiNode copy = node.copy();
             reId(copy);
+            EditorRules.clearCell(copy);
             if (EditorRules.layoutOf(parent).equals("absolute")) {
                 copy.prop("x", PropertySpec.asInt(copy.prop("x")) + 8).prop("y", PropertySpec.asInt(copy.prop("y")) + 8);
             }
@@ -731,10 +860,19 @@ public class UiEditorScreen extends BBScreen {
     }
 
     void openNodeMenu(@Nullable UiNode node, @Nullable Widget anchor, int offsetX, int offsetY) {
+        openNodeMenu(node, anchor, offsetX, offsetY, null, null);
+    }
+
+    void openNodeMenu(@Nullable UiNode node, @Nullable Widget anchor, int offsetX, int offsetY, @Nullable UiNode table, int @Nullable [] cell) {
         List<MenuItem> items = new ArrayList<>();
         UiNode target = node != null ? node : document.root();
         items.add(MenuItem.title(Component.literal(isGroup() ? selection.size() + " widgets" : describe(target))));
         if (!isGroup() && EditorRules.isContainer(target)) items.add(MenuItem.subMenu(Component.literal("Add child"), insertItems(target)));
+        if (table != null && cell != null) {
+            items.add(trackMenu(table, true, cell[0]));
+            items.add(trackMenu(table, false, cell[1]));
+            items.add(MenuItem.separator());
+        }
         boolean editable = target != document.root();
         items.add(MenuItem.of(Component.literal("Duplicate"), this::duplicate).enabled(editable));
         items.add(MenuItem.of(Component.literal("Delete"), this::delete).enabled(editable));
@@ -757,7 +895,7 @@ public class UiEditorScreen extends BBScreen {
 
     private void togglePreview() {
         canvas.setPreviewing(!canvas.isPreviewing());
-        if (!canvas.isPreviewing()) canvas.rebuild();
+        canvas.rebuild();
         message(canvas.isPreviewing() ? "Preview: widgets take input, press P or Esc to go back" : "Editing");
     }
 

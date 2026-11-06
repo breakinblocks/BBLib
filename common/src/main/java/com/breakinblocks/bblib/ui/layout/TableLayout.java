@@ -20,6 +20,7 @@ public final class TableLayout implements CellLayout {
     private List<TrackSize> rowSizes = List.of();
     private int gapX;
     private int gapY;
+    private int emptyTrackSize;
 
     private TableLayout(int columns, int rows) {
         this.columns = Math.max(1, columns);
@@ -33,6 +34,11 @@ public final class TableLayout implements CellLayout {
     public TableLayout gap(int gapX, int gapY) {
         this.gapX = gapX;
         this.gapY = gapY;
+        return this;
+    }
+
+    public TableLayout emptyTrackSize(int size) {
+        this.emptyTrackSize = Math.max(0, size);
         return this;
     }
 
@@ -91,7 +97,7 @@ public final class TableLayout implements CellLayout {
             widths.add(new Extent(placement.column(), placement.columns(), Layout.childSize(child).w() + child.layoutData().margin().horizontal()));
         }
         int columnCount = Math.max(columns, CellLayout.usedColumns(placements));
-        int[] columnTracks = solveAxis(columnSizes, columnCount, availableW, gapX, widths);
+        int[] columnTracks = solveAxis(columnSizes, columnCount, availableW, gapX, emptyTrackSize, widths);
 
         List<Extent> heights = new ArrayList<>();
         for (Placement placement : placements) {
@@ -103,11 +109,11 @@ public final class TableLayout implements CellLayout {
             heights.add(new Extent(placement.row(), placement.rows(), Layout.childMain(child, Axis.VERTICAL, width) + child.layoutData().margin().vertical()));
         }
         int rowCount = Math.max(rows, CellLayout.usedRows(placements));
-        int[] rowTracks = solveAxis(rowSizes, rowCount, availableH, gapY, heights);
+        int[] rowTracks = solveAxis(rowSizes, rowCount, availableH, gapY, emptyTrackSize, heights);
         return Tracks.of(columnTracks, rowTracks, content, gapX, gapY);
     }
 
-    private static int[] solveAxis(List<TrackSize> defined, int count, int available, int gap, List<Extent> extents) {
+    private static int[] solveAxis(List<TrackSize> defined, int count, int available, int gap, int empty, List<Extent> extents) {
         boolean measuring = available == MEASURING;
         TrackSize[] kinds = new TrackSize[count];
         int[] sizes = new int[count];
@@ -122,6 +128,9 @@ public final class TableLayout implements CellLayout {
         }
         for (Extent extent : extents) {
             if (extent.span() > 1) growForSpan(extent, kinds, sizes, gap, measuring);
+        }
+        for (int i = 0; i < count; i++) {
+            if (sizes[i] == 0 && followsContent(kinds[i], measuring)) sizes[i] = empty;
         }
         if (!measuring) shareSpace(kinds, sizes, available, gap);
         return sizes;

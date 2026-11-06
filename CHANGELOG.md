@@ -5,7 +5,8 @@
 - Added multi-select to the UI editor: Ctrl+click, Shift+click, Shift+drag box selection and Ctrl+A. Moving, nudging, copying, duplicating, deleting and reordering act on the whole selection, and undo restores it.
 - Added Ctrl+X to cut in the UI editor, and Cut and Select all to its menus.
 - Added `TableLayout` and a `table` value for the `layout` property of UI layouts: columns and rows sized `auto`, in pixels, or by a `*` share through `columnSizes` and `rowSizes`, with extra children adding rows instead of overflowing. `JavaExporter` and the Figma plugin handle it.
-- Added `Panel.layout()` to read a panel's layout, and `CellLayout`, implemented by `GridLayout` and `TableLayout`, which reports track positions and child placements.
+- Added `CellLayout`, implemented by `GridLayout` and `TableLayout`, which reports track positions and child placements.
+- Added table editing to the UI editor: Table... in the palette and Insert menu, cell lines on the canvas, click an empty cell to place a widget there, drag a widget to another cell (single cells swap), drag the right and bottom handles to change spans, and right-click for inserting, deleting and sizing rows and columns.
 - Added `anchor` to the fields the UI editor shows for children of a grid. `GridLayout` already honoured it.
 
 ## 1.0.2 for Minecraft 1.21.1

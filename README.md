@@ -440,6 +440,15 @@ On the canvas a click selects, dragging moves widgets inside absolute and anchor
 
 Ctrl+click toggles a widget in the selection and Shift+click adds one, on the canvas and in the structure list. Shift+dragging from an empty part of a container selects the children the box touches. Moving, nudging, copying, cutting, duplicating, deleting and reordering all act on the whole selection; resizing and wrapping work on one widget at a time.
 
+Table... in the palette and the Insert menu asks for a column and row count and adds a table. Two columns start as `auto, *`, which suits a label and a field, and other counts start with equal columns. The canvas draws cell lines on the selected or hovered table or grid:
+
+- Click an empty cell, then pick a widget from the palette or paste, to place it in that cell. Extra pasted widgets take the next free cells, and the table adds rows if it runs out.
+- Drag a widget to another cell to move it. Two single-cell widgets swap. A red cell means the widget does not fit there.
+- The right and bottom handles change `columnSpan` and `rowSpan`, stopping at the table's edge or at another widget. Widen a widget and it also gets `fill`. Exact pixel sizes are still in the property panel.
+- Right-click a cell or a widget in it to insert or delete its row or column. Deleting removes the widgets that sit only in that track, and undo brings them back. In a table the same menu sets the track to fit its content, fill the spare space or use a fixed size.
+
+The first edit by cell writes explicit `column` and `row` values to every child of that table, so nothing jumps. Pasted and duplicated widgets drop their old cell and take the next free one. Empty `auto` rows and columns are 16 pixels wide in the editor so they can be clicked; in preview mode and in the game they take no space.
+
 | Key | Action |
 | --- | --- |
 | Ctrl+S, Ctrl+N, Ctrl+O | save, new, open |
