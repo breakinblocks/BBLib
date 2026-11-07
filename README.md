@@ -447,7 +447,11 @@ Dragging works in every layout, and a label beside the cursor shows what is movi
 - Drag onto another container to move the widget into it. The target is the deepest container under the cursor, outlined while you drag. The widget loses the layout fields the new parent does not use and gets that parent's defaults, including `fill` and `anchor`.
 - Drag a palette row to the canvas to add a widget at that spot. Clicking a row still adds it next to the selection.
 - Drag rows in the structure list. The top or bottom of a row drops before or after it, and the middle of a container's row drops inside. Palette rows and widgets from the canvas can be dropped here too.
-- Each drop is one undo step, and Esc during a drag cancels it. Other keys are ignored until the mouse button is released.
+- Each drop is one undo step, and Esc during a drag cancels it. Other keys are ignored until the mouse button is released. Holding a drag near the top or bottom of the structure list scrolls it.
+
+In absolute and anchor panels, moving a widget snaps its edges and center to the parent and to its siblings, and a green line shows each match. Resizing in an absolute panel does the same for the edge being dragged. Where nothing matches, moves snap to the 4 pixel grid. Holding Shift turns off both.
+
+The Arrange menu, also in the right-click menu, works on widgets in an absolute or anchor panel. Align moves a group to the edges or center of its bounding box, and one widget to those of its parent. Distribute needs three or more widgets: it keeps the first and last in place and evens the gaps between them. Each action is one undo step. Other layouts position their children themselves, so Arrange is greyed out there.
 
 The property panel shows only the fields a widget's layout uses: `columns` and `rows` for grids and tables, `columnSizes` and `rowSizes` for tables, `cellWidth` and `cellHeight` for grids, the align fields for vertical and horizontal panels, `gap` where it applies, and `x` and `y` under absolute parents. Hiding a field does not remove its stored value.
 
@@ -458,6 +462,7 @@ Table... in the palette and the Insert menu asks for a column and row count and 
 - Click an empty cell, then pick a widget from the palette or paste, to place it in that cell. Extra pasted widgets take the next free cells, and the table adds rows if it runs out.
 - Drag a widget to another cell to move it. Two single-cell widgets swap. A red cell means the widget does not fit there. A widget or group dragged in from elsewhere takes the highlighted cell, the next free one if that is occupied, and the table adds rows if it runs out.
 - The right and bottom handles change `columnSpan` and `rowSpan`, stopping at the table's edge or at another widget. Widen a widget and it also gets `fill`. Exact pixel sizes are still in the property panel.
+- In a table, drag a line between rows or columns to resize them, and Shift turns off the 4 pixel snapping. A `*` track next to a line keeps filling the space: between two `*` tracks the line moves their shares, and otherwise the track that is not `*` gets a fixed size. Lines hidden behind a widget that spans them can't be grabbed there, and grids have no draggable lines because their cells are all one size. Each drag is one undo step, and Esc cancels it.
 - Right-click a cell or a widget in it to insert or delete its row or column. Deleting removes the widgets that sit only in that track, and undo brings them back. In a table the same menu sets the track to fit its content, fill the spare space or use a fixed size.
 
 The first edit by cell writes explicit `column` and `row` values to every child of that table, so nothing jumps. Pasted and duplicated widgets drop their old cell and take the next free one. Empty `auto` rows and columns are 16 pixels wide in the editor so they can be clicked; in preview mode and in the game they take no space.

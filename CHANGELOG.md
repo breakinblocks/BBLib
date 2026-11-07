@@ -10,7 +10,11 @@
 - Added `anchor` to the fields the UI editor shows for children of a grid. `GridLayout` already honoured it.
 - Made dragging work in every layout of the UI editor: drop indicators, moving a widget into another container, dragging from the palette, dragging in the structure list, and Esc to cancel. Each drop is one undo step.
 - Hid property fields in the UI editor that the widget's layout does not use.
-- Added `rowDrag`, `cancelRowDrag` and `rowRect` to `ListView`.
+- Added `rowDrag`, `cancelRowDrag`, `rowRect` and `scrollNearEdge` to `ListView`.
+- Made the UI editor's structure list scroll when a drag is held near its top or bottom.
+- Added dragging table lines to resize rows and columns in the UI editor.
+- Added an Arrange menu to the UI editor with align and distribute for widgets in absolute and anchor panels.
+- Added snap guides to the UI editor: moving a widget in an absolute or anchor panel, or resizing one in an absolute panel, snaps to its parent and siblings and shows a line for each match. Shift turns them off.
 
 ## 1.0.2 for Minecraft 26.1.2
 

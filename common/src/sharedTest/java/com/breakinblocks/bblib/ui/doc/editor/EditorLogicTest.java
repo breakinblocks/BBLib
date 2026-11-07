@@ -11,6 +11,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -400,6 +401,121 @@ class EditorLogicTest {
         UiNode grid = new UiNode("panel").prop("layout", "grid").prop("columns", 2).prop("rows", 2);
         EditorRules.setTrackSize(grid, true, 0, "*");
         assertFalse(grid.props().containsKey("columnSizes"));
+    }
+
+    private static UiNode tableWithSizes(String columnSizes) {
+        UiNode table = new UiNode("panel");
+        EditorRules.configureTable(table, 3, 1);
+        table.prop("columnSizes", columnSizes);
+        return table;
+    }
+
+    private static void resizeFirstLine(UiNode table, int[] measured, int delta, int grid) {
+        EditorRules.resizeTrackLine(table, true, 0, EditorRules.trackSizes(table, true, measured.length), measured, delta, grid);
+    }
+
+    @Test
+    void trackLinesPinAFitColumnAndLetAFillColumnAbsorbIt() {
+        UiNode table = tableWithSizes("auto, *, 20");
+        resizeFirstLine(table, new int[]{37, 100, 20}, 9, 4);
+        assertEquals("48, *, 20", table.prop("columnSizes"));
+        UiNode exact = tableWithSizes("auto, *");
+        resizeFirstLine(exact, new int[]{37, 100}, 9, 1);
+        assertEquals("46, *", exact.prop("columnSizes"));
+    }
+
+    @Test
+    void trackLinesBetweenFillColumnsMoveTheirShare() {
+        UiNode table = tableWithSizes("*, *");
+        resizeFirstLine(table, new int[]{50, 50}, 25, 4);
+        assertEquals("1.5*, 0.5*", table.prop("columnSizes"));
+    }
+
+    @Test
+    void trackLinesBeforeAFixedColumnResizeThatColumn() {
+        UiNode table = tableWithSizes("*, 40");
+        resizeFirstLine(table, new int[]{100, 40}, 8, 4);
+        assertEquals("*, 32", table.prop("columnSizes"));
+    }
+
+    @Test
+    void trackLinesStopBeforeATrackCollapses() {
+        UiNode growing = tableWithSizes("20, *");
+        resizeFirstLine(growing, new int[]{20, 30}, 500, 1);
+        assertEquals("46, *", growing.prop("columnSizes"));
+        UiNode shrinking = tableWithSizes("20, *");
+        resizeFirstLine(shrinking, new int[]{20, 30}, -500, 1);
+        assertEquals("4, *", shrinking.prop("columnSizes"));
+        UiNode shares = tableWithSizes("*, *");
+        resizeFirstLine(shares, new int[]{50, 50}, 500, 1);
+        assertEquals("1.92*, 0.08*", shares.prop("columnSizes"));
+    }
+
+    @Test
+    void trackLinesDoNotCrossASpanningWidget() {
+        UiNode table = new UiNode("panel");
+        EditorRules.configureTable(table, 2, 2);
+        UiNode wide = new UiNode("button").layout("column", 0).layout("row", 0).layout("columnSpan", 2);
+        table.child(wide);
+        assertTrue(EditorRules.lineCrossesWidget(table, true, 0, 0));
+        assertFalse(EditorRules.lineCrossesWidget(table, true, 0, 1));
+        assertFalse(EditorRules.lineCrossesWidget(table, false, 0, 0));
+    }
+
+    @Test
+    void alignUsesTheGroupBoxOrTheParentForOneWidget() {
+        List<Rect> rects = List.of(new Rect(10, 0, 20, 10), new Rect(40, 8, 10, 10));
+        Rect parent = new Rect(0, 0, 100, 50);
+        assertArrayEquals(new int[]{0, 0}, EditorRules.alignOffsets(rects, EditorRules.Align.LEFT, parent).get(0));
+        assertArrayEquals(new int[]{-30, 0}, EditorRules.alignOffsets(rects, EditorRules.Align.LEFT, parent).get(1));
+        assertArrayEquals(new int[]{20, 0}, EditorRules.alignOffsets(rects, EditorRules.Align.RIGHT, parent).get(0));
+        assertArrayEquals(new int[]{10, 0}, EditorRules.alignOffsets(rects, EditorRules.Align.CENTER, parent).get(0));
+        assertArrayEquals(new int[]{-15, 0}, EditorRules.alignOffsets(rects, EditorRules.Align.CENTER, parent).get(1));
+        assertArrayEquals(new int[]{0, 8}, EditorRules.alignOffsets(rects, EditorRules.Align.BOTTOM, parent).get(0));
+        assertArrayEquals(new int[]{0, 4}, EditorRules.alignOffsets(rects, EditorRules.Align.MIDDLE, parent).get(0));
+        List<Rect> one = List.of(new Rect(10, 10, 20, 10));
+        assertArrayEquals(new int[]{70, 0}, EditorRules.alignOffsets(one, EditorRules.Align.RIGHT, parent).get(0));
+        assertArrayEquals(new int[]{0, 10}, EditorRules.alignOffsets(one, EditorRules.Align.MIDDLE, parent).get(0));
+    }
+
+    @Test
+    void distributeKeepsTheEndsAndEvensTheGaps() {
+        List<Rect> rects = List.of(new Rect(100, 0, 10, 10), new Rect(0, 0, 10, 10), new Rect(20, 0, 30, 10));
+        List<int[]> offsets = EditorRules.distributeOffsets(rects, true);
+        assertArrayEquals(new int[]{0, 0}, offsets.get(0));
+        assertArrayEquals(new int[]{0, 0}, offsets.get(1));
+        assertArrayEquals(new int[]{20, 0}, offsets.get(2));
+        assertArrayEquals(new int[]{0, 0}, EditorRules.distributeOffsets(rects.subList(0, 2), true).get(0));
+        List<Rect> stacked = List.of(new Rect(0, 0, 10, 10), new Rect(0, 12, 10, 10), new Rect(0, 40, 10, 10));
+        assertArrayEquals(new int[]{0, 8}, EditorRules.distributeOffsets(stacked, false).get(1));
+    }
+
+    @Test
+    void arrangeNeedsMovableSiblings() {
+        UiDocument doc = doc();
+        UiNode button = doc.root().findById("b");
+        UiNode label = doc.root().findById("l");
+        UiNode field = doc.root().findById("t");
+        assertTrue(EditorRules.canArrange(doc, List.of(button)));
+        assertTrue(EditorRules.canArrange(doc, List.of(label)));
+        assertFalse(EditorRules.canArrange(doc, List.of(button, label)));
+        assertFalse(EditorRules.canArrange(doc, List.of(field)));
+        assertFalse(EditorRules.canArrange(doc, List.of(doc.root())));
+        assertFalse(EditorRules.canArrange(doc, List.of()));
+    }
+
+    @Test
+    void guidesSnapTheClosestEdgeAndReportEveryLineThatMatches() {
+        Set<Integer> targets = EditorRules.guideTargets(List.of(new Rect(50, 0, 20, 10)), new Rect(0, 0, 200, 100), true);
+        assertEquals(Set.of(0, 100, 200, 50, 60, 70), targets);
+        EditorRules.Snap start = EditorRules.snapAxis(52, 30, targets, 3);
+        assertEquals(-2, start.offset());
+        assertEquals(List.of(50), start.lines());
+        EditorRules.Snap all = EditorRules.snapAxis(49, 20, targets, 3);
+        assertEquals(1, all.offset());
+        assertEquals(List.of(50, 60, 70), all.lines());
+        assertNull(EditorRules.snapAxis(20, 8, targets, 3));
+        assertEquals(1, EditorRules.snapAxis(99, 0, targets, 3).offset());
     }
 
     @Test

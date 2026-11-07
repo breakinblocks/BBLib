@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.doc.WidgetTypes;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.CellLayout;
 import com.breakinblocks.bblib.ui.layout.CellLayout.Cell;
+import com.breakinblocks.bblib.ui.layout.TrackSize;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -19,8 +20,10 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 public final class EditorRules {
     public static final String ROOT = "root";
@@ -30,9 +33,17 @@ public final class EditorRules {
 
     private static final Set<String> LINEAR = Set.of("vertical", "horizontal");
     private static final int CASCADE = 8;
+    private static final int MIN_TRACK = 4;
 
     public enum CellMove {
         NONE, MOVED, SWAPPED, BLOCKED
+    }
+
+    public enum Align {
+        LEFT, CENTER, RIGHT, TOP, MIDDLE, BOTTOM
+    }
+
+    public record Snap(int offset, List<Integer> lines) {
     }
 
     public record Drop(UiNode parent, int index, int column, int row, int x, int y, boolean positioned) {
@@ -307,7 +318,174 @@ public final class EditorRules {
         storeTrackSizes(table, column, sizes);
     }
 
-    private static List<String> trackSizes(UiNode table, boolean column, int atLeast) {
+    public static boolean lineCrossesWidget(UiNode table, boolean column, int line, int across) {
+        for (Cell cell : cells(table).values()) {
+            boolean crosses = column
+                    ? cell.covers(line, across) && cell.covers(line + 1, across)
+                    : cell.covers(across, line) && cell.covers(across, line + 1);
+            if (crosses) return true;
+        }
+        return false;
+    }
+
+    public static void resizeTrackLine(UiNode table, boolean column, int line, List<String> original, int[] measured, int delta, int grid) {
+        List<String> sizes = new ArrayList<>(original);
+        while (sizes.size() < measured.length) sizes.add("auto");
+        int next = line + 1;
+        boolean hasNext = next < measured.length;
+        TrackSize.Kind kind = TrackSize.parse(sizes.get(line)).kind();
+        TrackSize.Kind nextKind = hasNext ? TrackSize.parse(sizes.get(next)).kind() : TrackSize.Kind.AUTO;
+        if (kind == TrackSize.Kind.STAR && nextKind == TrackSize.Kind.STAR) {
+            int total = measured[line] + measured[next];
+            if (total < MIN_TRACK * 2) return;
+            int size = clamp(measured[line] + delta, MIN_TRACK, total - MIN_TRACK);
+            float weight = TrackSize.parse(sizes.get(line)).value() + TrackSize.parse(sizes.get(next)).value();
+            float first = Math.max(0.01f, Math.min(weight - 0.01f, Math.round(weight * size / total * 100) / 100f));
+            sizes.set(line, starText(first));
+            sizes.set(next, starText(weight - first));
+        } else if (kind == TrackSize.Kind.STAR && hasNext) {
+            int max = Math.max(MIN_TRACK, measured[line] + measured[next] - MIN_TRACK);
+            sizes.set(next, String.valueOf(clamp(roundTo(measured[next] - delta, grid), MIN_TRACK, max)));
+        } else {
+            int spare = 0;
+            int stars = 0;
+            for (int i = 0; i < measured.length; i++) {
+                if (i != line && TrackSize.parse(sizes.get(i)).kind() == TrackSize.Kind.STAR) {
+                    spare += measured[i];
+                    stars++;
+                }
+            }
+            int max = stars > 0 ? Math.max(MIN_TRACK, measured[line] + spare - stars * MIN_TRACK) : Integer.MAX_VALUE;
+            sizes.set(line, String.valueOf(clamp(roundTo(measured[line] + delta, grid), MIN_TRACK, max)));
+        }
+        storeTrackSizes(table, column, sizes);
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static int roundTo(int value, int grid) {
+        return grid <= 1 ? value : Math.round(value / (float) grid) * grid;
+    }
+
+    private static String starText(float weight) {
+        String text = String.format(Locale.ROOT, "%.2f", weight).replaceAll("\\.?0+$", "");
+        return text.equals("1") ? "*" : text + "*";
+    }
+
+    public static boolean sameParent(UiNode root, Collection<UiNode> nodes) {
+        if (nodes.isEmpty()) return false;
+        UiNode parent = root.parentOf(nodes.iterator().next());
+        for (UiNode node : nodes) {
+            if (root.parentOf(node) != parent) return false;
+        }
+        return parent != null;
+    }
+
+    public static boolean canArrange(UiDocument doc, Collection<UiNode> nodes) {
+        if (!sameParent(doc.root(), nodes)) return false;
+        for (UiNode node : nodes) {
+            if (!canMove(doc, node)) return false;
+        }
+        return true;
+    }
+
+    public static Rect union(List<Rect> rects) {
+        int left = Integer.MAX_VALUE;
+        int top = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        int bottom = Integer.MIN_VALUE;
+        for (Rect rect : rects) {
+            left = Math.min(left, rect.x());
+            top = Math.min(top, rect.y());
+            right = Math.max(right, rect.right());
+            bottom = Math.max(bottom, rect.bottom());
+        }
+        return rects.isEmpty() ? Rect.EMPTY : new Rect(left, top, right - left, bottom - top);
+    }
+
+    public static List<int[]> alignOffsets(List<Rect> rects, Align how, Rect parentArea) {
+        Rect area = rects.size() == 1 ? parentArea : union(rects);
+        List<int[]> offsets = new ArrayList<>();
+        for (Rect rect : rects) {
+            offsets.add(switch (how) {
+                case LEFT -> new int[]{area.x() - rect.x(), 0};
+                case CENTER -> new int[]{area.x() + (area.w() - rect.w()) / 2 - rect.x(), 0};
+                case RIGHT -> new int[]{area.right() - rect.right(), 0};
+                case TOP -> new int[]{0, area.y() - rect.y()};
+                case MIDDLE -> new int[]{0, area.y() + (area.h() - rect.h()) / 2 - rect.y()};
+                case BOTTOM -> new int[]{0, area.bottom() - rect.bottom()};
+            });
+        }
+        return offsets;
+    }
+
+    public static List<int[]> distributeOffsets(List<Rect> rects, boolean horizontal) {
+        List<int[]> offsets = new ArrayList<>();
+        for (int i = 0; i < rects.size(); i++) offsets.add(new int[2]);
+        if (rects.size() < 3) return offsets;
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rects.size(); i++) order.add(i);
+        order.sort((a, b) -> Integer.compare(startOf(rects.get(a), horizontal), startOf(rects.get(b), horizontal)));
+        Rect first = rects.get(order.get(0));
+        Rect last = rects.get(order.get(order.size() - 1));
+        int firstEnd = startOf(first, horizontal) + sizeOf(first, horizontal);
+        int middle = 0;
+        for (int i = 1; i < order.size() - 1; i++) middle += sizeOf(rects.get(order.get(i)), horizontal);
+        float gap = (startOf(last, horizontal) - firstEnd - middle) / (float) (order.size() - 1);
+        int used = 0;
+        for (int i = 1; i < order.size() - 1; i++) {
+            Rect rect = rects.get(order.get(i));
+            int target = firstEnd + used + Math.round(gap * i);
+            offsets.get(order.get(i))[horizontal ? 0 : 1] = target - startOf(rect, horizontal);
+            used += sizeOf(rect, horizontal);
+        }
+        return offsets;
+    }
+
+    private static int startOf(Rect rect, boolean horizontal) {
+        return horizontal ? rect.x() : rect.y();
+    }
+
+    private static int sizeOf(Rect rect, boolean horizontal) {
+        return horizontal ? rect.w() : rect.h();
+    }
+
+    public static Set<Integer> guideTargets(List<Rect> others, Rect parentArea, boolean horizontal) {
+        Set<Integer> targets = new TreeSet<>();
+        addTargets(targets, parentArea, horizontal);
+        for (Rect other : others) addTargets(targets, other, horizontal);
+        return targets;
+    }
+
+    private static void addTargets(Set<Integer> targets, Rect rect, boolean horizontal) {
+        int start = startOf(rect, horizontal);
+        int size = sizeOf(rect, horizontal);
+        targets.add(start);
+        targets.add(start + size / 2);
+        targets.add(start + size);
+    }
+
+    @Nullable
+    public static Snap snapAxis(int start, int size, Collection<Integer> targets, int tolerance) {
+        int[] edges = {start, start + size / 2, start + size};
+        Integer best = null;
+        for (int edge : edges) {
+            for (int target : targets) {
+                int distance = target - edge;
+                if (Math.abs(distance) <= tolerance && (best == null || Math.abs(distance) < Math.abs(best))) best = distance;
+            }
+        }
+        if (best == null) return null;
+        Set<Integer> lines = new TreeSet<>();
+        for (int edge : edges) {
+            if (targets.contains(edge + best)) lines.add(edge + best);
+        }
+        return new Snap(best, List.copyOf(lines));
+    }
+
+    static List<String> trackSizes(UiNode table, boolean column, int atLeast) {
         List<String> sizes = new ArrayList<>();
         String stored = PropertySpec.asString(table.props().getOrDefault(column ? "columnSizes" : "rowSizes", ""));
         if (!stored.isBlank()) {
