@@ -38,6 +38,8 @@ public class ListView<T> extends Widget {
     }
 
     private static final int ROW_DRAG_THRESHOLD = 3;
+    private static final int EDGE_SCROLL_ZONE = 10;
+    private static final int EDGE_SCROLL_STEP = 4;
 
     private Supplier<List<T>> source;
     @Nullable
@@ -249,6 +251,18 @@ public class ListView<T> extends Widget {
 
     public void setScroll(int value) {
         scroll = Mth.clamp(value, 0, maxScroll());
+    }
+
+    public boolean scrollNearEdge(double lx, double ly) {
+        Rect r = localRect();
+        if (lx < r.x() || lx >= r.right()) return false;
+        int before = scroll;
+        if (ly >= r.y() - EDGE_SCROLL_ZONE && ly < r.y() + EDGE_SCROLL_ZONE) {
+            setScroll(scroll - EDGE_SCROLL_STEP);
+        } else if (ly >= r.bottom() - EDGE_SCROLL_ZONE && ly < r.bottom() + EDGE_SCROLL_ZONE) {
+            setScroll(scroll + EDGE_SCROLL_STEP);
+        }
+        return scroll != before;
     }
 
     public void revealSelection() {

@@ -96,6 +96,8 @@ public class UiEditorScreen extends BBScreen {
         EditorRules.Drop drop;
         int treeRow = -1;
         int treeZone;
+        double lastX = -1;
+        double lastY = -1;
 
         ActiveDrag(List<UiNode> nodes, @Nullable PaletteRow row, String label, double grabX, double grabY, @Nullable EditorHistory.State before, boolean wasDirty) {
             this.nodes = nodes;
@@ -337,6 +339,7 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected() && !isGroup()),
                         MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(canEditSelected())))
                 .menu("Insert", () -> insertItems(null))
+                .menu("Arrange", this::arrangeItems)
                 .menu("View", () -> List.of(
                         MenuItem.of(Component.literal(canvas.isPreviewing() ? "Stop preview  P" : "Preview  P"), this::togglePreview),
                         MenuItem.of(Component.literal(canvas.showsGrid() ? "Hide grid" : "Show grid"), () -> canvas.setGrid(!canvas.showsGrid())),
@@ -346,6 +349,61 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.of(Component.literal("Reset view  Ctrl+0"), canvas::resetView),
                         MenuItem.separator(),
                         MenuItem.subMenu(Component.literal("Preview theme"), themeItems())));
+    }
+
+    private List<UiNode> arrangeable() {
+        if (isGroup()) return group();
+        return selected == null ? List.of() : List.of(selected);
+    }
+
+    private boolean canArrange() {
+        return !canvas.isPreviewing() && EditorRules.canArrange(document, arrangeable());
+    }
+
+    private List<MenuItem> arrangeItems() {
+        boolean align = canArrange();
+        boolean distribute = align && arrangeable().size() >= 3;
+        return List.of(
+                MenuItem.of(Component.literal("Align left"), () -> align(EditorRules.Align.LEFT)).enabled(align),
+                MenuItem.of(Component.literal("Align center"), () -> align(EditorRules.Align.CENTER)).enabled(align),
+                MenuItem.of(Component.literal("Align right"), () -> align(EditorRules.Align.RIGHT)).enabled(align),
+                MenuItem.separator(),
+                MenuItem.of(Component.literal("Align top"), () -> align(EditorRules.Align.TOP)).enabled(align),
+                MenuItem.of(Component.literal("Align middle"), () -> align(EditorRules.Align.MIDDLE)).enabled(align),
+                MenuItem.of(Component.literal("Align bottom"), () -> align(EditorRules.Align.BOTTOM)).enabled(align),
+                MenuItem.separator(),
+                MenuItem.of(Component.literal("Distribute horizontally"), () -> distribute(true)).enabled(distribute),
+                MenuItem.of(Component.literal("Distribute vertically"), () -> distribute(false)).enabled(distribute));
+    }
+
+    private void align(EditorRules.Align how) {
+        List<UiNode> nodes = arrangeable();
+        UiNode parent = nodes.isEmpty() ? null : document.root().parentOf(nodes.get(0));
+        List<Rect> rects = canvas.boundsOf(nodes);
+        Rect area = parent == null ? null : canvas.contentAreaOf(parent);
+        if (rects == null || area == null) return;
+        applyOffsets(nodes, EditorRules.alignOffsets(rects, how, area), "Aligned");
+    }
+
+    private void distribute(boolean horizontal) {
+        List<UiNode> nodes = arrangeable();
+        List<Rect> rects = canvas.boundsOf(nodes);
+        if (rects != null) applyOffsets(nodes, EditorRules.distributeOffsets(rects, horizontal), "Distributed");
+    }
+
+    private void applyOffsets(List<UiNode> nodes, List<int[]> offsets, String done) {
+        if (offsets.stream().allMatch(offset -> offset[0] == 0 && offset[1] == 0)) {
+            message("Already in place");
+            return;
+        }
+        recordUndo(null);
+        for (int i = 0; i < nodes.size(); i++) {
+            int[] position = EditorRules.position(document, nodes.get(i));
+            EditorRules.setPosition(document, nodes.get(i), position[0] + offsets.get(i)[0], position[1] + offsets.get(i)[1]);
+        }
+        documentChanged(false);
+        refreshProperties();
+        message(done + " " + nodes.size() + (nodes.size() == 1 ? " widget" : " widgets"));
     }
 
     private List<MenuItem> themeItems() {
@@ -441,6 +499,8 @@ public class UiEditorScreen extends BBScreen {
     void dragMoved(double screenX, double screenY) {
         ActiveDrag active = activeDrag;
         if (active == null) return;
+        active.lastX = screenX;
+        active.lastY = screenY;
         active.drop = null;
         active.treeRow = -1;
         EditorRules.Drop drop = canvas.dropAt(screenX - canvas.screenX(), screenY - canvas.screenY(), active.nodes, active.grabX, active.grabY);
@@ -529,6 +589,10 @@ public class UiEditorScreen extends BBScreen {
         if (propertiesStale) {
             propertiesStale = false;
             refreshProperties();
+        }
+        ActiveDrag active = activeDrag;
+        if (active != null && tree != null && tree.scrollNearEdge(tree.fromScreenX(active.lastX), tree.fromScreenY(active.lastY))) {
+            dragMoved(active.lastX, active.lastY);
         }
     }
 
@@ -1029,6 +1093,7 @@ public class UiEditorScreen extends BBScreen {
         items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable && !isGroup()));
         items.add(MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(editable));
         items.add(MenuItem.of(Component.literal("Select all"), this::selectAll));
+        if (canArrange()) items.add(MenuItem.subMenu(Component.literal("Arrange"), arrangeItems()));
         items.add(MenuItem.separator());
         items.add(MenuItem.of(Component.literal("Cut"), this::cut).enabled(editable));
         items.add(MenuItem.of(Component.literal("Copy"), this::copyNode));
