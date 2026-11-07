@@ -26,6 +26,19 @@ public class ListView<T> extends Widget {
         void render(UiGraphics g, T item, int index, Rect row, boolean hovered, boolean selected);
     }
 
+    public interface RowDrag<T> {
+        boolean begin(T item);
+
+        void moved(double screenX, double screenY);
+
+        void dropped(double screenX, double screenY);
+
+        default void clicked(T item) {
+        }
+    }
+
+    private static final int ROW_DRAG_THRESHOLD = 3;
+
     private Supplier<List<T>> source;
     @Nullable
     private Predicate<T> filter;
@@ -44,6 +57,13 @@ public class ListView<T> extends Widget {
     private BiConsumer<T, Integer> onClick;
     @Nullable
     private BiConsumer<T, Integer> onDoubleClick;
+    @Nullable
+    private RowDrag<T> rowDrag;
+    @Nullable
+    private T pressedRow;
+    private double pressX;
+    private double pressY;
+    private boolean rowDragging;
     @Nullable
     private Function<T, List<Component>> rowTooltip;
     @Nullable
@@ -100,6 +120,16 @@ public class ListView<T> extends Widget {
     public ListView<T> onDoubleClick(BiConsumer<T, Integer> onDoubleClick) {
         this.onDoubleClick = onDoubleClick;
         return this;
+    }
+
+    public ListView<T> rowDrag(@Nullable RowDrag<T> rowDrag) {
+        this.rowDrag = rowDrag;
+        return this;
+    }
+
+    public void cancelRowDrag() {
+        pressedRow = null;
+        rowDragging = false;
     }
 
     public ListView<T> rowTooltip(Function<T, List<Component>> tooltip) {
@@ -243,6 +273,11 @@ public class ListView<T> extends Widget {
         return index >= 0 && index < currentItems().size() ? index : -1;
     }
 
+    public Rect rowRect(int index) {
+        Rect list = listRect();
+        return new Rect(list.x(), list.y() + 1 + index * rowPitch() - scroll, list.w(), rowHeight);
+    }
+
     private Rect barRect() {
         Rect r = localRect();
         return new Rect(r.right() - 5, r.y() + 1, 4, r.h() - 2);
@@ -310,6 +345,12 @@ public class ListView<T> extends Widget {
             if (onSelect != null) onSelect.accept(item);
         }
         if (onClick != null) onClick.accept(item, button);
+        if (button == 0 && rowDrag != null) {
+            pressedRow = item;
+            pressX = lx;
+            pressY = ly;
+            rowDragging = false;
+        }
         return true;
     }
 
@@ -324,11 +365,31 @@ public class ListView<T> extends Widget {
 
     @Override
     protected boolean onMouseDragged(double lx, double ly, int button, double dx, double dy) {
+        if (pressedRow != null && rowDrag != null) {
+            if (!rowDragging) {
+                if (Math.abs(lx - pressX) < ROW_DRAG_THRESHOLD && Math.abs(ly - pressY) < ROW_DRAG_THRESHOLD) return true;
+                if (!rowDrag.begin(pressedRow)) {
+                    pressedRow = null;
+                    return true;
+                }
+                rowDragging = true;
+            }
+            rowDrag.moved(toScreenX(lx), toScreenY(ly));
+            return true;
+        }
         return bar.mouseDragged(lx - bar.x(), ly - bar.y(), button, dx, dy);
     }
 
     @Override
     protected boolean onMouseReleased(double lx, double ly, int button) {
+        if (pressedRow != null && rowDrag != null) {
+            T item = pressedRow;
+            boolean dragged = rowDragging;
+            cancelRowDrag();
+            if (dragged) rowDrag.dropped(toScreenX(lx), toScreenY(ly));
+            else rowDrag.clicked(item);
+            return true;
+        }
         return bar.mouseReleased(lx - bar.x(), ly - bar.y(), button);
     }
 

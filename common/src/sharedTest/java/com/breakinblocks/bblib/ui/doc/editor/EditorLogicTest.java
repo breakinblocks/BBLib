@@ -4,6 +4,7 @@ import com.breakinblocks.bblib.ui.doc.PropertySpec;
 import com.breakinblocks.bblib.ui.doc.UiDocument;
 import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.doc.WidgetTypes;
+import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.CellLayout.Cell;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -23,6 +24,131 @@ class EditorLogicTest {
                 .child(new UiNode("form").id("form").child(new UiNode("textfield").id("t")))
                 .child(new UiNode("tabs").id("tabs").child(new UiNode("panel").id("page")));
         return new UiDocument("Test", 200, 100, root);
+    }
+
+    @Test
+    void movingIntoAnotherContainerAdaptsTheWidget() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode button = root.findById("b");
+        UiNode vertical = new UiNode("panel").id("v").prop("layout", "vertical");
+        root.child(vertical);
+
+        assertTrue(EditorRules.moveNodes(doc, List.of(button), EditorRules.Drop.into(vertical, 0)));
+        assertSame(vertical, root.parentOf(button));
+        assertFalse(button.props().containsKey("x"));
+        assertEquals(true, button.layout().get("fill"));
+
+        UiNode absolute = root.findById("abs");
+        button.layout("height", 30);
+        assertTrue(EditorRules.moveNodes(doc, List.of(button), EditorRules.Drop.at(absolute, 0, 12, 16)));
+        assertEquals(12, button.prop("x"));
+        assertEquals(16, button.prop("y"));
+        assertEquals(30, button.prop("h"));
+        assertFalse(button.layout().containsKey("fill"));
+        assertFalse(button.layout().containsKey("height"));
+    }
+
+    @Test
+    void dropsRefuseToPutAWidgetInsideItself() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode panel = root.findById("abs");
+        UiNode inner = root.findById("b");
+        assertFalse(EditorRules.canDrop(panel, List.of(panel)));
+        assertFalse(EditorRules.canDrop(inner, List.of()));
+        assertFalse(EditorRules.moveNodes(doc, List.of(panel), EditorRules.Drop.into(panel, 0)));
+        assertSame(root, root.parentOf(panel));
+        assertNull(EditorRules.treeDrop(root, inner, 0.5, List.of(panel)));
+    }
+
+    @Test
+    void reorderingCountsPositionsWithoutTheMovedWidgets() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode first = root.children().get(0);
+        UiNode second = root.children().get(1);
+        UiNode third = root.children().get(2);
+        assertTrue(EditorRules.moveNodes(doc, List.of(first), EditorRules.Drop.into(root, 1)));
+        assertEquals(List.of(second, first, third), root.children().subList(0, 3));
+        assertFalse(EditorRules.moveNodes(doc, List.of(first), EditorRules.Drop.into(root, 1)));
+    }
+
+    @Test
+    void movingToATableTakesTheNextFreeCell() {
+        UiDocument doc = doc();
+        UiNode root = doc.root();
+        UiNode table = new UiNode("panel").id("table");
+        EditorRules.configureTable(table, 2, 1);
+        UiNode taken = new UiNode("label").id("taken");
+        table.child(taken);
+        root.child(table);
+        UiNode button = root.findById("b");
+
+        EditorRules.Drop drop = EditorRules.Drop.cell(table, 1, 0, 0);
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.dropCell(root, List.of(button), drop));
+        assertFalse(EditorRules.dropBlocked(root, List.of(button), drop));
+        assertTrue(EditorRules.moveNodes(doc, List.of(button), drop));
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(button));
+        assertEquals(new Cell(0, 0, 1, 1), EditorRules.cells(table).get(taken));
+
+        EditorRules.moveNodes(doc, List.of(button), EditorRules.Drop.cell(table, 0, 0, 0));
+        assertEquals(new Cell(0, 0, 1, 1), EditorRules.cells(table).get(button));
+        assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(taken));
+
+        UiNode field = root.findById("t");
+        assertTrue(EditorRules.moveNodes(doc, List.of(field), EditorRules.Drop.into(table, 2)));
+        assertEquals(new Cell(0, 1, 1, 1), EditorRules.cells(table).get(field));
+        assertEquals(2, table.prop("rows"));
+    }
+
+    @Test
+    void insertionIndexFollowsTheLayoutAxis() {
+        List<Rect> rects = List.of(new Rect(0, 0, 20, 10), new Rect(30, 0, 20, 10), new Rect(0, 20, 20, 10));
+        assertEquals(0, EditorRules.insertionIndex("vertical", rects, 0, 2));
+        assertEquals(3, EditorRules.insertionIndex("vertical", rects, 0, 40));
+        assertEquals(1, EditorRules.insertionIndex("horizontal", rects, 20, 40));
+        assertEquals(1, EditorRules.insertionIndex("flow", rects, 32, 5));
+        assertEquals(2, EditorRules.insertionIndex("flow", rects, 60, 15));
+        assertEquals(3, EditorRules.insertionIndex("tabs", rects, 0, 0));
+    }
+
+    @Test
+    void treeRowsSplitIntoBeforeInsideAndAfter() {
+        UiNode root = doc().root();
+        UiNode panel = root.findById("abs");
+        UiNode anchored = root.findById("anchored");
+        UiNode label = root.findById("l");
+        UiNode field = root.findById("t");
+
+        EditorRules.Drop before = EditorRules.treeDrop(root, anchored, 0.1, List.of(field));
+        assertSame(root, before.parent());
+        assertEquals(1, before.index());
+        EditorRules.Drop inside = EditorRules.treeDrop(root, anchored, 0.5, List.of(field));
+        assertSame(anchored, inside.parent());
+        assertEquals(1, inside.index());
+        EditorRules.Drop after = EditorRules.treeDrop(root, label, 0.5, List.of(field));
+        assertSame(anchored, after.parent());
+        assertEquals(1, after.index());
+        assertEquals(0, EditorRules.treeDrop(root, anchored, 0.1, List.of(panel)).index());
+        assertNull(EditorRules.treeDrop(root, field, 0.5, List.of(field)));
+    }
+
+    @Test
+    void propertiesOnlyShowForLayoutsThatUseThem() {
+        assertFalse(EditorRules.panelUses("vertical", "columns"));
+        assertTrue(EditorRules.panelUses("grid", "cellWidth"));
+        assertFalse(EditorRules.panelUses("table", "cellWidth"));
+        assertTrue(EditorRules.panelUses("table", "rowSizes"));
+        assertFalse(EditorRules.panelUses("absolute", "gap"));
+        assertFalse(EditorRules.panelUses("grid", "crossAlign"));
+        assertTrue(EditorRules.panelUses("horizontal", "fillCross"));
+        assertTrue(EditorRules.panelUses("absolute", "padding"));
+
+        UiDocument doc = doc();
+        assertTrue(EditorRules.showsCommon(doc, doc.root().findById("b"), "x"));
+        assertFalse(EditorRules.showsCommon(doc, doc.root().findById("abs"), "y"));
+        assertTrue(EditorRules.showsCommon(doc, doc.root().findById("abs"), "w"));
     }
 
     @Test

@@ -94,12 +94,15 @@ final class PropertyEditor {
         id.responder(v -> editor.editNode(node, "id", () -> node.id(v.isBlank() ? null : v.strip()), true));
         form.row("Id", id);
         if (type != null) {
+            String panelLayout = type.property("layout") != null ? EditorRules.layoutOf(node) : null;
             for (PropertySpec<?> spec : type.properties()) {
+                if (panelLayout != null && !EditorRules.panelUses(panelLayout, spec.name())) continue;
                 form.row(label(spec.name()), field(spec, node.props().get(spec.name()), v -> editor.setValue(node, spec, v, false)));
             }
         }
         form.section("Common");
         for (PropertySpec<?> spec : WidgetTypes.COMMON) {
+            if (!EditorRules.showsCommon(doc, node, spec.name())) continue;
             form.row(label(spec.name()), field(spec, node.props().get(spec.name()), v -> editor.setValue(node, spec, v, false)));
         }
         UiNode parent = doc.root().parentOf(node);

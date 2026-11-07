@@ -21,6 +21,7 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.layout.TrackSize;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.screen.BBScreen;
 import com.breakinblocks.bblib.ui.util.Modifiers;
 import com.breakinblocks.bblib.ui.widget.Confirm;
@@ -59,7 +60,6 @@ import java.util.Set;
 
 public class UiEditorScreen extends BBScreen {
     private static final Set<String> SEEDED = Set.of("text", "label", "title", "options", "item");
-    private static final Set<String> NAMED_CATEGORIES = Set.of("Containers", "Controls", "Input");
     private static final int LEFT_WIDTH = 112;
     private static final String TABLE_CATEGORY = "Containers";
     private static final Validator<String> PIXELS_VALIDATOR = Validator.of(s -> {
@@ -80,6 +80,32 @@ public class UiEditorScreen extends BBScreen {
     }
 
     private record InsertPoint(UiNode parent, int index) {
+    }
+
+    private static final class ActiveDrag {
+        final List<UiNode> nodes;
+        @Nullable
+        final PaletteRow row;
+        final String label;
+        final double grabX;
+        final double grabY;
+        @Nullable
+        final EditorHistory.State before;
+        final boolean wasDirty;
+        @Nullable
+        EditorRules.Drop drop;
+        int treeRow = -1;
+        int treeZone;
+
+        ActiveDrag(List<UiNode> nodes, @Nullable PaletteRow row, String label, double grabX, double grabY, @Nullable EditorHistory.State before, boolean wasDirty) {
+            this.nodes = nodes;
+            this.row = row;
+            this.label = label;
+            this.grabX = grabX;
+            this.grabY = grabY;
+            this.before = before;
+            this.wasDirty = wasDirty;
+        }
     }
 
     private UiDocument document;
@@ -103,7 +129,12 @@ public class UiEditorScreen extends BBScreen {
     @Nullable
     private ListView<TreeRow> tree;
     @Nullable
+    private ListView<PaletteRow> palette;
+    @Nullable
     private ScrollPanel properties;
+    @Nullable
+    private ActiveDrag activeDrag;
+    private boolean propertiesStale;
 
     public UiEditorScreen(@Nullable ResourceLocation id, @Nullable Screen parent) {
         super(Component.literal("UI editor"), parent);
@@ -165,7 +196,14 @@ public class UiEditorScreen extends BBScreen {
 
     @Override
     protected void build(UiRoot root) {
-        Panel main = new Panel().layout(LinearLayout.vertical(0));
+        Panel main = new Panel() {
+            @Override
+            protected void paintForeground(UiGraphics g) {
+                super.paintForeground(g);
+                paintDragLabel(g);
+            }
+        };
+        main.layout(LinearLayout.vertical(0));
         main.background((panel, g) -> g.fill(panel.localRect(), g.color(ColorToken.WINDOW_BG)));
         main.setBounds(new Rect(0, 0, width, height));
         root.add(main);
@@ -180,11 +218,30 @@ public class UiEditorScreen extends BBScreen {
         Panel palettePanel = new Panel().layout(LinearLayout.vertical(0)).chrome(Panel.Chrome.PANEL).header(Component.literal("Widgets")).padding(1);
         left.add(palettePanel, LayoutData.weighted(1).fill(true));
         rebuildPalette();
-        ListView<PaletteRow> palette = new ListView<>(() -> paletteRows, this::renderPaletteRow).rowHeight(11).selectable(false).background(false);
-        palette.onClick((row, button) -> {
-            if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
-            if (row.table()) insertTablePrompt(null);
-            else if (row.type() != null) insert(newNode(row.type()), null);
+        palette = new ListView<>(() -> paletteRows, this::renderPaletteRow).rowHeight(11).selectable(false).background(false);
+        palette.rowDrag(new ListView.RowDrag<>() {
+            @Override
+            public boolean begin(PaletteRow row) {
+                if (canvas.isPreviewing() || row.type() == null && !row.table()) return false;
+                activeDrag = new ActiveDrag(List.of(), row, row.table() ? "Table..." : row.type().displayName(), 0, 0, null, dirty);
+                return true;
+            }
+
+            @Override
+            public void moved(double screenX, double screenY) {
+                dragMoved(screenX, screenY);
+            }
+
+            @Override
+            public void dropped(double screenX, double screenY) {
+                finishDrag(screenX, screenY);
+            }
+
+            @Override
+            public void clicked(PaletteRow row) {
+                if (row.table()) insertTablePrompt(null, null);
+                else if (row.type() != null) insert(newNode(row.type()), null);
+            }
         });
         palette.rowTooltip(row -> row.type() == null ? List.of() : List.of(Component.literal(row.type().name()).withStyle(s -> s.withColor(0xAAAAAA))));
         palettePanel.add(palette, LayoutData.weighted(1).fill(true));
@@ -195,12 +252,35 @@ public class UiEditorScreen extends BBScreen {
         tree.onSelect(row -> {
             if (Modifiers.ctrl()) toggleSelect(row.node());
             else if (Modifiers.shift()) addSelect(row.node());
-            else select(row.node());
+            else if (!isGroup() || !isSelected(row.node())) select(row.node());
         });
         tree.onClick((row, button) -> {
             if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 selectForMenu(row.node());
                 openNodeMenu(row.node(), null, 0, 0);
+            }
+        });
+        tree.rowDrag(new ListView.RowDrag<>() {
+            @Override
+            public boolean begin(TreeRow row) {
+                if (canvas.isPreviewing() || row.node() == document.root() || Modifiers.ctrl() || Modifiers.shift()) return false;
+                beginDrag(isGroup() && isSelected(row.node()) ? group() : List.of(row.node()), 0, 0, false);
+                return true;
+            }
+
+            @Override
+            public void moved(double screenX, double screenY) {
+                dragMoved(screenX, screenY);
+            }
+
+            @Override
+            public void dropped(double screenX, double screenY) {
+                finishDrag(screenX, screenY);
+            }
+
+            @Override
+            public void clicked(TreeRow row) {
+                if (isGroup() && isSelected(row.node()) && !Modifiers.ctrl() && !Modifiers.shift()) select(row.node());
             }
         });
         treePanel.add(tree, LayoutData.weighted(1).fill(true));
@@ -289,7 +369,7 @@ public class UiEditorScreen extends BBScreen {
                     .add(MenuItem.of(Component.literal(type.displayName()), () -> insert(newNode(type), container)));
         }
         byCategory.computeIfAbsent(TABLE_CATEGORY, c -> new ArrayList<>())
-                .add(MenuItem.of(Component.literal("Table..."), () -> insertTablePrompt(container)));
+                .add(MenuItem.of(Component.literal("Table..."), () -> insertTablePrompt(container, null)));
         List<MenuItem> items = new ArrayList<>();
         byCategory.forEach((category, entries) -> items.add(MenuItem.subMenu(Component.literal(category), entries)));
         return items;
@@ -328,6 +408,128 @@ public class UiEditorScreen extends BBScreen {
         if (row.depth() > 0) g.hLine(x - 5, x - 2, rect.y() + 5, g.color(ColorToken.BORDER_SOFT));
         ColorToken color = inSelection ? ColorToken.ACCENT : row.node() == document.root() ? ColorToken.TEXT_TITLE : ColorToken.TEXT;
         g.text(Component.literal(describe(row.node())), x, rect.y() + 2, g.color(color), false);
+        if (activeDrag == null || activeDrag.treeRow != index) return;
+        int accent = g.color(ColorToken.ACCENT);
+        if (activeDrag.treeZone == 0) g.outline(rect, accent);
+        else g.fill(new Rect(x, activeDrag.treeZone < 0 ? rect.y() : rect.bottom() - 1, Math.max(1, rect.right() - x), 1), accent);
+    }
+
+    private void paintDragLabel(UiGraphics g) {
+        if (activeDrag == null) return;
+        Component text = Component.literal(activeDrag.label);
+        int x = (int) g.localMouseX() + 8;
+        int y = (int) g.localMouseY() + 6;
+        boolean droppable = activeDrag.drop != null;
+        g.fill(new Rect(x, y, g.textWidth(text) + 4, 10), g.color(droppable ? ColorToken.ACCENT : ColorToken.WINDOW_BG));
+        g.text(text, x + 2, y + 1, droppable ? 0xFF000000 : g.color(ColorToken.TEXT_DIM), false);
+    }
+
+    @Nullable
+    EditorRules.Drop activeDrop() {
+        return activeDrag == null ? null : activeDrag.drop;
+    }
+
+    List<UiNode> draggedNodes() {
+        return activeDrag == null ? List.of() : activeDrag.nodes;
+    }
+
+    void beginDrag(List<UiNode> nodes, double grabX, double grabY, boolean live) {
+        String label = nodes.size() == 1 ? describe(nodes.get(0)) : nodes.size() + " widgets";
+        activeDrag = new ActiveDrag(nodes, null, label, grabX, grabY, live ? state() : null, dirty);
+    }
+
+    void dragMoved(double screenX, double screenY) {
+        ActiveDrag active = activeDrag;
+        if (active == null) return;
+        active.drop = null;
+        active.treeRow = -1;
+        EditorRules.Drop drop = canvas.dropAt(screenX - canvas.screenX(), screenY - canvas.screenY(), active.nodes, active.grabX, active.grabY);
+        boolean live = active.before != null;
+        if (drop != null && !(live && drop.parent() == document.root().parentOf(active.nodes.get(0)))) active.drop = drop;
+        if (drop == null) dragOverTree(active, screenX, screenY);
+    }
+
+    private void dragOverTree(ActiveDrag active, double screenX, double screenY) {
+        if (tree == null) return;
+        double ly = tree.fromScreenY(screenY);
+        int index = tree.indexAt(tree.fromScreenX(screenX), ly);
+        if (index < 0 || index >= treeRows.size()) return;
+        Rect rect = tree.rowRect(index);
+        double fraction = (ly - rect.y()) / Math.max(1, rect.h());
+        UiNode node = treeRows.get(index).node();
+        EditorRules.Drop drop = EditorRules.treeDrop(document.root(), node, fraction, active.nodes);
+        if (drop == null) return;
+        active.drop = drop;
+        active.treeRow = index;
+        active.treeZone = drop.parent() == node ? 0 : fraction < 0.5 ? -1 : 1;
+    }
+
+    void finishDrag(double screenX, double screenY) {
+        dragMoved(screenX, screenY);
+        ActiveDrag finished = activeDrag;
+        activeDrag = null;
+        if (finished == null) return;
+        EditorRules.Drop drop = finished.drop;
+        if (drop != null && finished.row != null) {
+            if (finished.row.table()) insertTablePrompt(null, drop);
+            else if (finished.row.type() != null) applyDrop(List.of(newNode(finished.row.type())), drop, null);
+        } else if (drop != null) {
+            applyDrop(finished.nodes, drop, finished.before);
+        } else if (finished.before != null) {
+            commitEdit(finished.before);
+            refreshProperties();
+        }
+    }
+
+    private void applyDrop(List<UiNode> nodes, EditorRules.Drop drop, @Nullable EditorHistory.State before) {
+        if (EditorRules.dropBlocked(document.root(), nodes, drop)) {
+            message("That widget does not fit there");
+            return;
+        }
+        EditorHistory.State prior = before != null ? before : state();
+        boolean swap = nodes.size() == 1 && drop.hasCell() && EditorRules.cellMove(drop.parent(), nodes.get(0), drop.column(), drop.row()) == EditorRules.CellMove.SWAPPED;
+        if (!EditorRules.moveNodes(document, nodes, drop)) {
+            commitEdit(prior);
+            return;
+        }
+        history.record(prior, null);
+        assignSelection(nodes, null);
+        documentChanged(true);
+        canvas.reveal(selected);
+        message(swap ? "Swapped two cells" : nodes.size() == 1 ? "Moved " + describe(nodes.get(0)) : "Moved " + nodes.size() + " widgets");
+    }
+
+    void commitEdit(EditorHistory.State before) {
+        if (!before.json().equals(document.toJsonString())) history.record(before, null);
+        history.breakMerge();
+    }
+
+    void restoreState(EditorHistory.State before, boolean wasDirty) {
+        restore(before);
+        dirty = wasDirty;
+    }
+
+    private boolean cancelDrag() {
+        boolean cancelled = canvas.cancelDrag();
+        ActiveDrag active = activeDrag;
+        if (active != null) {
+            cancelled = true;
+            activeDrag = null;
+            if (tree != null) tree.cancelRowDrag();
+            if (palette != null) palette.cancelRowDrag();
+            if (active.before != null) restoreState(active.before, active.wasDirty);
+        }
+        if (cancelled) message("Drag cancelled");
+        return cancelled;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (propertiesStale) {
+            propertiesStale = false;
+            refreshProperties();
+        }
     }
 
     public static String describe(UiNode node) {
@@ -470,7 +672,7 @@ public class UiEditorScreen extends BBScreen {
         return selected != null && selected != document.root();
     }
 
-    private EditorHistory.State state() {
+    EditorHistory.State state() {
         UiNode root = document.root();
         List<List<Integer>> group = new ArrayList<>();
         for (UiNode node : selection) {
@@ -516,6 +718,7 @@ public class UiEditorScreen extends BBScreen {
             if (layout) node.layout(spec.name(), stored);
             else node.prop(spec.name(), stored);
         }, !layout && SEEDED.contains(spec.name()));
+        if (!layout && spec.name().equals("layout")) propertiesStale = true;
     }
 
     private void restore(EditorHistory.State state) {
@@ -555,52 +758,8 @@ public class UiEditorScreen extends BBScreen {
             Object def = spec.defaultValue();
             if (SEEDED.contains(spec.name()) && def != null && !PropertySpec.asString(def).isEmpty()) node.prop(spec.name(), def);
         }
-        if (NAMED_CATEGORIES.contains(type.category())) node.id(EditorRules.uniqueId(document.root(), type.name()));
+        if (EditorRules.NAMED_CATEGORIES.contains(type.category())) node.id(EditorRules.uniqueId(document.root(), type.name()));
         return node;
-    }
-
-    private void prepare(UiNode node, UiNode parent) {
-        WidgetType<?> type = WidgetTypes.get(node.type());
-        int defaultW = type != null ? type.defaultWidth() : 60;
-        int defaultH = type != null ? type.defaultHeight() : 14;
-        String layout = EditorRules.layoutOf(parent);
-        switch (layout) {
-            case "absolute" -> {
-                if (!node.props().containsKey("x") && !node.props().containsKey("y")) {
-                    int n = parent.children().size() % 8;
-                    node.prop("x", 4 + n * 8).prop("y", 4 + n * 8);
-                }
-                if (!node.props().containsKey("w")) node.prop("w", defaultW);
-                if (!node.props().containsKey("h")) node.prop("h", defaultH);
-            }
-            case "tabs" -> {
-                if (!node.layout().containsKey("tab")) node.layout("tab", "Tab " + (parent.children().size() + 1));
-            }
-            case "form" -> {
-                if (type != null && !node.type().equals("section") && !node.layout().containsKey("label") && NAMED_CATEGORIES.contains(type.category())
-                        && !type.isContainer()) {
-                    node.layout("label", type.displayName());
-                }
-            }
-            default -> {
-                boolean linear = layout.equals("vertical") || layout.equals("horizontal");
-                if (linear && type != null && type.isContainer()) {
-                    String key = layout.equals("vertical") ? "height" : "width";
-                    boolean growsWithRows = layout.equals("vertical") && EditorRules.layoutOf(node).equals("table");
-                    if (!growsWithRows && !node.layout().containsKey(key)) node.layout(key, layout.equals("vertical") ? defaultH : defaultW);
-                    if (!node.layout().containsKey("fill")) node.layout("fill", true);
-                } else if (!node.props().containsKey("w") && !node.props().containsKey("h")) {
-                    node.prop("w", defaultW).prop("h", defaultH);
-                }
-                if (layout.equals("anchor") && !node.layout().containsKey("anchor")) node.layout("anchor", "top_left");
-                if (layout.equals("vertical") && !node.layout().containsKey("fill")) node.layout("fill", true);
-                if (EditorRules.isCellContainer(parent) && type != null) {
-                    boolean fills = type.isContainer() || type.category().equals("Input");
-                    if (fills && !node.layout().containsKey("fill")) node.layout("fill", true);
-                    if (!fills && !node.layout().containsKey("anchor")) node.layout("anchor", "center_left");
-                }
-            }
-        }
     }
 
     @Nullable
@@ -632,7 +791,7 @@ public class UiEditorScreen extends BBScreen {
                 reId(node);
                 EditorRules.clearCell(node);
             }
-            prepare(node, point.parent());
+            EditorRules.prepare(node, point.parent());
             point.parent().children().add(index++, node);
         }
         if (cell != null) EditorRules.placeInCells(cell.table(), nodes, cell.column(), cell.row());
@@ -642,38 +801,26 @@ public class UiEditorScreen extends BBScreen {
         message(nodes.size() == 1 ? "Added " + describe(nodes.get(0)) : "Added " + nodes.size() + " widgets");
     }
 
-    private void insertTablePrompt(@Nullable UiNode container) {
+    private void insertTablePrompt(@Nullable UiNode container, @Nullable EditorRules.Drop drop) {
         DialogWindow dialog = new DialogWindow(Component.literal("Insert table")).width(Math.min(160, width - 20));
         IntField columns = new IntField().range(1, 12);
         columns.setValue(2);
         IntField rows = new IntField().range(1, 24);
         rows.setValue(2);
         dialog.main().add(new FormRows().labelWidth(48).row("Columns", columns).row("Rows", rows), LayoutData.filled());
-        dialog.onAccept(() -> insertTable(container, columns.intValue(), rows.intValue()));
+        dialog.onAccept(() -> insertTable(container, drop, columns.intValue(), rows.intValue()));
         dialog.open(root());
         columns.requestFocus();
     }
 
-    private void insertTable(@Nullable UiNode container, int columns, int rows) {
+    private void insertTable(@Nullable UiNode container, @Nullable EditorRules.Drop drop, int columns, int rows) {
         WidgetType<?> panel = WidgetTypes.get("panel");
         if (panel == null) return;
         UiNode table = newNode(panel).id(EditorRules.uniqueId(document.root(), "table"));
         EditorRules.configureTable(table, columns, rows);
-        insert(table, container);
+        if (drop != null) applyDrop(List.of(table), drop, null);
+        else insert(table, container);
         if (selected == table) setTargetCell(new CellTarget(table, 0, 0));
-    }
-
-    void moveToCell(UiNode table, UiNode node, int column, int row) {
-        EditorRules.CellMove move = EditorRules.cellMove(table, node, column, row);
-        if (move == EditorRules.CellMove.NONE) return;
-        if (move == EditorRules.CellMove.BLOCKED) {
-            message("That widget does not fit there");
-            return;
-        }
-        recordUndo(null);
-        EditorRules.moveToCell(table, node, column, row);
-        documentChanged(true);
-        message(move == EditorRules.CellMove.SWAPPED ? "Swapped two cells" : "Moved to column " + (column + 1) + ", row " + (row + 1));
     }
 
     void setSpan(UiNode table, UiNode node, int columns, int rows) {
@@ -1076,6 +1223,8 @@ public class UiEditorScreen extends BBScreen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == InputConstants.KEY_ESCAPE && cancelDrag()) return true;
+        if (canvas.isDragging() || activeDrag != null) return true;
         if (shortcut(keyCode)) return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }

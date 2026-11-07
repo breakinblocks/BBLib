@@ -8,6 +8,9 @@
 - Added `CellLayout`, implemented by `GridLayout` and `TableLayout`, which reports track positions and child placements.
 - Added table editing to the UI editor: Table... in the palette and Insert menu, cell lines on the canvas, click an empty cell to place a widget there, drag a widget to another cell (single cells swap), drag the right and bottom handles to change spans, and right-click for inserting, deleting and sizing rows and columns.
 - Added `anchor` to the fields the UI editor shows for children of a grid. `GridLayout` already honoured it.
+- Made dragging work in every layout of the UI editor: drop indicators, moving a widget into another container, dragging from the palette, dragging in the structure list, and Esc to cancel. Each drop is one undo step.
+- Hid property fields in the UI editor that the widget's layout does not use.
+- Added `rowDrag`, `cancelRowDrag` and `rowRect` to `ListView`.
 
 ## 1.0.2 for Minecraft 1.21.1
 
