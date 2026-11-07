@@ -115,6 +115,32 @@ class TableLayoutTest {
         assertEquals(1, layout.placements(panel).get(0).row());
     }
 
+    @Test
+    void emptyTracksTakeTheEmptySizeOnlyWhenAskedTo() {
+        TableLayout layout = TableLayout.create(2, 2).columnSizes("auto, *").gap(2, 2);
+        Panel panel = panel(layout);
+        Rect content = new Rect(0, 0, 100, 60);
+        assertArrayEquals(new int[]{0, 0}, layout.tracks(panel, content).rowSizes());
+        layout.emptyTrackSize(16);
+        CellLayout.Tracks tracks = layout.tracks(panel, content);
+        assertArrayEquals(new int[]{16, 16}, tracks.rowSizes());
+        assertArrayEquals(new int[]{16, 82}, tracks.columnSizes());
+        panel.add(new Spacer(30, 10), LayoutData.cell(0, 0));
+        assertArrayEquals(new int[]{10, 16}, layout.tracks(panel, content).rowSizes());
+    }
+
+    @Test
+    void tracksFindTheCellUnderAPoint() {
+        CellLayout.Tracks tracks = CellLayout.Tracks.of(new int[]{10, 20}, new int[]{5}, new Rect(0, 0, 40, 10), 4, 0);
+        assertEquals(-1, tracks.columnAt(-1));
+        assertEquals(0, tracks.columnAt(0));
+        assertEquals(0, tracks.columnAt(12));
+        assertEquals(1, tracks.columnAt(14));
+        assertEquals(1, tracks.columnAt(33));
+        assertEquals(-1, tracks.columnAt(34));
+        assertEquals(-1, tracks.rowAt(5));
+    }
+
     private static UiDocument tableDocument() {
         UiNode root = new UiNode("panel").prop("layout", "table").prop("columns", 2).prop("rows", 2).prop("gap", 4)
                 .prop("columnSizes", "auto, *")
@@ -130,7 +156,7 @@ class TableLayoutTest {
         Panel root = (Panel) ui.root();
         root.setSize(100, 60);
         root.layoutNow();
-        assertInstanceOf(TableLayout.class, root.layout());
+        assertInstanceOf(TableLayout.class, root.layoutStrategy());
         assertEquals(new Rect(34, 0, 66, 10), ui.get("field", Spacer.class).bounds());
     }
 

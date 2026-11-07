@@ -10,6 +10,9 @@ import com.breakinblocks.bblib.ui.doc.UiDocument;
 import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.geom.Size;
+import com.breakinblocks.bblib.ui.layout.CellLayout;
+import com.breakinblocks.bblib.ui.layout.TableLayout;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.Modifiers;
 import com.breakinblocks.bblib.ui.widget.Label;
@@ -21,8 +24,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 public class EditorCanvas extends Panel {
@@ -30,9 +35,10 @@ public class EditorCanvas extends Panel {
     private static final int GRID = 4;
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 4f;
+    private static final int EMPTY_TRACK = 16;
 
     private enum Mode {
-        MOVE, RESIZE, PAN, MARQUEE
+        MOVE, RESIZE, PAN, MARQUEE, DROP, SPAN
     }
 
     private record Member(UiNode node, int x, int y) {
@@ -52,6 +58,12 @@ public class EditorCanvas extends Panel {
         final int h;
         final double scale;
         List<Member> members = List.of();
+        List<UiNode> moving = List.of();
+        double grabX;
+        double grabY;
+        @Nullable
+        EditorHistory.State before;
+        boolean wasDirty;
         @Nullable
         UiNode collapseTo;
         double currentX;
@@ -166,6 +178,11 @@ public class EditorCanvas extends Panel {
         try {
             ui = UiLayouts.build(doc);
             preview = ui.root();
+            preview.forEachDescendant(widget -> {
+                if (widget instanceof Panel panel && panel.layoutStrategy() instanceof TableLayout table) {
+                    table.emptyTrackSize(previewing ? 0 : EMPTY_TRACK);
+                }
+            });
         } catch (RuntimeException e) {
             BBLib.LOGGER.error("Could not build UI layout {}", doc.name(), e);
             ui = null;
@@ -280,6 +297,180 @@ public class EditorCanvas extends Panel {
         return null;
     }
 
+    @Nullable
+    private Panel cellPanel(UiNode table) {
+        if (ui == null) return null;
+        return ui.widgetOf(table) instanceof Panel panel && panel.layoutStrategy() instanceof CellLayout ? panel : null;
+    }
+
+    private static CellLayout.Tracks tracksOf(Panel panel) {
+        Size content = panel.contentSize();
+        return ((CellLayout) panel.layoutStrategy()).tracks(panel, new Rect(0, 0, content.w(), content.h()));
+    }
+
+    @Nullable
+    private Rect cellRect(UiNode table, int column, int row, int columns, int rows) {
+        Panel panel = cellPanel(table);
+        if (panel == null || rectOf(table) == null) return null;
+        CellLayout.Tracks tracks = tracksOf(panel);
+        if (column < 0 || row < 0 || column >= tracks.columnCount() || row >= tracks.rowCount()) return null;
+        Rect cell = tracks.cell(column, row, Math.min(columns, tracks.columnCount() - column), Math.min(rows, tracks.rowCount() - row));
+        int left = (int) Math.round(panel.toScreenX(panel.childToLocalX(cell.x()))) - screenX();
+        int top = (int) Math.round(panel.toScreenY(panel.childToLocalY(cell.y()))) - screenY();
+        int right = (int) Math.round(panel.toScreenX(panel.childToLocalX(cell.right()))) - screenX();
+        int bottom = (int) Math.round(panel.toScreenY(panel.childToLocalY(cell.bottom()))) - screenY();
+        return new Rect(left, top, right - left, bottom - top);
+    }
+
+    private int[] tracksAt(UiNode table, double lx, double ly) {
+        Panel panel = cellPanel(table);
+        if (panel == null || rectOf(table) == null) return new int[]{-1, -1};
+        CellLayout.Tracks tracks = tracksOf(panel);
+        double childX = panel.toChildX(panel.fromScreenX(lx + screenX()));
+        double childY = panel.toChildY(panel.fromScreenY(ly + screenY()));
+        return new int[]{tracks.columnAt(childX), tracks.rowAt(childY)};
+    }
+
+    @Nullable
+    private int[] cellAt(UiNode table, double lx, double ly) {
+        int[] hit = tracksAt(table, lx, ly);
+        return hit[0] < 0 || hit[1] < 0 ? null : hit;
+    }
+
+    @Nullable
+    private UiEditorScreen.CellTarget emptyCellAt(@Nullable UiNode node, double lx, double ly) {
+        if (node == null || !EditorRules.isCellContainer(node)) return null;
+        int[] cell = cellAt(node, lx, ly);
+        if (cell == null || EditorRules.occupant(node, cell[0], cell[1]) != null) return null;
+        return new UiEditorScreen.CellTarget(node, cell[0], cell[1]);
+    }
+
+    @Nullable
+    private UiNode cellContainerOf(@Nullable UiNode node) {
+        if (node == null) return null;
+        if (EditorRules.isCellContainer(node)) return node;
+        return cellParentOf(node);
+    }
+
+    @Nullable
+    private UiNode cellParentOf(UiNode node) {
+        UiNode parent = editor.document().root().parentOf(node);
+        return parent != null && EditorRules.isCellContainer(parent) ? parent : null;
+    }
+
+    private int[] spanTarget(Drag active, UiNode table, UiNode node, CellLayout.Cell from, double lx, double ly) {
+        int[] hit = tracksAt(table, lx, ly);
+        int columns = active.hx != 0 && hit[0] >= 0 ? Math.max(1, hit[0] - from.column() + 1) : from.columns();
+        int rows = active.hy != 0 && hit[1] >= 0 ? Math.max(1, hit[1] - from.row() + 1) : from.rows();
+        return EditorRules.clampSpan(table, node, columns, rows);
+    }
+
+    private void paintCells(UiGraphics g) {
+        Set<UiNode> tables = new LinkedHashSet<>();
+        UiNode selected = editor.selected();
+        UiEditorScreen.CellTarget target = editor.targetCell();
+        if (cellContainerOf(selected) != null) tables.add(cellContainerOf(selected));
+        if (cellContainerOf(hoverNode) != null) tables.add(cellContainerOf(hoverNode));
+        if (target != null) tables.add(target.table());
+        EditorRules.Drop drop = editor.activeDrop();
+        if (drop != null && EditorRules.isCellContainer(drop.parent())) tables.add(drop.parent());
+        int line = g.color(ColorToken.ACCENT_DIM) & 0x00FFFFFF | 0x90000000;
+        for (UiNode table : tables) {
+            Panel panel = cellPanel(table);
+            if (panel == null) continue;
+            CellLayout.Tracks tracks = tracksOf(panel);
+            for (int row = 0; row < tracks.rowCount(); row++) {
+                for (int column = 0; column < tracks.columnCount(); column++) {
+                    Rect cell = cellRect(table, column, row, 1, 1);
+                    if (cell != null && !cell.isEmpty()) g.outline(cell, line);
+                }
+            }
+        }
+        if (target != null) highlight(g, cellRect(target.table(), target.column(), target.row(), 1, 1), ColorToken.ACCENT);
+        if (drag == null || !drag.started || drag.mode != Mode.SPAN || drag.node == null) return;
+        UiNode table = cellParentOf(drag.node);
+        CellLayout.Cell from = table == null ? null : EditorRules.cells(table).get(drag.node);
+        if (table == null || from == null) return;
+        int[] span = spanTarget(drag, table, drag.node, from, drag.currentX, drag.currentY);
+        highlight(g, cellRect(table, from.column(), from.row(), span[0], span[1]), ColorToken.ACCENT);
+    }
+
+    @Nullable
+    private UiNode containerAt(UiNode node, double lx, double ly, List<UiNode> moving) {
+        if (moving.contains(node)) return null;
+        Rect rect = rectOf(node);
+        if (rect == null || !rect.contains(lx, ly)) return null;
+        List<UiNode> children = node.children();
+        for (int i = children.size() - 1; i >= 0; i--) {
+            UiNode hit = containerAt(children.get(i), lx, ly, moving);
+            if (hit != null) return hit;
+        }
+        return EditorRules.isContainer(node) ? node : null;
+    }
+
+    @Nullable
+    EditorRules.Drop dropAt(double lx, double ly, List<UiNode> moving, double grabX, double grabY) {
+        if (previewing || ui == null || !contentRect().contains(lx, ly)) return null;
+        UiNode parent = containerAt(editor.document().root(), lx, ly, moving);
+        if (parent == null) return null;
+        List<UiNode> rest = EditorRules.remaining(parent, moving);
+        String layout = EditorRules.layoutOf(parent);
+        if (EditorRules.isCellContainer(parent)) {
+            int[] cell = cellAt(parent, lx, ly);
+            if (cell != null) return EditorRules.Drop.cell(parent, rest.size(), cell[0], cell[1]);
+            return parent.children().containsAll(moving) && !moving.isEmpty() ? null : EditorRules.Drop.into(parent, rest.size());
+        }
+        if ((layout.equals("absolute") || layout.equals("anchor")) && ui.widgetOf(parent) instanceof Panel panel) {
+            int x = (int) Math.round(panel.toChildX(panel.fromScreenX(lx - grabX + screenX())));
+            int y = (int) Math.round(panel.toChildY(panel.fromScreenY(ly - grabY + screenY())));
+            return EditorRules.Drop.at(parent, rest.size(), snap(x), snap(y));
+        }
+        List<Rect> rects = new ArrayList<>();
+        for (UiNode child : rest) rects.add(rectOf(child));
+        return EditorRules.Drop.into(parent, EditorRules.insertionIndex(layout, rects, lx, ly));
+    }
+
+    private void paintDrop(UiGraphics g) {
+        EditorRules.Drop drop = editor.activeDrop();
+        Rect parent = drop == null ? null : rectOf(drop.parent());
+        if (parent == null) return;
+        int accent = g.color(ColorToken.ACCENT);
+        g.outline(parent, accent);
+        List<UiNode> moving = editor.draggedNodes();
+        UiNode root = editor.document().root();
+        if (EditorRules.isCellContainer(drop.parent())) {
+            CellLayout.Cell cell = EditorRules.dropCell(root, moving, drop);
+            ColorToken token = EditorRules.dropBlocked(root, moving, drop) ? ColorToken.NEGATIVE : ColorToken.ACCENT;
+            highlight(g, cellRect(drop.parent(), cell.column(), cell.row(), cell.columns(), cell.rows()), token);
+            return;
+        }
+        Rect line = drop.positioned() ? null : insertLine(drop, parent, moving);
+        if (line != null) g.fill(line, accent);
+    }
+
+    @Nullable
+    private Rect insertLine(EditorRules.Drop drop, Rect parent, List<UiNode> moving) {
+        String layout = EditorRules.layoutOf(drop.parent());
+        boolean across = layout.equals("vertical") || layout.equals("form");
+        if (!across && !layout.equals("horizontal") && !layout.equals("flow")) return null;
+        List<UiNode> rest = EditorRules.remaining(drop.parent(), moving);
+        Rect next = drop.index() < rest.size() ? rectOf(rest.get(drop.index())) : null;
+        Rect previous = drop.index() > 0 && drop.index() <= rest.size() ? rectOf(rest.get(drop.index() - 1)) : null;
+        if (across) {
+            int y = next != null ? next.y() - 1 : previous != null ? previous.bottom() : parent.y() + 1;
+            return new Rect(parent.x() + 1, y, Math.max(1, parent.w() - 2), 2);
+        }
+        Rect beside = next != null ? next : previous;
+        int x = next != null ? next.x() - 1 : previous != null ? previous.right() : parent.x() + 1;
+        return beside != null ? new Rect(x, beside.y(), 2, beside.h()) : new Rect(x, parent.y() + 1, 2, Math.max(1, parent.h() - 2));
+    }
+
+    private static void highlight(UiGraphics g, @Nullable Rect rect, ColorToken token) {
+        if (rect == null || rect.isEmpty()) return;
+        g.fill(rect, g.color(token) & 0x00FFFFFF | 0x40000000);
+        g.outline(rect, g.color(token));
+    }
+
     @Override
     protected void paintBackground(UiGraphics g) {
         super.paintBackground(g);
@@ -306,6 +497,7 @@ public class EditorCanvas extends Panel {
             g.popScissor();
             return;
         }
+        paintCells(g);
         UiNode selected = editor.selected();
         if (hoverNode != null && !editor.isSelected(hoverNode)) {
             Rect r = rectOf(hoverNode);
@@ -333,6 +525,7 @@ public class EditorCanvas extends Panel {
                 g.text(tag, r.x() + 2, ty + 1, 0xFF000000, false);
             }
         }
+        paintDrop(g);
         if (drag != null && drag.mode == Mode.MARQUEE && drag.started) {
             Rect marquee = marqueeRect(drag);
             g.fill(marquee, g.color(ColorToken.ACCENT) & 0x00FFFFFF | 0x30000000);
@@ -394,8 +587,8 @@ public class EditorCanvas extends Panel {
         if (previewing) return null;
         if (drag != null) {
             return switch (drag.mode) {
-                case PAN, MOVE -> CursorType.HAND;
-                case RESIZE -> resizeCursor(drag.hx, drag.hy);
+                case PAN, MOVE, DROP -> CursorType.HAND;
+                case RESIZE, SPAN -> resizeCursor(drag.hx, drag.hy);
                 case MARQUEE -> CursorType.CROSSHAIR;
             };
         }
@@ -451,6 +644,12 @@ public class EditorCanvas extends Panel {
         if (left && selected != null && !editor.isGroup() && !Modifiers.ctrl() && !Modifiers.shift()) {
             int[] handle = handleAt(selected, lx, ly);
             Rect r = handle == null ? null : rectOf(selected);
+            if (handle != null && r != null && cellParentOf(selected) != null) {
+                drag = new Drag(Mode.SPAN, selected, handle[0], handle[1], lx, ly, 0, 0, 0, 0, 1);
+                drag.currentX = lx;
+                drag.currentY = ly;
+                return true;
+            }
             if (handle != null && r != null) {
                 int[] pos = EditorRules.position(doc, selected);
                 double s = scaleFor(selected);
@@ -462,7 +661,9 @@ public class EditorCanvas extends Panel {
         UiNode node = nodeAt(lx, ly);
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (node != null) editor.selectForMenu(node);
-            editor.openNodeMenu(editor.selected(), this, (int) lx, (int) ly);
+            UiNode table = editor.isGroup() ? null : cellContainerOf(node);
+            editor.setTargetCell(editor.isGroup() ? null : emptyCellAt(node, lx, ly));
+            editor.openNodeMenu(editor.selected(), this, (int) lx, (int) ly, table, table == null ? null : cellAt(table, lx, ly));
             return true;
         }
         if (left && node != null && Modifiers.ctrl()) {
@@ -481,18 +682,57 @@ public class EditorCanvas extends Panel {
         }
         boolean keepGroup = left && node != null && editor.isGroup() && editor.isSelected(node);
         if (!keepGroup) editor.select(node);
+        editor.setTargetCell(left && !keepGroup ? emptyCellAt(node, lx, ly) : null);
         if (node != null && left) {
             if (node == doc.root()) {
                 drag = new Drag(Mode.PAN, null, 0, 0, lx, ly, panX, panY, 0, 0, 1);
             } else {
-                List<Member> members = moveMembers(keepGroup ? editor.group() : List.of(node));
-                if (keepGroup || !members.isEmpty()) {
-                    int[] pos = EditorRules.position(doc, node);
-                    drag = new Drag(Mode.MOVE, node, 0, 0, lx, ly, pos[0], pos[1], 0, 0, scaleFor(node));
-                    drag.members = members;
-                    if (keepGroup) drag.collapseTo = node;
-                }
+                startNodeDrag(node, keepGroup, lx, ly);
             }
+        }
+        return true;
+    }
+
+    private void startNodeDrag(UiNode node, boolean keepGroup, double lx, double ly) {
+        UiDocument doc = editor.document();
+        List<UiNode> moving = keepGroup ? editor.group() : List.of(node);
+        List<Member> members = moveMembers(moving);
+        boolean live = members.size() == moving.size() && sameParent(moving);
+        int[] pos = EditorRules.position(doc, node);
+        drag = new Drag(live ? Mode.MOVE : Mode.DROP, node, 0, 0, lx, ly, pos[0], pos[1], 0, 0, scaleFor(node));
+        drag.members = members;
+        drag.moving = moving;
+        Rect rect = rectOf(node);
+        if (rect != null) {
+            drag.grabX = lx - rect.x();
+            drag.grabY = ly - rect.y();
+        }
+        if (keepGroup) drag.collapseTo = node;
+    }
+
+    private boolean sameParent(List<UiNode> nodes) {
+        UiNode root = editor.document().root();
+        UiNode parent = nodes.isEmpty() ? null : root.parentOf(nodes.get(0));
+        for (UiNode node : nodes) {
+            if (root.parentOf(node) != parent) return false;
+        }
+        return parent != null;
+    }
+
+    boolean isDragging() {
+        return drag != null;
+    }
+
+    boolean cancelDrag() {
+        Drag cancelled = drag;
+        if (cancelled == null) return false;
+        drag = null;
+        if (cancelled.mode == Mode.PAN) {
+            panX = cancelled.x;
+            panY = cancelled.y;
+            if (preview != null) preview.setPos(panX, panY);
+        } else if (cancelled.before != null) {
+            editor.restoreState(cancelled.before, cancelled.wasDirty);
         }
         return true;
     }
@@ -517,7 +757,7 @@ public class EditorCanvas extends Panel {
             if (preview != null) preview.setPos(panX, panY);
             return true;
         }
-        if (drag.mode == Mode.MARQUEE) {
+        if (drag.mode == Mode.MARQUEE || drag.mode == Mode.SPAN) {
             drag.currentX = lx;
             drag.currentY = ly;
             if (Math.abs(lx - drag.startX) >= 2 || Math.abs(ly - drag.startY) >= 2) drag.started = true;
@@ -525,9 +765,17 @@ public class EditorCanvas extends Panel {
         }
         if (!drag.started) {
             if (Math.abs(lx - drag.startX) < 2 && Math.abs(ly - drag.startY) < 2) return true;
-            if (drag.mode == Mode.MOVE && drag.members.isEmpty()) return true;
             drag.started = true;
-            editor.recordUndo(null);
+            if (drag.mode == Mode.RESIZE) {
+                drag.before = editor.state();
+                drag.wasDirty = editor.isDirty();
+            } else {
+                editor.beginDrag(drag.moving, drag.grabX, drag.grabY, drag.mode == Mode.MOVE);
+            }
+        }
+        if (drag.mode == Mode.DROP) {
+            editor.dragMoved(lx + screenX(), ly + screenY());
+            return true;
         }
         UiDocument doc = editor.document();
         UiNode node = drag.node;
@@ -561,6 +809,7 @@ public class EditorCanvas extends Panel {
             EditorRules.setSize(doc, node, w, h, drag.hx != 0, drag.hy != 0);
         }
         editor.documentChanged(false);
+        if (drag.mode == Mode.MOVE) editor.dragMoved(lx + screenX(), ly + screenY());
         return true;
     }
 
@@ -572,13 +821,27 @@ public class EditorCanvas extends Panel {
             finishMarquee(finished);
             return true;
         }
-        if (finished != null && finished.started) {
-            editor.historyBreak();
+        if (finished != null && finished.mode == Mode.SPAN) {
+            if (finished.started) finishSpan(finished, lx, ly);
+            return true;
+        }
+        if (finished != null && finished.started && finished.mode == Mode.RESIZE) {
+            if (finished.before != null) editor.commitEdit(finished.before);
             editor.refreshProperties();
+        } else if (finished != null && finished.started) {
+            editor.finishDrag(lx + screenX(), ly + screenY());
         } else if (finished != null && finished.collapseTo != null) {
             editor.select(finished.collapseTo);
         }
         return finished != null || !previewing;
+    }
+
+    private void finishSpan(Drag finished, double lx, double ly) {
+        UiNode table = finished.node == null ? null : cellParentOf(finished.node);
+        CellLayout.Cell from = table == null ? null : EditorRules.cells(table).get(finished.node);
+        if (table == null || from == null) return;
+        int[] span = spanTarget(finished, table, finished.node, from, lx, ly);
+        if (span[0] != from.columns() || span[1] != from.rows()) editor.setSpan(table, finished.node, span[0], span[1]);
     }
 
     private void finishMarquee(Drag finished) {

@@ -439,9 +439,28 @@ public class SettingsScreen extends LayoutScreen {
 
 In a development environment `/bblib ui edit` opens an editor for UI layouts, and `/bblib ui edit <id>` opens an existing one. The palette on the left adds a widget to the selected container (or next to the selected widget), the structure list shows the tree, and the property panel edits the selected widget's properties, its common fields and the layout fields its parent uses. A property set back to its default is removed from the JSON.
 
-On the canvas a click selects, dragging moves widgets inside absolute and anchor panels, and the handles resize (in other layouts resizing sets the layout `width` and `height`). Moves snap to 4 pixels unless Shift is held, arrow keys nudge, dragging the root or the middle mouse button pans, and Ctrl+scroll zooms. Right-click opens a menu to add children, duplicate, delete, reorder or wrap a widget in a panel. `P` switches to preview mode, where the widgets take input.
+On the canvas a click selects, dragging moves widgets, and the handles resize (in other layouts resizing sets the layout `width` and `height`). Moves snap to 4 pixels unless Shift is held, arrow keys nudge, dragging the root or the middle mouse button pans, and Ctrl+scroll zooms. Right-click opens a menu to add children, duplicate, delete, reorder or wrap a widget in a panel. `P` switches to preview mode, where the widgets take input.
+
+Dragging works in every layout, and a label beside the cursor shows what is moving:
+
+- In a vertical, horizontal, flow or form panel a line shows where the widget will go, and the drop reorders it. A tab panel adds it as the last tab. In an absolute or anchor panel the widget follows the cursor.
+- Drag onto another container to move the widget into it. The target is the deepest container under the cursor, outlined while you drag. The widget loses the layout fields the new parent does not use and gets that parent's defaults, including `fill` and `anchor`.
+- Drag a palette row to the canvas to add a widget at that spot. Clicking a row still adds it next to the selection.
+- Drag rows in the structure list. The top or bottom of a row drops before or after it, and the middle of a container's row drops inside. Palette rows and widgets from the canvas can be dropped here too.
+- Each drop is one undo step, and Esc during a drag cancels it. Other keys are ignored until the mouse button is released.
+
+The property panel shows only the fields a widget's layout uses: `columns` and `rows` for grids and tables, `columnSizes` and `rowSizes` for tables, `cellWidth` and `cellHeight` for grids, the align fields for vertical and horizontal panels, `gap` where it applies, and `x` and `y` under absolute parents. Hiding a field does not remove its stored value.
 
 Ctrl+click toggles a widget in the selection and Shift+click adds one, on the canvas and in the structure list. Shift+dragging from an empty part of a container selects the children the box touches. Moving, nudging, copying, cutting, duplicating, deleting and reordering all act on the whole selection; resizing and wrapping work on one widget at a time.
+
+Table... in the palette and the Insert menu asks for a column and row count and adds a table. Two columns start as `auto, *`, which suits a label and a field, and other counts start with equal columns. The canvas draws cell lines on the selected or hovered table or grid:
+
+- Click an empty cell, then pick a widget from the palette or paste, to place it in that cell. Extra pasted widgets take the next free cells, and the table adds rows if it runs out.
+- Drag a widget to another cell to move it. Two single-cell widgets swap. A red cell means the widget does not fit there. A widget or group dragged in from elsewhere takes the highlighted cell, the next free one if that is occupied, and the table adds rows if it runs out.
+- The right and bottom handles change `columnSpan` and `rowSpan`, stopping at the table's edge or at another widget. Widen a widget and it also gets `fill`. Exact pixel sizes are still in the property panel.
+- Right-click a cell or a widget in it to insert or delete its row or column. Deleting removes the widgets that sit only in that track, and undo brings them back. In a table the same menu sets the track to fit its content, fill the spare space or use a fixed size.
+
+The first edit by cell writes explicit `column` and `row` values to every child of that table, so nothing jumps. Pasted and duplicated widgets drop their old cell and take the next free one. Empty `auto` rows and columns are 16 pixels wide in the editor so they can be clicked; in preview mode and in the game they take no space.
 
 | Key | Action |
 | --- | --- |
@@ -452,6 +471,7 @@ Ctrl+click toggles a widget in the selection and Shift+click adds one, on the ca
 | Alt+Up, Alt+Down | move the selection among its siblings |
 | Ctrl+=, Ctrl+-, Ctrl+0 | zoom in, zoom out, reset the view |
 | P, Esc | enter and leave preview mode |
+| Esc during a drag | cancel the drag |
 
 Saving writes `config/bblib/ui/<namespace>/<path>.json` when that file already exists or when the game is not a development environment. Otherwise the editor looks upward from the game directory for `src/main/resources/assets/<namespace>` (including subprojects such as `common`) and saves into its `bblib/ui` folder, so the layout ends up in the mod's sources. A layout saved into sources is used straight away by `/bblib ui open`; other screens pick it up after the next build. File > Export Java copies the `JavaExporter` output to the clipboard and writes it to `config/bblib/ui/exports/`. Copy and paste of widgets and of whole layouts goes through the clipboard as JSON. View > Preview theme renders the canvas with another theme.
 
