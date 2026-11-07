@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge and Fabric 1.21.1 (Java 21). It exist
 - JEI hooks so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - Menu helpers: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.1`. Loader jars are `bblib-neoforge-1.21.1-1.0.1.jar` and `bblib-fabric-1.21.1-1.0.1.jar`. The common jar is a development dependency, not an installable mod.
+Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.3`. Loader jars are `bblib-neoforge-1.21.1-1.0.3.jar` and `bblib-fabric-1.21.1-1.0.3.jar`.
 
 ## Adding it to a mod
 
@@ -18,15 +18,13 @@ repositories {
 }
 dependencies {
     // NeoForge module:
-    implementation "com.breakinblocks.bblib:bblib-neoforge:1.21.1-1.0.1"
+    implementation "com.breakinblocks.bblib:bblib-neoforge:1.21.1-1.0.3"
     // Fabric module (Loom):
-    // modImplementation "com.breakinblocks.bblib:bblib-fabric:1.21.1-1.0.1"
-    // Shared module (Mojang mappings):
-    // compileOnly "com.breakinblocks.bblib:bblib-common:1.21.1-1.0.1"
+    // modImplementation "com.breakinblocks.bblib:bblib-fabric:1.21.1-1.0.3"
 }
 ```
 
-Declare `bblib` as a required dependency in your loader metadata (`neoforge.mods.toml` or `fabric.mod.json`). Fabric also requires Fabric API. JEI is optional on both loaders. These multiloader coordinates apply to the next release; this conversion has not been published.
+Declare `bblib` as a required dependency in your loader metadata (`neoforge.mods.toml` or `fabric.mod.json`). Fabric also requires Fabric API. JEI is optional on both loaders.
 
 ## Building and running
 
