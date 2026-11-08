@@ -5,6 +5,10 @@
 - Added Alt+drag on the handles of a widget in a table or grid cell, which sizes the widget inside the cell instead of changing its span.
 - Added Fill cell to the UI editor's Edit and right-click menus, with the F key, to switch the selected cell widgets between filling their cells and their natural size.
 - Replaced the `anchor` dropdown in the UI editor's property panel with a 3 by 3 picker. For widgets in cells, picking an anchor or sizing the widget turns `fill` off, and ticking `fill` clears `width` and `height`.
+- Added a `formwindow` type to UI layouts and a Form window entry to the UI editor's palette. It builds a `FormWindow`, with `title`, `closeButton`, `searchBox`, `bottomBar`, `acceptText` and `cancelText`, and its layout fields and `padding` apply to the scrolling main area that holds its children. `JavaExporter` writes it with `main().add(...)`.
+- Added Convert to form window and Convert to window to the UI editor's Edit and right-click menus. Conversion keeps the title, layout and children.
+- Made `LayoutScreen` close on Accept and Cancel when its root is a form window, and run Cancel on Escape. Handlers set in `onBuilt` replace these.
+- Added `WidgetType.Builder.content(...)`, `WidgetType.content(widget)` and `BuiltUi.contentOf(node)` for container types that keep their children in an inner panel. The UI editor uses them for drops, cell lines, snap guides and scroll positions.
 
 ## 1.0.3 for Minecraft 1.21.1
 

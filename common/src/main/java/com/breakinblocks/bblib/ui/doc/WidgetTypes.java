@@ -17,6 +17,7 @@ import com.breakinblocks.bblib.ui.widget.CycleButton;
 import com.breakinblocks.bblib.ui.widget.DecimalField;
 import com.breakinblocks.bblib.ui.widget.Dropdown;
 import com.breakinblocks.bblib.ui.widget.FormRows;
+import com.breakinblocks.bblib.ui.widget.FormWindow;
 import com.breakinblocks.bblib.ui.widget.IdField;
 import com.breakinblocks.bblib.ui.widget.Image;
 import com.breakinblocks.bblib.ui.widget.IntField;
@@ -45,6 +46,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class WidgetTypes {
     public static final List<String> LAYOUTS = List.of("absolute", "anchor", "vertical", "horizontal", "grid", "table", "flow");
@@ -126,6 +128,21 @@ public final class WidgetTypes {
                 }));
     }
 
+    public static final Set<String> FORM_WINDOW_ONLY = Set.of("closeButton", "searchBox", "bottomBar", "acceptText", "cancelText");
+    public static final Set<String> WINDOW_ONLY = Set.of("closable", "collapsible", "draggable", "resizable", "chrome", "header");
+
+    private static List<PropertySpec<FormWindow>> formMainProperties() {
+        List<PropertySpec<FormWindow>> specs = new ArrayList<>();
+        for (PropertySpec<FormWindow> spec : WidgetTypes.<FormWindow>panelProperties("vertical")) {
+            if (spec.name().equals("padding")) {
+                specs.add(PropertySpec.of("padding", Kind.INT, 0, (w, v) -> w.main().padding(PropertySpec.asInt(v))));
+            } else if (!spec.name().equals("chrome") && !spec.name().equals("header")) {
+                specs.add(spec);
+            }
+        }
+        return specs;
+    }
+
     public static void applyPanelLayout(Panel panel, UiNode node, String defaultLayout) {
         String layout = node.props().containsKey("layout") ? PropertySpec.asString(node.prop("layout")) : defaultLayout;
         int gap = PropertySpec.asInt(node.prop("gap"));
@@ -192,6 +209,21 @@ public final class WidgetTypes {
                 .prop(PropertySpec.of("resizable", Kind.BOOL, false, (w, v) -> w.resizable(PropertySpec.asBool(v))))
                 .props(panelProperties("vertical"))
                 .after((window, node) -> applyPanelLayout(window, node, "vertical")).container().defaultSize(200, 120).build());
+        register(WidgetType.builder("formwindow", FormWindow.class, node -> new FormWindow(label(node, "title", "Form")))
+                .displayName("Form window").category("Containers")
+                .prop(PropertySpec.info("title", Kind.TEXT, "Form"))
+                .prop(PropertySpec.of("closeButton", Kind.BOOL, false, (w, v) -> w.showCloseButton(PropertySpec.asBool(v))))
+                .prop(PropertySpec.of("searchBox", Kind.BOOL, false, (w, v) -> w.searchBox(PropertySpec.asBool(v))))
+                .prop(PropertySpec.of("bottomBar", Kind.BOOL, true, (w, v) -> w.showBottom(PropertySpec.asBool(v))))
+                .prop(PropertySpec.of("acceptText", Kind.TEXT, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isEmpty()) w.acceptButton().label(PropertySpec.asText(v));
+                }))
+                .prop(PropertySpec.of("cancelText", Kind.TEXT, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isEmpty()) w.cancelButton().label(PropertySpec.asText(v));
+                }))
+                .props(formMainProperties())
+                .after((form, node) -> applyPanelLayout(form.main(), node, "vertical"))
+                .content(FormWindow::main).defaultSize(220, 160).build());
         register(WidgetType.builder("tabs", TabPanel.class, node -> new TabPanel())
                 .displayName("Tab panel").category("Containers")
                 .childLayout(PropertySpec.info("tab", Kind.TEXT, "Tab"))

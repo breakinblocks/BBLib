@@ -86,4 +86,20 @@ class JavaExporterTest {
         assertTrue(code.contains("Button saveAll = "), code);
         assertEquals("w3d", JavaExporter.identifier("3d"));
     }
+
+    @Test
+    void formWindowsAddChildrenToTheirMainArea() {
+        UiNode root = new UiNode("formwindow").id("form").prop("title", "$gui.settings").prop("layout", "table").prop("columnSizes", "auto, *")
+                .prop("closeButton", true).prop("acceptText", "Save")
+                .child(new UiNode("label").id("caption"))
+                .child(new UiNode("textfield").id("name").layout("fill", true));
+        String code = JavaExporter.export(new UiDocument("Settings", 200, 120, root));
+        assertTrue(code.contains("public static FormWindow buildSettings()"), code);
+        assertTrue(code.contains("FormWindow form = new FormWindow(Component.translatable(\"gui.settings\"));"), code);
+        assertTrue(code.contains("form.showCloseButton(true);"), code);
+        assertTrue(code.contains("form.acceptButton().label(Component.literal(\"Save\"));"), code);
+        assertTrue(code.contains("form.main().layout(TableLayout.create("), code);
+        assertTrue(code.contains("form.main().add(caption);"), code);
+        assertTrue(code.contains("form.main().add(name, LayoutData.create().fill(true));"), code);
+    }
 }

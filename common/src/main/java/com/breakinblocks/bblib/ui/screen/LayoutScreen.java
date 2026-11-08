@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.doc.UiBuilder;
 import com.breakinblocks.bblib.ui.doc.UiDocument;
 import com.breakinblocks.bblib.ui.doc.UiLayouts;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.widget.FormWindow;
 import com.breakinblocks.bblib.ui.widget.Label;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -63,9 +64,19 @@ public class LayoutScreen extends BBScreen {
             built.setSize(Math.min(doc.width(), width - 10), Math.min(doc.height(), height - 10));
         }
         root.add(built);
+        if (built instanceof FormWindow form) form.onAccept(this::close).onCancel(this::close);
         if (!doc.root().props().containsKey("x") && !doc.root().props().containsKey("y")) {
             built.setBounds(new Rect((width - built.width()) / 2, (height - built.height()) / 2, built.width(), built.height()));
         }
         onBuilt(ui);
+    }
+
+    @Override
+    protected void onEscape() {
+        if (ui != null && ui.root() instanceof FormWindow form) {
+            form.cancel();
+            return;
+        }
+        super.onEscape();
     }
 }

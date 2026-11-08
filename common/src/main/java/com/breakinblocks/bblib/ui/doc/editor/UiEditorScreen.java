@@ -338,6 +338,8 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.of(Component.literal("Move down  Alt+Down"), () -> moveSelected(1)).enabled(canEditSelected()),
                         MenuItem.of(Component.literal((fillsCell() ? "> " : "") + "Fill cell  F"), this::toggleFillCell).enabled(canFillCell()),
                         MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected() && !isGroup()),
+                        MenuItem.of(Component.literal(selected != null && "formwindow".equals(selected.type()) ? "Convert to window" : "Convert to form window"),
+                                this::convertSelected).enabled(!isGroup() && selected != null && EditorRules.convertedWindowType(selected) != null),
                         MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(canEditSelected())))
                 .menu("Insert", () -> insertItems(null))
                 .menu("Arrange", this::arrangeItems)
@@ -888,6 +890,22 @@ public class UiEditorScreen extends BBScreen {
         if (selected == table) setTargetCell(new CellTarget(table, 0, 0));
     }
 
+    @Nullable
+    private MenuItem convertItem() {
+        if (selected == null || isGroup()) return null;
+        String target = EditorRules.convertedWindowType(selected);
+        if (target == null) return null;
+        return MenuItem.of(Component.literal(target.equals("formwindow") ? "Convert to form window" : "Convert to window"), this::convertSelected);
+    }
+
+    private void convertSelected() {
+        if (selected == null || isGroup() || EditorRules.convertedWindowType(selected) == null) return;
+        recordUndo(null);
+        EditorRules.convertWindow(selected);
+        documentChanged(true);
+        message(selected.type().equals("formwindow") ? "Now a form window: children sit above the Accept and Cancel bar" : "Now a plain window");
+    }
+
     private List<UiNode> cellMembers() {
         List<UiNode> members = new ArrayList<>();
         for (UiNode node : isGroup() ? group() : selected == null ? List.<UiNode>of() : List.of(selected)) {
@@ -1136,6 +1154,8 @@ public class UiEditorScreen extends BBScreen {
         items.add(MenuItem.of(Component.literal("Move down"), () -> moveSelected(1)).enabled(editable));
         if (canFillCell()) items.add(MenuItem.of(Component.literal((fillsCell() ? "> " : "") + "Fill cell  F"), this::toggleFillCell));
         items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable && !isGroup()));
+        MenuItem convert = convertItem();
+        if (convert != null) items.add(convert);
         items.add(MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(editable));
         items.add(MenuItem.of(Component.literal("Select all"), this::selectAll));
         if (canArrange()) items.add(MenuItem.subMenu(Component.literal("Arrange"), arrangeItems()));

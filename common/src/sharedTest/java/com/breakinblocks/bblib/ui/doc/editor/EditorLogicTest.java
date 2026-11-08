@@ -296,6 +296,27 @@ class EditorLogicTest {
     }
 
     @Test
+    void windowsConvertToFormWindowsAndBack() {
+        UiNode window = new UiNode("window").prop("title", "Settings").prop("layout", "table").prop("resizable", true).prop("chrome", "panel")
+                .child(new UiNode("label").id("a"));
+        assertEquals("formwindow", EditorRules.convertedWindowType(window));
+        assertTrue(EditorRules.convertWindow(window));
+        assertEquals("formwindow", window.type());
+        assertEquals("Settings", window.prop("title"));
+        assertEquals("table", window.prop("layout"));
+        assertFalse(window.props().containsKey("resizable"));
+        assertFalse(window.props().containsKey("chrome"));
+        assertEquals(1, window.children().size());
+
+        window.prop("acceptText", "Save");
+        assertTrue(EditorRules.convertWindow(window));
+        assertEquals("window", window.type());
+        assertFalse(window.props().containsKey("acceptText"));
+        assertNull(EditorRules.convertedWindowType(new UiNode("panel")));
+        assertFalse(EditorRules.convertWindow(new UiNode("panel")));
+    }
+
+    @Test
     void cellChildrenSwitchBetweenFillingAndSizingInTheirCell() {
         UiNode table = table();
         UiDocument doc = new UiDocument("Test", 200, 100, new UiNode("window").child(table));

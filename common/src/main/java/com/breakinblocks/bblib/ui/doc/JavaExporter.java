@@ -137,7 +137,8 @@ public final class JavaExporter {
             }
             default -> {
                 String data = layoutData(node, context);
-                out.add(parentVar + ".add(" + var + (data.isEmpty() ? "" : ", " + data) + ");");
+                String target = parent.type().equals("formwindow") ? parentVar + ".main()" : parentVar;
+                out.add(target + ".add(" + var + (data.isEmpty() ? "" : ", " + data) + ");");
             }
         }
     }
@@ -279,6 +280,15 @@ public final class JavaExporter {
                     bool(v, n, "draggable", true, "draggable", o);
                     bool(v, n, "resizable", false, "resizable", o);
                     panel(v, n, c, o, "vertical");
+                }));
+        register("formwindow", simple("FormWindow", W + "FormWindow", (n, c) -> "new FormWindow(" + c.text(n.props().getOrDefault("title", "Form")) + ")",
+                (v, n, c, o) -> {
+                    bool(v, n, "closeButton", false, "showCloseButton", o);
+                    bool(v, n, "searchBox", false, "searchBox", o);
+                    bool(v, n, "bottomBar", true, "showBottom", o);
+                    if (!PropertySpec.asString(n.prop("acceptText")).isEmpty()) o.add(v + ".acceptButton().label(" + c.text(n.prop("acceptText")) + ");");
+                    if (!PropertySpec.asString(n.prop("cancelText")).isEmpty()) o.add(v + ".cancelButton().label(" + c.text(n.prop("cancelText")) + ");");
+                    panel(v + ".main()", n, c, o, "vertical");
                 }));
         register("tabs", simple("TabPanel", W + "TabPanel", (n, c) -> "new TabPanel()", (v, n, c, o) -> {
         }));
