@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 for Minecraft 1.21.1
 
 - Added Alt+drag on the handles of a widget in a table or grid cell, which sizes the widget inside the cell instead of changing its span.
 - Added Fill cell to the UI editor's Edit and right-click menus, with the F key, to switch the selected cell widgets between filling their cells and their natural size.
