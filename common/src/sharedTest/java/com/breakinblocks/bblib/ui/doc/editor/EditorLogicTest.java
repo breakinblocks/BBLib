@@ -296,6 +296,34 @@ class EditorLogicTest {
     }
 
     @Test
+    void cellChildrenSwitchBetweenFillingAndSizingInTheirCell() {
+        UiNode table = table();
+        UiDocument doc = new UiDocument("Test", 200, 100, new UiNode("window").child(table));
+        UiNode label = table.findById("a");
+        assertTrue(EditorRules.inCell(doc, label));
+        assertFalse(EditorRules.inCell(doc, table));
+
+        label.layout("width", 40);
+        EditorRules.setFillCell(label, true);
+        assertTrue(EditorRules.fillsCell(label));
+        assertFalse(label.layout().containsKey("width"));
+
+        EditorRules.setSize(doc, label, 30, 12, true, false);
+        assertFalse(EditorRules.fillsCell(label));
+        assertEquals(30, label.layout().get("width"));
+        assertFalse(label.layout().containsKey("height"));
+
+        EditorRules.setFillCell(label, true);
+        EditorRules.setAnchor(doc, label, "bottom_right");
+        assertFalse(EditorRules.fillsCell(label));
+        assertEquals("bottom_right", label.layout().get("anchor"));
+
+        UiNode plain = table.findById("b");
+        EditorRules.setFillCell(plain, false);
+        assertEquals("center_left", plain.layout().get("anchor"));
+    }
+
+    @Test
     void cellsFollowTheSamePlacementAsTheLayout() {
         UiNode table = table();
         assertEquals(new Cell(1, 0, 1, 1), EditorRules.cells(table).get(table.findById("b")));

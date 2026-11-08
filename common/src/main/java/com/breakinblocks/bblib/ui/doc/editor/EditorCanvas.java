@@ -813,7 +813,7 @@ public class EditorCanvas extends Panel {
         if (left && selected != null && !editor.isGroup() && !Modifiers.ctrl() && !Modifiers.shift()) {
             int[] handle = handleAt(selected, lx, ly);
             Rect r = handle == null ? null : rectOf(selected);
-            if (handle != null && r != null && cellParentOf(selected) != null) {
+            if (handle != null && r != null && cellParentOf(selected) != null && !Modifiers.alt()) {
                 drag = new Drag(Mode.SPAN, selected, handle[0], handle[1], lx, ly, 0, 0, 0, 0, 1);
                 drag.currentX = lx;
                 drag.currentY = ly;
