@@ -11,8 +11,10 @@ import com.breakinblocks.bblib.ui.doc.UiNode;
 import com.breakinblocks.bblib.ui.doc.WidgetTypes;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
+import com.breakinblocks.bblib.ui.layout.TableLayout;
 import com.breakinblocks.bblib.ui.widget.Checkbox;
 import com.breakinblocks.bblib.ui.widget.FormRows;
+import com.breakinblocks.bblib.ui.widget.FormWindow;
 import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.Label;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
@@ -114,6 +116,30 @@ class UiDocumentTest {
         FormRows rows = ui.get("form", FormRows.class);
         assertEquals(List.of(FormRows.Kind.SECTION, FormRows.Kind.ROW, FormRows.Kind.FULL), rows.entries().stream().map(FormRows.Entry::kind).toList());
         assertNotNull(rows.labelOf(ui.find("name")));
+    }
+
+    @Test
+    void formWindowsPutChildrenInTheirMainArea() {
+        UiNode node = new UiNode("formwindow").id("form").prop("title", "Settings").prop("layout", "table").prop("columns", 2)
+                .prop("columnSizes", "auto, *").prop("padding", 3).prop("bottomBar", false).prop("closeButton", true)
+                .child(new UiNode("label").id("caption"))
+                .child(new UiNode("textfield").id("name"));
+        BuiltUi ui = UiLayouts.build(new UiDocument("Form", 200, 100, node));
+        FormWindow form = ui.get("form", FormWindow.class);
+        assertSame(form.main(), ui.find("name").parent());
+        assertSame(form.main(), ui.contentOf(node));
+        assertInstanceOf(TableLayout.class, form.main().layoutStrategy());
+        assertEquals(3, form.main().padding().left());
+        assertFalse(form.bottom().isVisible());
+        assertSame(ui.find("caption"), form.main().children().get(0));
+    }
+
+    @Test
+    void contentOfPlainContainersIsTheWidgetItself() {
+        UiNode node = new UiNode("panel").id("panel").child(new UiNode("label").id("inner"));
+        BuiltUi ui = UiLayouts.build(new UiDocument("Panel", 100, 100, node));
+        assertSame(ui.find("panel"), ui.contentOf(node));
+        assertNull(ui.contentOf(node.children().get(0)));
     }
 
     @Test

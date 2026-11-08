@@ -186,7 +186,7 @@ public class EditorCanvas extends Panel {
             walk(ui.document().root(), new ArrayList<>(), (path, node) -> {
                 Widget widget = ui.widgetOf(node);
                 if (widget instanceof TabPanel tabPanel) tabs.put(List.copyOf(path), tabPanel.selectedIndex());
-                if (widget instanceof ScrollPanel scroll) scrolls.put(List.copyOf(path), scroll.offset());
+                if (ui.contentOf(node) instanceof ScrollPanel scroll) scrolls.put(List.copyOf(path), scroll.offset());
             });
         }
         clear();
@@ -215,7 +215,7 @@ public class EditorCanvas extends Panel {
                 Integer tab = tabs.get(path);
                 if (tab != null && widget instanceof TabPanel tabPanel && tab < tabPanel.tabs().size()) tabPanel.select(tab);
                 Integer offset = scrolls.get(path);
-                if (offset != null && widget instanceof ScrollPanel scroll) scroll.setOffset(offset);
+                if (offset != null && built.contentOf(node) instanceof ScrollPanel scroll) scroll.setOffset(offset);
             });
         }
         if (hoverNode != null && !EditorRules.contains(doc.root(), hoverNode)) hoverNode = null;
@@ -316,7 +316,8 @@ public class EditorCanvas extends Panel {
     @Nullable
     private Panel cellPanel(UiNode table) {
         if (ui == null) return null;
-        return ui.widgetOf(table) instanceof Panel panel && panel.layoutStrategy() instanceof CellLayout ? panel : null;
+        Panel panel = ui.contentOf(table);
+        return panel != null && panel.layoutStrategy() instanceof CellLayout ? panel : null;
     }
 
     private static CellLayout.Tracks tracksOf(Panel panel) {
@@ -469,7 +470,8 @@ public class EditorCanvas extends Panel {
 
     @Nullable
     Rect contentAreaOf(UiNode parent) {
-        if (ui == null || !(ui.widgetOf(parent) instanceof Panel panel)) return null;
+        Panel panel = ui == null ? null : ui.contentOf(parent);
+        if (panel == null) return null;
         Size content = panel.contentSize();
         return new Rect(0, 0, content.w(), content.h());
     }
@@ -516,7 +518,8 @@ public class EditorCanvas extends Panel {
     private void paintGuides(UiGraphics g) {
         if (drag == null || !drag.started || drag.guideParent == null || ui == null) return;
         Rect parent = rectOf(drag.guideParent);
-        if (parent == null || !(ui.widgetOf(drag.guideParent) instanceof Panel panel)) return;
+        Panel panel = ui.contentOf(drag.guideParent);
+        if (parent == null || panel == null) return;
         int color = g.color(ColorToken.POSITIVE);
         for (int x : drag.guidesX) {
             g.vLine((int) Math.round(panel.toScreenX(panel.childToLocalX(x))) - screenX(), parent.y(), parent.bottom(), color);
@@ -584,7 +587,7 @@ public class EditorCanvas extends Panel {
             if (cell != null) return EditorRules.Drop.cell(parent, rest.size(), cell[0], cell[1]);
             return parent.children().containsAll(moving) && !moving.isEmpty() ? null : EditorRules.Drop.into(parent, rest.size());
         }
-        if ((layout.equals("absolute") || layout.equals("anchor")) && ui.widgetOf(parent) instanceof Panel panel) {
+        if ((layout.equals("absolute") || layout.equals("anchor")) && ui.contentOf(parent) instanceof Panel panel) {
             int x = (int) Math.round(panel.toChildX(panel.fromScreenX(lx - grabX + screenX())));
             int y = (int) Math.round(panel.toChildY(panel.fromScreenY(ly - grabY + screenY())));
             return EditorRules.Drop.at(parent, rest.size(), snap(x), snap(y));

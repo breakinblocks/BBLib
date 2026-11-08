@@ -27,6 +27,8 @@ public final class WidgetType<W extends Widget> {
     private final BiConsumer<W, UiNode> after;
     @Nullable
     private final ChildAdder<W> adder;
+    @Nullable
+    private final Function<W, Panel> content;
     private final boolean container;
     private final int defaultWidth;
     private final int defaultHeight;
@@ -41,6 +43,7 @@ public final class WidgetType<W extends Widget> {
         this.childLayout = List.copyOf(builder.childLayout);
         this.after = builder.after;
         this.adder = builder.adder;
+        this.content = builder.content;
         this.container = builder.container;
         this.defaultWidth = builder.defaultWidth;
         this.defaultHeight = builder.defaultHeight;
@@ -108,9 +111,16 @@ public final class WidgetType<W extends Widget> {
     public void addChild(Widget parent, Widget child, UiNode childNode, LayoutData data) {
         if (adder != null) {
             adder.add((W) parent, child, childNode, data);
-        } else if (parent instanceof Panel panel) {
-            panel.add(child, data);
+            return;
         }
+        Panel panel = content(parent);
+        if (panel != null) panel.add(child, data);
+    }
+
+    @Nullable
+    public Panel content(Widget widget) {
+        if (content != null && widgetClass.isInstance(widget)) return content.apply(widgetClass.cast(widget));
+        return widget instanceof Panel panel ? panel : null;
     }
 
     public static final class Builder<W extends Widget> {
@@ -125,6 +135,8 @@ public final class WidgetType<W extends Widget> {
         private BiConsumer<W, UiNode> after;
         @Nullable
         private ChildAdder<W> adder;
+        @Nullable
+        private Function<W, Panel> content;
         private boolean container;
         private int defaultWidth = 60;
         private int defaultHeight = 14;
@@ -174,6 +186,12 @@ public final class WidgetType<W extends Widget> {
 
         public Builder<W> container() {
             this.container = true;
+            return this;
+        }
+
+        public Builder<W> content(Function<W, Panel> content) {
+            this.container = true;
+            this.content = content;
             return this;
         }
 

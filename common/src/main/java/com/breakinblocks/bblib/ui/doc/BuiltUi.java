@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.doc;
 
+import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Widget;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,6 +59,15 @@ public final class BuiltUi {
     @Nullable
     public Widget widgetOf(UiNode node) {
         return widgetsByNode.get(node);
+    }
+
+    @Nullable
+    public Panel contentOf(UiNode node) {
+        Widget widget = widgetsByNode.get(node);
+        if (widget == null) return null;
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        if (type != null) return type.content(widget);
+        return widget instanceof Panel panel ? panel : null;
     }
 
     @Nullable

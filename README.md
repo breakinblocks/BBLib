@@ -396,6 +396,7 @@ Each node has a `type`, an optional `id`, `props` for the widget, `layout` for h
 | Type | Properties |
 | --- | --- |
 | `panel`, `scroll`, `window` | `layout` (`absolute`, `anchor`, `vertical`, `horizontal`, `grid`, `table`, `flow`), `gap`, `columns`, `rows`, `columnSizes` and `rowSizes` (tables only, such as `"auto, *, 40"`), `cellWidth`, `cellHeight`, `mainAlign`, `crossAlign`, `fillCross`, `padding`, `chrome`, `header`; windows add `title`, `closable`, `collapsible`, `draggable`, `resizable` |
+| `formwindow` | a `FormWindow` with its title bar and Accept and Cancel bar: `title`, `closeButton`, `searchBox`, `bottomBar`, `acceptText`, `cancelText`, plus the panel `layout` fields and `padding`, which apply to the scrolling `main()` area that holds the children |
 | `tabs` | children are pages; each child's `layout.tab` is its title |
 | `form` | a `FormRows`: `gap`, `rowHeight`, `labelWidth`; a child's `layout.label` makes it a labelled row, `section` children become headers, anything else is a full-width row |
 | `label`, `text`, `section` | `text`, `color` (`#RRGGBB` or `#AARRGGBB`), `style` (`normal`, `dim`, `title`, `header`), `align`, `shadow` |
@@ -429,7 +430,9 @@ public class SettingsScreen extends LayoutScreen {
 }
 ```
 
-`UiLayouts.get(id)` returns a copy of a document and `UiLayouts.build(document)` or `UiLayouts.builder(document)` builds it anywhere, not only in a screen. `BuiltUi` finds widgets by id (`get(id, Type.class)` or `find(id)`) and maps between nodes and widgets. `override(id, factory)` swaps in a widget the layout cannot describe, such as one reading live data; it still takes the node's position and layout. Mods add their own widget types with `WidgetTypes.register(WidgetType.builder("mymod:gauge", Gauge.class, node -> new Gauge()).prop(...).build())`. In a development environment `/bblib ui list` lists the known layouts and `/bblib ui open <id>` opens one.
+When the root of the layout is a `formwindow`, Accept and Cancel close the screen and Escape runs Cancel. Set your own handlers in `onBuilt`, for example `ui.get("root", FormWindow.class).onAccept(this::save)`, and call `close()` from them when the screen should close.
+
+`UiLayouts.get(id)` returns a copy of a document and `UiLayouts.build(document)` or `UiLayouts.builder(document)` builds it anywhere, not only in a screen. `BuiltUi` finds widgets by id (`get(id, Type.class)` or `find(id)`) and maps between nodes and widgets. `override(id, factory)` swaps in a widget the layout cannot describe, such as one reading live data; it still takes the node's position and layout. Mods add their own widget types with `WidgetTypes.register(WidgetType.builder("mymod:gauge", Gauge.class, node -> new Gauge()).prop(...).build())`. A container type whose children go in an inner panel names it with `.content(MyWidget::body)`; the builder adds children there, `BuiltUi.contentOf(node)` returns it, and the editor uses it for drops, cell lines and guides. In a development environment `/bblib ui list` lists the known layouts and `/bblib ui open <id>` opens one.
 
 `JavaExporter.export(document)` turns a layout into Java source: the imports it needs and a `buildName()` method that creates each widget as its own variable with one statement per property, then adds it to its parent. Use it to move a screen from JSON into code once the design settles. Mod widget types get an export with `JavaExporter.register("mymod:gauge", template)`; without one they export as a placeholder label.
 
@@ -454,6 +457,8 @@ The Arrange menu, also in the right-click menu, works on widgets in an absolute 
 The property panel shows only the fields a widget's layout uses: `columns` and `rows` for grids and tables, `columnSizes` and `rowSizes` for tables, `cellWidth` and `cellHeight` for grids, the align fields for vertical and horizontal panels, `gap` where it applies, and `x` and `y` under absolute parents. Hiding a field does not remove its stored value.
 
 Ctrl+click toggles a widget in the selection and Shift+click adds one, on the canvas and in the structure list. Shift+dragging from an empty part of a container selects the children the box touches. Moving, nudging, copying, cutting, duplicating, deleting and reordering all act on the whole selection; resizing and wrapping work on one widget at a time.
+
+Form window in the palette's Containers adds a `FormWindow`. Its children go in the scrolling area between the title and the Accept and Cancel bar, and its `layout`, `gap` and `padding` apply to that area. Right-click a window, or use the Edit menu, and pick Convert to form window to turn an existing window into one, or Convert to window to go back. Conversion keeps the title, layout and children and drops the properties the other type does not have, such as `resizable` or `acceptText`. It is one undo step.
 
 Table... in the palette and the Insert menu asks for a column and row count and adds a table. Two columns start as `auto, *`, which suits a label and a field, and other counts start with equal columns. The canvas draws cell lines on the selected or hovered table or grid:
 

@@ -749,6 +749,24 @@ public final class EditorRules {
         }
     }
 
+    @Nullable
+    public static String convertedWindowType(UiNode node) {
+        return switch (node.type()) {
+            case "window" -> "formwindow";
+            case "formwindow" -> "window";
+            default -> null;
+        };
+    }
+
+    public static boolean convertWindow(UiNode node) {
+        String target = convertedWindowType(node);
+        if (target == null) return false;
+        Set<String> dropped = target.equals("formwindow") ? WidgetTypes.WINDOW_ONLY : WidgetTypes.FORM_WINDOW_ONLY;
+        for (String key : dropped) node.prop(key, null);
+        node.type(target);
+        return true;
+    }
+
     public static boolean inCell(UiDocument doc, UiNode node) {
         if (node == doc.root()) return false;
         UiNode parent = doc.root().parentOf(node);
