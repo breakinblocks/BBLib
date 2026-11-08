@@ -745,7 +745,34 @@ public final class EditorRules {
         } else {
             if (width) node.layout("width", w);
             if (height) node.layout("height", h);
+            if (inCell(doc, node)) node.layout("fill", null);
         }
+    }
+
+    public static boolean inCell(UiDocument doc, UiNode node) {
+        if (node == doc.root()) return false;
+        UiNode parent = doc.root().parentOf(node);
+        return parent != null && isCellContainer(parent);
+    }
+
+    public static boolean fillsCell(UiNode node) {
+        return PropertySpec.asBool(node.layout().get("fill"));
+    }
+
+    public static void setFillCell(UiNode node, boolean fill) {
+        if (fill) {
+            node.layout("fill", true);
+            node.layout("width", null);
+            node.layout("height", null);
+        } else {
+            node.layout("fill", null);
+            if (!node.layout().containsKey("anchor")) node.layout("anchor", "center_left");
+        }
+    }
+
+    public static void setAnchor(UiDocument doc, UiNode node, String anchor) {
+        node.layout("anchor", anchor);
+        if (inCell(doc, node)) node.layout("fill", null);
     }
 
     public static List<Integer> pathOf(UiNode root, UiNode node) {

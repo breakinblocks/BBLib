@@ -118,8 +118,20 @@ final class PropertyEditor {
             }
             if (!specs.isEmpty()) {
                 form.section("Layout (" + layout + ")");
+                boolean cell = EditorRules.isCellContainer(parent);
                 for (PropertySpec<?> spec : specs) {
-                    form.row(label(spec.name()), field(spec, node.layout().get(spec.name()), v -> editor.setValue(node, spec, v, true)));
+                    Object current = node.layout().get(spec.name());
+                    if (spec.name().equals("anchor")) {
+                        String value = PropertySpec.asString(current != null ? current : spec.defaultValue());
+                        AnchorPicker picker = new AnchorPicker(value, v -> editor.pickAnchor(node, v)).dimmed(cell && EditorRules.fillsCell(node));
+                        form.row(label(spec.name()), picker);
+                        continue;
+                    }
+                    if (cell && spec.name().equals("fill")) {
+                        form.row(label(spec.name()), field(spec, current, v -> editor.setFillCell(node, PropertySpec.asBool(v))));
+                        continue;
+                    }
+                    form.row(label(spec.name()), field(spec, current, v -> editor.setValue(node, spec, v, true)));
                 }
             }
         }

@@ -456,7 +456,10 @@ Table... in the palette and the Insert menu asks for a column and row count and 
 
 - Click an empty cell, then pick a widget from the palette or paste, to place it in that cell. Extra pasted widgets take the next free cells, and the table adds rows if it runs out.
 - Drag a widget to another cell to move it. Two single-cell widgets swap. A red cell means the widget does not fit there. A widget or group dragged in from elsewhere takes the highlighted cell, the next free one if that is occupied, and the table adds rows if it runs out.
-- The right and bottom handles change `columnSpan` and `rowSpan`, stopping at the table's edge or at another widget. Widen a widget and it also gets `fill`. Exact pixel sizes are still in the property panel.
+- The right and bottom handles change `columnSpan` and `rowSpan`, stopping at the table's edge or at another widget. Widen a widget and it also gets `fill`.
+- Alt+drag the same handles to size the widget inside its cell instead. That writes `width` and `height` and turns `fill` off. Exact pixel sizes are also in the property panel.
+- F, or Fill cell in the Edit menu and the right-click menu, makes the selected widgets fill their cells, and pressing it again puts them back at their natural size. Filling clears any `width` and `height`.
+- The `anchor` field of a cell's widget is a 3 by 3 picker for where it sits in the cell. Picking a spot turns `fill` off, and the picker is dimmed while the widget fills its cell.
 - In a table, drag a line between rows or columns to resize them, and Shift turns off the 4 pixel snapping. A `*` track next to a line keeps filling the space: between two `*` tracks the line moves their shares, and otherwise the track that is not `*` gets a fixed size. Lines hidden behind a widget that spans them can't be grabbed there, and grids have no draggable lines because their cells are all one size. Each drag is one undo step, and Esc cancels it.
 - Right-click a cell or a widget in it to insert or delete its row or column. Deleting removes the widgets that sit only in that track, and undo brings them back. In a table the same menu sets the track to fit its content, fill the spare space or use a fixed size.
 
@@ -469,6 +472,7 @@ The first edit by cell writes explicit `column` and `row` values to every child 
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D, Delete | cut, copy, paste, duplicate, delete the selection |
 | Ctrl+A | select the selected widget and its siblings, or the root's children when the root is selected |
 | Alt+Up, Alt+Down | move the selection among its siblings |
+| F | toggle `fill` for the selected widgets in table or grid cells |
 | Ctrl+=, Ctrl+-, Ctrl+0 | zoom in, zoom out, reset the view |
 | P, Esc | enter and leave preview mode |
 | Esc during a drag | cancel the drag |

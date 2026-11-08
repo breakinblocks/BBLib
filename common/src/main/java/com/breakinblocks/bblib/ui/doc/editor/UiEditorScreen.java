@@ -336,6 +336,7 @@ public class UiEditorScreen extends BBScreen {
                         MenuItem.separator(),
                         MenuItem.of(Component.literal("Move up  Alt+Up"), () -> moveSelected(-1)).enabled(canEditSelected()),
                         MenuItem.of(Component.literal("Move down  Alt+Down"), () -> moveSelected(1)).enabled(canEditSelected()),
+                        MenuItem.of(Component.literal((fillsCell() ? "> " : "") + "Fill cell  F"), this::toggleFillCell).enabled(canFillCell()),
                         MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(canEditSelected() && !isGroup()),
                         MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(canEditSelected())))
                 .menu("Insert", () -> insertItems(null))
@@ -887,6 +888,49 @@ public class UiEditorScreen extends BBScreen {
         if (selected == table) setTargetCell(new CellTarget(table, 0, 0));
     }
 
+    private List<UiNode> cellMembers() {
+        List<UiNode> members = new ArrayList<>();
+        for (UiNode node : isGroup() ? group() : selected == null ? List.<UiNode>of() : List.of(selected)) {
+            if (EditorRules.inCell(document, node)) members.add(node);
+        }
+        return members;
+    }
+
+    private boolean canFillCell() {
+        return !cellMembers().isEmpty();
+    }
+
+    private boolean fillsCell() {
+        List<UiNode> members = cellMembers();
+        return !members.isEmpty() && members.stream().allMatch(EditorRules::fillsCell);
+    }
+
+    private void toggleFillCell() {
+        List<UiNode> members = cellMembers();
+        if (members.isEmpty()) {
+            message("Select a widget inside a table or grid cell");
+            return;
+        }
+        boolean fill = !fillsCell();
+        recordUndo(null);
+        for (UiNode node : members) EditorRules.setFillCell(node, fill);
+        documentChanged(true);
+        message(fill ? "Fills its cell" : "Natural size, Alt+drag a handle to size it in the cell");
+    }
+
+    void setFillCell(UiNode node, boolean fill) {
+        recordUndo(null);
+        EditorRules.setFillCell(node, fill);
+        documentChanged(false);
+        propertiesStale = true;
+    }
+
+    void pickAnchor(UiNode node, String anchor) {
+        boolean filled = EditorRules.inCell(document, node) && EditorRules.fillsCell(node);
+        editNode(node, "layout:anchor", () -> EditorRules.setAnchor(document, node, anchor), false);
+        if (filled) propertiesStale = true;
+    }
+
     void setSpan(UiNode table, UiNode node, int columns, int rows) {
         recordUndo(null);
         EditorRules.setSpan(table, node, columns, rows);
@@ -1090,6 +1134,7 @@ public class UiEditorScreen extends BBScreen {
         items.add(MenuItem.separator());
         items.add(MenuItem.of(Component.literal("Move up"), () -> moveSelected(-1)).enabled(editable));
         items.add(MenuItem.of(Component.literal("Move down"), () -> moveSelected(1)).enabled(editable));
+        if (canFillCell()) items.add(MenuItem.of(Component.literal((fillsCell() ? "> " : "") + "Fill cell  F"), this::toggleFillCell));
         items.add(MenuItem.of(Component.literal("Wrap in panel"), this::wrapInPanel).enabled(editable && !isGroup()));
         items.add(MenuItem.of(Component.literal("Select parent"), this::selectParent).enabled(editable));
         items.add(MenuItem.of(Component.literal("Select all"), this::selectAll));
@@ -1339,6 +1384,10 @@ public class UiEditorScreen extends BBScreen {
         }
         if (key == InputConstants.KEY_DELETE && !canvas.isPreviewing()) {
             delete();
+            return true;
+        }
+        if (key == InputConstants.KEY_F && !canvas.isPreviewing()) {
+            toggleFillCell();
             return true;
         }
         if (key == InputConstants.KEY_P && (!canvas.isPreviewing() || focused == null || !isInside(focused, canvas))) {

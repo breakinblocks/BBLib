@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added Alt+drag on the handles of a widget in a table or grid cell, which sizes the widget inside the cell instead of changing its span.
+- Added Fill cell to the UI editor's Edit and right-click menus, with the F key, to switch the selected cell widgets between filling their cells and their natural size.
+- Replaced the `anchor` dropdown in the UI editor's property panel with a 3 by 3 picker. For widgets in cells, picking an anchor or sizing the widget turns `fill` off, and ticking `fill` clears `width` and `height`.
+
 ## 1.0.3 for Minecraft 1.21.1
 
 - Added multi-select to the UI editor: Ctrl+click, Shift+click, Shift+drag box selection and Ctrl+A. Moving, nudging, copying, duplicating, deleting and reordering act on the whole selection, and undo restores it.
