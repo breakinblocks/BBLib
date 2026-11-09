@@ -324,6 +324,10 @@ public final class JavaExporter {
                 (v, n, c, o) -> {
                     if (PropertySpec.asBool(n.prop("checked"))) o.add(v + ".setChecked(true);");
                 }));
+        register("toggle", simple("ToggleButton", W + "ToggleButton", (n, c) -> "new ToggleButton(" + c.text(n.props().getOrDefault("label", "Toggle")) + ")",
+                (v, n, c, o) -> {
+                    if (PropertySpec.asBool(n.prop("on"))) o.add(v + ".initial(true);");
+                }));
         register("slider", simple("Slider", W + "Slider", (n, c) -> "new Slider(" + doubleLiteral(n.props().getOrDefault("min", 0)) + ", "
                 + doubleLiteral(n.props().getOrDefault("max", 1)) + ")", (v, n, c, o) -> {
             if (n.props().containsKey("step")) o.add(v + ".step(" + doubleLiteral(n.prop("step")) + ");");

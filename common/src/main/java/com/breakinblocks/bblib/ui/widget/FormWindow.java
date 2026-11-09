@@ -10,6 +10,7 @@ import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Insets;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.TextUtil;
@@ -50,6 +51,7 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
     private boolean showValidationMessage = true;
     private boolean validating;
     private boolean accepting;
+    private boolean built;
 
     public FormWindow(Component title) {
         chrome(Chrome.WINDOW);
@@ -77,6 +79,13 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
         add(top);
         add(main);
         add(bottom);
+        built = true;
+    }
+
+    @Override
+    public <T extends Widget> T add(T child) {
+        if (!built) return super.add(child);
+        return main.add(child);
     }
 
     public Panel top() {
@@ -316,7 +325,8 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
 
     @Override
     protected void onLayout() {
-        Rect c = contentRect();
+        Size size = contentSize();
+        Rect c = new Rect(0, 0, size.w(), size.h());
         int th = effectiveTopHeight();
         int bh = bottomHeight();
         top.setBounds(new Rect(c.x(), c.y(), c.w(), th));

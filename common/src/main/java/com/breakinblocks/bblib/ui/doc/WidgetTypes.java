@@ -32,6 +32,7 @@ import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.widget.TextArea;
 import com.breakinblocks.bblib.ui.widget.TextBlock;
 import com.breakinblocks.bblib.ui.widget.TextField;
+import com.breakinblocks.bblib.ui.widget.ToggleButton;
 import com.breakinblocks.bblib.ui.widget.Window;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -298,6 +299,11 @@ public final class WidgetTypes {
                 .prop(PropertySpec.info("label", Kind.TEXT, "Checkbox"))
                 .prop(PropertySpec.of("checked", Kind.BOOL, false, (w, v) -> w.setChecked(PropertySpec.asBool(v))))
                 .defaultSize(80, 12).build());
+        register(WidgetType.builder("toggle", ToggleButton.class, node -> new ToggleButton(label(node, "label", "Toggle")))
+                .displayName("Toggle button").category("Controls")
+                .prop(PropertySpec.info("label", Kind.TEXT, "Toggle"))
+                .prop(PropertySpec.of("on", Kind.BOOL, false, (w, v) -> w.initial(PropertySpec.asBool(v))))
+                .defaultSize(60, 14).build());
         register(WidgetType.builder("slider", Slider.class, node -> new Slider(
                         node.props().containsKey("min") ? PropertySpec.asDouble(node.prop("min")) : 0,
                         node.props().containsKey("max") ? PropertySpec.asDouble(node.prop("max")) : 1))

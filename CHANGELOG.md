@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Fixed `TabPanel` measuring itself from its children's last bounds and leaving out its tab strip, which made a tab panel without a fixed height shrink on each layout pass until its tabs could not be clicked.
+- Made `FormWindow.add(...)` put the widget in `main()`. Before, a widget added to the form itself was placed at the top left corner, over the title bar.
+- Fixed `FormWindow` applying its border inset twice, which pushed the title bar and main area 2 pixels down and the bottom bar 2 pixels past the window's edge.
+- Added a `toggle` type to UI layouts and a Toggle button entry to the UI editor's palette, with `label` and `on`. `JavaExporter` writes it as a `ToggleButton`.
+- Made `ToggleButton` show its pressed state without needing `bind`, `onToggle` or `initial` first.
+
 ## 1.0.4 for Minecraft 1.21.1
 
 - Added Alt+drag on the handles of a widget in a table or grid cell, which sizes the widget inside the cell instead of changing its span.
