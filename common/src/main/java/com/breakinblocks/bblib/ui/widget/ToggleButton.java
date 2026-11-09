@@ -19,6 +19,7 @@ public class ToggleButton extends Button {
     public ToggleButton(Component label) {
         super(label);
         this.state = () -> localState;
+        selectedWhen(this::isOn);
         onPress(b -> toggle());
     }
 

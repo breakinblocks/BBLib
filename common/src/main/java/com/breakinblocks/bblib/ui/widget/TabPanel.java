@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.layout.AnchorLayout;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
@@ -100,6 +101,20 @@ public class TabPanel extends Panel {
     @Override
     public Rect contentRect() {
         return super.contentRect().splitTop(stripHeight);
+    }
+
+    @Override
+    protected Size measure() {
+        int w = 0;
+        int h = 0;
+        for (Tab tab : tabs) {
+            Size size = tab.content().preferredSize();
+            w = Math.max(w, size.w());
+            h = Math.max(h, size.h());
+        }
+        int inset = chromeInset();
+        return new Size(Math.round(w * scale()) + padding().horizontal() + inset * 2,
+                Math.round(h * scale()) + padding().vertical() + inset * 2 + headerHeightEstimate() + stripHeight);
     }
 
     private List<Rect> tabRects() {
