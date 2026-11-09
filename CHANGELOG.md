@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.5 for Minecraft 26.1.2
 
 - Fixed `TabPanel` measuring itself from its children's last bounds and leaving out its tab strip, which made a tab panel without a fixed height shrink on each layout pass until its tabs could not be clicked.
 - Made `FormWindow.add(...)` put the widget in `main()`. Before, a widget added to the form itself was placed at the top left corner, over the title bar.
