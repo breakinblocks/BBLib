@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge and Fabric 1.21.1 (Java 21). It exist
 - JEI hooks so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - Menu helpers: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.5`. Loader jars are `bblib-neoforge-1.21.1-1.0.5.jar` and `bblib-fabric-1.21.1-1.0.5.jar`.
+Version scheme is `<minecraft>-<mod>`, currently `1.21.1-1.0.6`. Loader jars are `bblib-neoforge-1.21.1-1.0.6.jar` and `bblib-fabric-1.21.1-1.0.6.jar`.
 
 ## Adding it to a mod
 
@@ -18,9 +18,9 @@ repositories {
 }
 dependencies {
     // NeoForge module:
-    implementation "com.breakinblocks.bblib:bblib-neoforge:1.21.1-1.0.5"
+    implementation "com.breakinblocks.bblib:bblib-neoforge:1.21.1-1.0.6"
     // Fabric module (Loom):
-    // modImplementation "com.breakinblocks.bblib:bblib-fabric:1.21.1-1.0.5"
+    // modImplementation "com.breakinblocks.bblib:bblib-fabric:1.21.1-1.0.6"
 }
 ```
 

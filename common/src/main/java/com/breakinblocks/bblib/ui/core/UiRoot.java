@@ -374,12 +374,31 @@ public class UiRoot extends Panel {
         g.popTransform();
     }
 
+    @Nullable
+    private Layer pointerLayer(double lx, double ly) {
+        Layer top = topLayer();
+        if (top == null || !top.contextMenu()) return top;
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            Layer layer = layers.get(i);
+            if (!layer.contextMenu()) break;
+            Widget widget = layer.widget();
+            if (widget.isVisible() && widget.contains(toChildX(lx) - widget.x(), toChildY(ly) - widget.y())) return layer;
+        }
+        return top;
+    }
+
     @Override
     public void updateHover(double lx, double ly) {
         lastMouseX = lx;
         lastMouseY = ly;
-        Layer top = topLayer();
+        Layer top = pointerLayer(lx, ly);
         if (top != null) {
+            for (Layer layer : layers) {
+                if (layer != top && layer.contextMenu() && layer.widget().isHovered()) {
+                    layer.widget().setHovered(false);
+                    if (layer.widget() instanceof Panel panel) panel.clearHover();
+                }
+            }
             Widget widget = top.widget();
             double cx = toChildX(lx) - widget.x();
             double cy = toChildY(ly) - widget.y();
@@ -399,15 +418,17 @@ public class UiRoot extends Panel {
         super.updateHover(lx, ly);
     }
 
-    private boolean topLayerHovered() {
-        Layer top = topLayer();
-        return top != null && top.widget().isHovered();
+    @Nullable
+    private Layer hoveredLayer() {
+        Layer layer = pointerLayer(lastMouseX, lastMouseY);
+        return layer != null && layer.widget().isHovered() ? layer : null;
     }
 
     @Nullable
     public CursorType requestedCursor() {
-        if (topLayerHovered()) {
-            return topLayer().widget().cursor();
+        Layer hovered = hoveredLayer();
+        if (hovered != null) {
+            return hovered.widget().cursor();
         }
         if (modalActive()) return null;
         return cursor();
@@ -415,8 +436,9 @@ public class UiRoot extends Panel {
 
     @Override
     public Optional<PositionedIngredient> ingredientUnderMouse() {
-        if (topLayerHovered()) {
-            return topLayer().widget().ingredientUnderMouse();
+        Layer hovered = hoveredLayer();
+        if (hovered != null) {
+            return hovered.widget().ingredientUnderMouse();
         }
         if (modalActive()) return Optional.empty();
         return super.ingredientUnderMouse();
@@ -446,7 +468,7 @@ public class UiRoot extends Panel {
 
     @Nullable
     private Widget resolveHit(double lx, double ly) {
-        Layer top = topLayer();
+        Layer top = pointerLayer(lx, ly);
         if (top != null) {
             Widget widget = top.widget();
             double cx = toChildX(lx) - widget.x();
@@ -461,7 +483,7 @@ public class UiRoot extends Panel {
     }
 
     private boolean layerMouseClicked(double lx, double ly, int button) {
-        Layer top = topLayer();
+        Layer top = pointerLayer(lx, ly);
         if (top == null) return false;
         Widget widget = top.widget();
         double cx = toChildX(lx) - widget.x();
@@ -529,7 +551,7 @@ public class UiRoot extends Panel {
             widget.mouseReleased(cx, cy, button);
             return true;
         }
-        Layer top = topLayer();
+        Layer top = pointerLayer(lx, ly);
         if (top != null) {
             Widget widget = top.widget();
             double cx = toChildX(lx) - widget.x();
@@ -560,7 +582,7 @@ public class UiRoot extends Panel {
     public boolean handleMouseScrolled(double screenX, double screenY, double scrollX, double scrollY) {
         double lx = screenX - x();
         double ly = screenY - y();
-        Layer top = topLayer();
+        Layer top = pointerLayer(lx, ly);
         if (top != null) {
             Widget widget = top.widget();
             double cx = toChildX(lx) - widget.x();
