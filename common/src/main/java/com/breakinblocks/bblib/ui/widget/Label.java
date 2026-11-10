@@ -1,12 +1,15 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextLinks;
 import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.IntSupplier;
@@ -25,6 +28,12 @@ public class Label extends Widget {
     private boolean shrinkToFit;
     private float scale = 1f;
     private boolean header;
+    private double mouseX = -1;
+    private double mouseY = -1;
+    private int textX;
+    private int textY;
+    private float textScale = 1f;
+    private boolean styled;
 
     public Label(Component text) {
         this.text = () -> text;
@@ -128,6 +137,32 @@ public class Label extends Widget {
         return new Size(w, Math.max(h, height()));
     }
 
+    @Nullable
+    private Style styleAt(double lx, double ly) {
+        if (!styled) return null;
+        double ty = (ly - textY) / textScale;
+        if (ty < 0 || ty >= TextUtil.font().lineHeight) return null;
+        Component component = text.get();
+        return component == null ? null : TextLinks.styleAt(component, (lx - textX) / textScale);
+    }
+
+    @Override
+    protected void onMouseMoved(double lx, double ly) {
+        mouseX = lx;
+        mouseY = ly;
+    }
+
+    @Override
+    @Nullable
+    public CursorType cursor() {
+        return isHovered() && TextLinks.isLink(styleAt(mouseX, mouseY)) ? CursorType.HAND : null;
+    }
+
+    @Override
+    protected boolean onMouseClicked(double lx, double ly, int button) {
+        return button == 0 && TextLinks.click(styleAt(lx, ly));
+    }
+
     protected int resolveColor(UiGraphics g) {
         if (!isEnabled()) return g.color(ColorToken.TEXT_DISABLED);
         return color != null ? color.getAsInt() : g.color(colorToken);
@@ -156,6 +191,14 @@ public class Label extends Widget {
         int drawH = Math.round(textHeight * effectiveScale);
         int x = horizontal.offset(width() > 0 ? width() : drawW, drawW);
         int y = vertical.offset(height() > 0 ? height() : drawH, drawH);
+        textX = x;
+        textY = y;
+        textScale = effectiveScale;
+        styled = rendered == null;
+        if (isHovered()) {
+            Component tip = TextLinks.tooltip(styleAt(mouseX, mouseY));
+            if (tip != null) g.tooltip(tip);
+        }
         if (effectiveScale != 1f) {
             g.pushTransform(x, y, effectiveScale);
             if (rendered != null) {

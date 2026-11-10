@@ -467,6 +467,15 @@ public class UiRoot extends Panel {
     }
 
     @Nullable
+    private static Widget inputTarget(@Nullable Widget hit) {
+        Widget target = hit;
+        for (Widget w = hit == null ? null : hit.parent(); w != null; w = w.parent()) {
+            if (w instanceof Panel panel && !panel.passesInputToChildren()) target = panel;
+        }
+        return target;
+    }
+
+    @Nullable
     private Widget resolveHit(double lx, double ly) {
         Layer top = pointerLayer(lx, ly);
         if (top != null) {
@@ -512,7 +521,7 @@ public class UiRoot extends Panel {
         double ly = screenY - y();
         lastMouseX = lx;
         lastMouseY = ly;
-        Widget hit = resolveHit(lx, ly);
+        Widget hit = inputTarget(resolveHit(lx, ly));
         long now = Util.getMillis();
         if (hit != null && hit == lastPressWidget && button == lastPressButton && now - lastPressTime <= DOUBLE_CLICK_MILLIS) {
             double hx = hit.fromScreenX(screenX);

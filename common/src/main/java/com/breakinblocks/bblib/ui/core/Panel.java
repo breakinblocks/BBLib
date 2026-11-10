@@ -513,10 +513,15 @@ public class Panel extends Widget {
         return child.mouseDoubleClicked(cx, cy, button);
     }
 
+    public boolean passesInputToChildren() {
+        return true;
+    }
+
     @Override
     public void collectFocusable(List<Widget> out) {
         if (!isInteractive()) return;
         super.collectFocusable(out);
+        if (!passesInputToChildren()) return;
         for (Widget child : children) {
             child.collectFocusable(out);
         }

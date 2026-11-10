@@ -19,6 +19,8 @@ import com.breakinblocks.bblib.ui.widget.IntField;
 import com.breakinblocks.bblib.ui.widget.Label;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.widget.TextField;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -116,6 +118,18 @@ class UiDocumentTest {
         FormRows rows = ui.get("form", FormRows.class);
         assertEquals(List.of(FormRows.Kind.SECTION, FormRows.Kind.ROW, FormRows.Kind.FULL), rows.entries().stream().map(FormRows.Entry::kind).toList());
         assertNotNull(rows.labelOf(ui.find("name")));
+    }
+
+    @Test
+    void linksBuildLabelsThatOpenTheirUrl() {
+        UiNode node = new UiNode("link").id("docs").prop("text", "Docs").prop("url", "https://example.com/docs");
+        BuiltUi ui = UiLayouts.build(new UiDocument("Link", 100, 20, node));
+        Component text = ui.get("docs", Label.class).currentText();
+        assertEquals("Docs", text.getString());
+        assertTrue(text.getStyle().isUnderlined());
+        ClickEvent click = text.getStyle().getClickEvent();
+        assertEquals(ClickEvent.Action.OPEN_URL, click.getAction());
+        assertEquals("https://example.com/docs", click.getValue());
     }
 
     @Test

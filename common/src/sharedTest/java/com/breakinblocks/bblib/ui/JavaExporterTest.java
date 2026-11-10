@@ -73,6 +73,14 @@ class JavaExporterTest {
     }
 
     @Test
+    void linksExportThroughTextLinks() {
+        UiNode node = new UiNode("link").id("docs").prop("text", "Docs").prop("url", "https://example.com");
+        String code = JavaExporter.export(new UiDocument("Link", 100, 20, node));
+        assertTrue(code.contains("import com.breakinblocks.bblib.ui.util.TextLinks;"), code);
+        assertTrue(code.contains("new Label(TextLinks.link(Component.literal(\"Docs\"), \"https://example.com\"))"), code);
+    }
+
+    @Test
     void namesStayUniqueAndValid() {
         UiNode root = new UiNode("panel")
                 .child(new UiNode("label"))
