@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.7 for Minecraft 26.1.2
 
 - Fixed the UI editor focusing a text area, text field or other control in the layout on a double-click, or on Tab, while not previewing. A double-click now reaches only the canvas, and Tab skips the layout's widgets. Added `Panel.passesInputToChildren()`, which `UiRoot` and focus cycling respect.
 - Made `Label` and `TextBlock` act on clicks over styled text: open-URL links (through the vanilla confirm screen), run-command and copy-to-clipboard click events. Linked text shows a hand cursor and a tooltip with the URL, or the text's own hover text.
