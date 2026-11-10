@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 for Minecraft 26.1.2
+
+- Fixed context menus sending mouse input only to the newest submenu. Moving back to a parent menu did nothing, so a second submenu would not open, and a click on the parent closed the whole menu. In the UI editor this broke Convert to form window and every other right-click entry below Add child.
+- Made hovering a plain entry in a context menu close any submenu that menu has open.
+
 ## 1.0.5 for Minecraft 26.1.2
 
 - Fixed `TabPanel` measuring itself from its children's last bounds and leaving out its tab strip, which made a tab panel without a fixed height shrink on each layout pass until its tabs could not be clicked.

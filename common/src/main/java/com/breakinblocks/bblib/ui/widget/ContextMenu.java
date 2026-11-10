@@ -68,11 +68,17 @@ public final class ContextMenu {
         return LayerOptions.modal().scrim(false).closeOnOutsideClick(true).closeOnEscape(true).contextMenu(true);
     }
 
-    void openSubMenu(MenuPanel parent, MenuItem item, Rect rowRect) {
-        while (panels.size() > panels.indexOf(parent) + 1) {
+    void closeSubMenus(MenuPanel parent) {
+        int index = panels.indexOf(parent);
+        if (index < 0) return;
+        while (panels.size() > index + 1) {
             MenuPanel top = panels.remove(panels.size() - 1);
             root.removeLayer(top);
         }
+    }
+
+    void openSubMenu(MenuPanel parent, MenuItem item, Rect rowRect) {
+        closeSubMenus(parent);
         MenuPanel sub = new MenuPanel(this, item.subItems(), parent);
         sub.measureMenu();
         int x = parent.x() + rowRect.right();
@@ -304,6 +310,8 @@ public final class ContextMenu {
                     if (!alreadyOpen) {
                         menu.openSubMenu(this, item, r);
                     }
+                } else if (item.kind() != MenuItem.Kind.SEPARATOR) {
+                    menu.closeSubMenus(this);
                 }
                 return;
             }
