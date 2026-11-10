@@ -31,6 +31,7 @@ import com.breakinblocks.bblib.ui.widget.Spacer;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.widget.TextArea;
 import com.breakinblocks.bblib.ui.widget.TextBlock;
+import com.breakinblocks.bblib.ui.util.TextLinks;
 import com.breakinblocks.bblib.ui.widget.TextField;
 import com.breakinblocks.bblib.ui.widget.ToggleButton;
 import com.breakinblocks.bblib.ui.widget.Window;
@@ -275,6 +276,16 @@ public final class WidgetTypes {
                     if (!PropertySpec.asString(v).isEmpty()) w.color(PropertySpec.asColor(v));
                 }))
                 .defaultSize(120, 20).build());
+        register(WidgetType.builder("link", Label.class,
+                        node -> new Label(TextLinks.link(label(node, "text", "Link"), PropertySpec.asString(node.props().getOrDefault("url", "https://")))))
+                .displayName("Link").category("Text")
+                .prop(PropertySpec.info("text", Kind.TEXT, "Link"))
+                .prop(PropertySpec.info("url", Kind.STRING, "https://"))
+                .prop(PropertySpec.of("color", Kind.COLOR, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isEmpty()) w.color(PropertySpec.asColor(v));
+                }))
+                .prop(PropertySpec.choice("align", ALIGNS, "start", (w, v) -> w.align(align(v))))
+                .defaultSize(60, 10).build());
         register(WidgetType.builder("section", Label.class, node -> new Label(label(node, "text", "Section")).header(true))
                 .displayName("Section header").category("Text")
                 .prop(PropertySpec.info("text", Kind.TEXT, "Section"))

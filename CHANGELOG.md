@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the UI editor focusing a text area, text field or other control in the layout on a double-click, or on Tab, while not previewing. A double-click now reaches only the canvas, and Tab skips the layout's widgets. Added `Panel.passesInputToChildren()`, which `UiRoot` and focus cycling respect.
+- Made `Label` and `TextBlock` act on clicks over styled text: open-URL links (through the vanilla confirm screen), run-command and copy-to-clipboard click events. Linked text shows a hand cursor and a tooltip with the URL, or the text's own hover text.
+- Added `TextLinks`, with `link(label, url)` for an underlined link component plus helpers to find, click and describe the style under the mouse.
+- Added a `link` type to UI layouts and a Link entry to the UI editor's palette, with `text` and `url`. `JavaExporter` writes it as `new Label(TextLinks.link(...))`.
+
 ## 1.0.6 for Minecraft 26.1.2
 
 - Fixed context menus sending mouse input only to the newest submenu. Moving back to a parent menu did nothing, so a second submenu would not open, and a click on the parent closed the whole menu. In the UI editor this broke Convert to form window and every other right-click entry below Add child.

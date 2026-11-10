@@ -778,6 +778,11 @@ public class EditorCanvas extends Panel {
     }
 
     @Override
+    public boolean passesInputToChildren() {
+        return previewing;
+    }
+
+    @Override
     protected boolean dispatchMouseClicked(double lx, double ly, int button) {
         return previewing && super.dispatchMouseClicked(lx, ly, button);
     }

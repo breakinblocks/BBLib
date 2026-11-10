@@ -298,6 +298,11 @@ public final class JavaExporter {
             intSetter(v, n, "labelWidth", "labelWidth", o);
         }));
         register("label", simple("Label", W + "Label", (n, c) -> "new Label(" + c.text(n.props().getOrDefault("text", "Label")) + ")", JavaExporter::labelSetters));
+        register("link", simple("Label", W + "Label", (n, c) -> {
+            c.use("com.breakinblocks.bblib.ui.util.TextLinks");
+            return "new Label(TextLinks.link(" + c.text(n.props().getOrDefault("text", "Link")) + ", "
+                    + quote(PropertySpec.asString(n.props().getOrDefault("url", "https://"))) + "))";
+        }, JavaExporter::labelSetters));
         register("section", simple("Label", W + "Label", (n, c) -> "new Label(" + c.text(n.props().getOrDefault("text", "Section")) + ")",
                 (v, n, c, o) -> o.add(v + ".header(true);")));
         register("text", simple("TextBlock", W + "TextBlock", (n, c) -> "new TextBlock(" + c.text(n.props().getOrDefault("text", "")) + ")", (v, n, c, o) -> {
