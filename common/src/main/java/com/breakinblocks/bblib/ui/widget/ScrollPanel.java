@@ -125,6 +125,11 @@ public class ScrollPanel extends Panel {
         }
     }
 
+    @Override
+    public boolean scrollsContent() {
+        return true;
+    }
+
     public boolean isScrollable() {
         return maxOffset() > 0;
     }

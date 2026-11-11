@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.core.Overflow;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -235,14 +236,18 @@ public class ListView<T> extends Widget {
         return count == 0 ? 0 : count * rowPitch() - rowGap + 2;
     }
 
+    public Rect frame() {
+        return Overflow.reachable(this);
+    }
+
     private Rect listRect() {
-        Rect r = localRect();
+        Rect r = frame();
         int barW = bar.isScrollable() ? 5 : 0;
         return r.inset(1, 1, 1 + barW, 1);
     }
 
     public int viewHeight() {
-        return localRect().h() - 2;
+        return Math.max(0, frame().h() - 2);
     }
 
     public int maxScroll() {
@@ -254,7 +259,7 @@ public class ListView<T> extends Widget {
     }
 
     public boolean scrollNearEdge(double lx, double ly) {
-        Rect r = localRect();
+        Rect r = frame();
         if (lx < r.x() || lx >= r.right()) return false;
         int before = scroll;
         if (ly >= r.y() - EDGE_SCROLL_ZONE && ly < r.y() + EDGE_SCROLL_ZONE) {
@@ -268,7 +273,7 @@ public class ListView<T> extends Widget {
     public void revealSelection() {
         if (selected < 0) return;
         int top = selected * rowPitch();
-        int bottom = top + rowHeight;
+        int bottom = top + rowHeight + 2;
         if (top < scroll) {
             setScroll(top);
         } else if (bottom > scroll + viewHeight()) {
@@ -293,13 +298,13 @@ public class ListView<T> extends Widget {
     }
 
     private Rect barRect() {
-        Rect r = localRect();
+        Rect r = frame();
         return new Rect(r.right() - 5, r.y() + 1, 4, r.h() - 2);
     }
 
     @Override
     protected void paint(UiGraphics g) {
-        Rect r = localRect();
+        Rect r = frame();
         if (drawBackground) {
             Painter.inset(g, r);
         }

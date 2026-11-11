@@ -145,7 +145,7 @@ public class DemoScreen extends BBScreen {
     }
 
     private Panel buildForms() {
-        ScrollPanel scroll = new ScrollPanel().padding(4);
+        ScrollPanel scroll = new ScrollPanel().layout(LinearLayout.vertical(0).fillCross(true)).padding(4);
         scroll.layout(LinearLayout.vertical(0));
         TextField name = new TextField().validator(s -> !s.isBlank(), Component.literal("Enter a name"));
         IntField limit = new IntField().range(1, 64);
@@ -193,7 +193,7 @@ public class DemoScreen extends BBScreen {
                 .row("Result", new Label(() -> Component.literal(dialogResult)))
                 .full(new Label(() -> Component.literal("Saved: " + formName + ", " + formLimit + ", " + formRatio + ", " + formMode + ", " + formEnabled)).dim())
                 .buttons(binder.resetButton().size(50, 14), binder.applyButton().size(50, 14));
-        scroll.add(form, LayoutData.filled());
+        scroll.add(form);
         return scroll;
     }
 
