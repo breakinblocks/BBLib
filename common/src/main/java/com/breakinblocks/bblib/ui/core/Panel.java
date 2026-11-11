@@ -30,6 +30,7 @@ public class Panel extends Widget {
     private Insets padding = Insets.NONE;
     private float scale = 1f;
     private boolean clip;
+    private boolean overflowWarnings = true;
     protected int scrollX;
     protected int scrollY;
     private boolean layoutDirty = true;
@@ -94,6 +95,19 @@ public class Panel extends Widget {
 
     public boolean clips() {
         return clip;
+    }
+
+    public boolean scrollsContent() {
+        return false;
+    }
+
+    public <T extends Panel> T overflowWarnings(boolean warn) {
+        this.overflowWarnings = warn;
+        return self();
+    }
+
+    public boolean overflowWarnings() {
+        return overflowWarnings;
     }
 
     public <T extends Panel> T chrome(Chrome chrome) {
@@ -265,6 +279,7 @@ public class Panel extends Widget {
             Size content = contentSize();
             layout.apply(this, new Rect(0, 0, content.w(), content.h()));
             layoutDirty = false;
+            Overflow.checkChildren(this);
             for (Widget child : children) {
                 if (child instanceof Panel panel) {
                     panel.layoutNow();

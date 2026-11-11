@@ -3,6 +3,7 @@ package com.breakinblocks.bblib.ui.doc.editor;
 import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
+import com.breakinblocks.bblib.ui.core.Overflow;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.doc.BuiltUi;
@@ -122,6 +123,7 @@ public class EditorCanvas extends Panel {
         this.editor = editor;
         chrome(Chrome.INSET);
         clip(true);
+        overflowWarnings(false);
         focusable(true);
     }
 
@@ -665,6 +667,7 @@ public class EditorCanvas extends Panel {
             return;
         }
         paintCells(g);
+        paintOverflow(g);
         UiNode selected = editor.selected();
         if (hoverNode != null && !editor.isSelected(hoverNode)) {
             Rect r = rectOf(hoverNode);
@@ -685,7 +688,9 @@ public class EditorCanvas extends Panel {
                     g.fill(hr, accent);
                     g.outline(hr, 0xFF000000);
                 }
-                Component tag = Component.literal(UiEditorScreen.describe(selected));
+                Component tag = Component.literal(overflows(selected)
+                        ? UiEditorScreen.describe(selected) + " (overflows parent)"
+                        : UiEditorScreen.describe(selected));
                 int tw = g.textWidth(tag) + 4;
                 int ty = r.y() - 11 >= content.y() ? r.y() - 11 : r.bottom() + 2;
                 g.fill(new Rect(r.x(), ty, tw, 10), accent);
@@ -700,6 +705,24 @@ public class EditorCanvas extends Panel {
             g.outline(marquee, g.color(ColorToken.ACCENT));
         }
         g.popScissor();
+    }
+
+    private boolean overflows(UiNode node) {
+        if (ui == null) return false;
+        Widget widget = ui.widgetOf(node);
+        return widget != null && widget.parent() != this && Overflow.overflowsParent(widget);
+    }
+
+    private void paintOverflow(UiGraphics g) {
+        if (ui == null) return;
+        int color = g.color(ColorToken.NEGATIVE);
+        walk(editor.document().root(), new ArrayList<>(), (path, node) -> {
+            if (!overflows(node)) return;
+            Rect r = rectOf(node);
+            if (r == null) return;
+            g.outline(r, color);
+            g.outline(r.grow(1), color & 0x00FFFFFF | 0x60000000);
+        });
     }
 
     private void paintGroup(UiGraphics g, Rect content) {
