@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.8 for Minecraft 26.1.2
+
+- Fixed `ListView` and `ListEditor` rows becoming unreachable when the list is taller than its parent. Clicks only reach a widget inside its parent's bounds, so rows past the parent's edge were drawn but could not be clicked or scrolled to. A list now scrolls inside the part of itself that can be reached, measured up to the nearest `ScrollPanel`. Added `ListView.frame()` for that area.
+- Fixed `ListView` leaving the bottom 2 pixels of the last row hidden when the arrow keys or End select it.
+- Added `Overflow`, with `reachable(widget)`, `overflowsParent(widget)` and `parentSpace(widget)`.
+- Added a warning to the log in a development environment when a layout places a widget past its parent's bounds outside a `ScrollPanel`. It names both widgets and their ids, and is logged once per case. `Panel.overflowWarnings(false)` turns it off for a panel and everything inside it.
+- Made the UI editor outline in red any widget that extends past its parent, and add "(overflows parent)" to the selected widget's label.
+- Added `Panel.scrollsContent()`, which `ScrollPanel` returns true for.
+- Fixed the form page of the `/bblib demo` screen, whose lower rows could not be clicked after scrolling down.
+
 ## 1.0.7 for Minecraft 26.1.2
 
 - Fixed the UI editor focusing a text area, text field or other control in the layout on a double-click, or on Tab, while not previewing. A double-click now reaches only the canvas, and Tab skips the layout's widgets. Added `Panel.passesInputToChildren()`, which `UiRoot` and focus cycling respect.
