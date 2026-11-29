@@ -117,6 +117,7 @@ public class IdField extends Panel {
         RegistryPicker.open(root, pickerTitle, entries.get(), parsedId(), picked -> {
             field.setValue(picked.toString());
             field.markDirty();
+            field.commit();
             if (onPick != null) onPick.accept(picked);
         });
     }

@@ -3,12 +3,12 @@ package com.breakinblocks.bblib.ui.screen;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.MenuButtons;
-import com.breakinblocks.bblib.ui.widget.TextField;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
     protected final UiRoot root;
+    private boolean resumeContent;
     private boolean drawWindowChrome = true;
     private boolean drawVanillaLabels;
     private boolean drawTitleStrip = true;
@@ -72,6 +73,13 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
     @Override
     protected void init() {
         super.init();
+        if (resumeContent) {
+            resumeContent = false;
+            if (width == root.screenWidth() && height == root.screenHeight() && !root.children().isEmpty()) {
+                root.layoutNow();
+                return;
+            }
+        }
         root.closeAllLayers();
         root.clear();
         root.setBounds(new Rect(leftPos, topPos, imageWidth, imageHeight));
@@ -179,16 +187,20 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
     @Override
     public void onClose() {
         root.forEachDescendant(w -> {
-            if (w instanceof TextField field) {
+            if (w instanceof Committable field) {
                 field.commitIfDirty();
             }
         });
         super.onClose();
+        resumeContent = false;
     }
 
     @Override
     public void removed() {
         root.closeAllLayers();
+        root.releaseCapture();
+        root.clearHover();
+        resumeContent = true;
         super.removed();
         BBLibCursor.reset();
     }

@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.core.*;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.screen.BBScreen;
 import com.breakinblocks.bblib.ui.widget.*;
 import org.junit.jupiter.api.Test;
 import com.breakinblocks.bblib.color.Color;
@@ -21,6 +22,8 @@ import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.color.MutableColor;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.StringSplitter;
+import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
@@ -49,6 +52,43 @@ class ReviewRegressionTest {
         assertEquals(110, box.width());
         root.handleMouseDragged(119, 50, 0, 10, 0);
         assertEquals(120, box.width());
+    }
+
+    @Test void returningFromAChildScreenPreservesUncommittedParentControls() {
+        class Parent extends BBScreen {
+            Parent() {
+                super(Component.literal("Parent"), null, Themes.DARK, null, new Font(null));
+            }
+
+            @Override protected void build(UiRoot root) {
+                root.add(new TextField().commitOnFocusLoss(false));
+                root.add(new Checkbox(Component.literal("Enabled")));
+            }
+
+            void returnFromChild() {
+                init();
+            }
+        }
+        Parent parent = new Parent();
+        parent.width = 400;
+        parent.height = 300;
+        UiRoot root = parent.root();
+        root.setScreenSize(parent.width, parent.height);
+        parent.build(root);
+        TextField field = (TextField) root.children().getFirst();
+        Checkbox checkbox = (Checkbox) root.children().get(1);
+        field.requestFocus();
+        root.handleCharTyped('x');
+        checkbox.setChecked(true);
+
+        parent.removed();
+        parent.returnFromChild();
+
+        assertSame(field, root.children().getFirst());
+        assertEquals("x", field.value());
+        assertTrue(field.isDirty());
+        assertSame(checkbox, root.children().get(1));
+        assertTrue(checkbox.isChecked());
     }
 
     @Test void modalBlocksUnderlyingTextField() {
@@ -237,6 +277,41 @@ class ReviewRegressionTest {
         root.handleCharTyped('x');
         assertEquals("", input.value());
         assertNull(root.focused());
+    }
+
+    @Test void textAreaCommitsValidEditsOnModalOpenAndFormAccept() {
+        UiRoot root = root();
+        Font font = new Font(null) {
+            private final StringSplitter splitter = new StringSplitter((codepoint, style) -> 1);
+
+            @Override public StringSplitter getSplitter() { return splitter; }
+        };
+        FormWindow form = root.add(new FormWindow(Component.literal("Edit")));
+        List<String> events = new ArrayList<>();
+        TextArea area = form.main().add(new TextArea(font).onCommit(events::add));
+        area.setValue("initial");
+        area.requestFocus();
+        root.clearFocus();
+        assertTrue(events.isEmpty());
+
+        area.requestFocus();
+        area.insertText("\nline");
+        root.pushLayer(new Panel());
+        assertEquals(List.of("initial\nline"), events);
+        root.popLayer();
+
+        area.commitOnFocusLoss(false).validator(value -> value.endsWith("ok"));
+        area.requestFocus();
+        area.insertText("o");
+        root.clearFocus();
+        form.accept();
+        assertTrue(area.isDirty());
+        assertEquals(1, events.size());
+        area.insertText("k");
+        form.onAccept(() -> events.add("accepted"));
+        form.accept();
+        assertEquals(List.of("initial\nline", "initial\nlineok", "accepted"), events);
+        assertFalse(area.isDirty());
     }
 
     @Test void shiftEnterAcceptsEnclosingModalWithFocusedTextArea() {

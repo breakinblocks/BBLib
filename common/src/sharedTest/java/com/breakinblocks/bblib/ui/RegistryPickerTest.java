@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.widget.DialogWindow;
 import com.breakinblocks.bblib.ui.widget.IdField;
 import com.breakinblocks.bblib.ui.widget.ListView;
 import com.breakinblocks.bblib.ui.widget.RegistryPicker;
+import com.breakinblocks.bblib.ui.widget.SwitchPanel;
 import com.breakinblocks.bblib.util.SearchTerms;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -80,6 +81,28 @@ class RegistryPickerTest {
         assertEquals("No zombies", field.field().validationError().getString());
         field.setValue("diamond_sword");
         assertTrue(field.field().isValid());
+    }
+
+    @Test
+    void acceptedPickSurvivesPanelRefresh() {
+        UiRoot root = new UiRoot(Themes.DARK);
+        root.setBounds(new Rect(0, 0, 400, 300));
+        root.setScreenSize(400, 300);
+        AtomicReference<String> model = new AtomicReference<>("minecraft:zombie");
+        SwitchPanel<AtomicReference<String>> panel = root.add(new SwitchPanel<>(() -> model, row -> {
+            IdField input = field();
+            input.setValue(row.get());
+            input.field().onCommit(row::set);
+            return input;
+        }));
+        panel.sync();
+        ((IdField) panel.content()).browse();
+        DialogWindow dialog = (DialogWindow) root.topLayer().widget();
+        ListView<?> list = (ListView<?>) dialog.main().children().get(1);
+        list.select(2);
+        dialog.accept();
+        panel.refresh();
+        assertEquals("examplemod:wrench", ((IdField) panel.content()).value());
     }
 
     @Test

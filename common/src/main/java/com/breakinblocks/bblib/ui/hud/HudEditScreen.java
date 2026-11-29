@@ -127,6 +127,8 @@ public class HudEditScreen extends BBScreen {
     @Override
     public void removed() {
         restoreHud();
+        // The edit proxies must be rebuilt to reclaim their elements from the HUD.
+        root.clear();
         super.removed();
     }
 

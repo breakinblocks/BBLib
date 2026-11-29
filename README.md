@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge and Fabric 26.1.2 (Java 25). It exist
 - JEI hooks so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - Menu helpers: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.8`. Loader jars are `bblib-neoforge-26.1.2-1.0.8.jar` and `bblib-fabric-26.1.2-1.0.8.jar`.
+Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.10`. Loader jars are `bblib-neoforge-26.1.2-1.0.10.jar` and `bblib-fabric-26.1.2-1.0.10.jar`.
 
 ## Adding it to a mod
 
@@ -18,9 +18,9 @@ repositories {
 }
 dependencies {
     // NeoForge module:
-    implementation "com.breakinblocks.bblib:bblib-neoforge:26.1.2-1.0.8"
+    implementation "com.breakinblocks.bblib:bblib-neoforge:26.1.2-1.0.10"
     // Fabric module (Loom):
-    // implementation "com.breakinblocks.bblib:bblib-fabric:26.1.2-1.0.8"
+    // implementation "com.breakinblocks.bblib:bblib-fabric:26.1.2-1.0.10"
 }
 ```
 
@@ -261,7 +261,7 @@ Typed helpers cover `TextField`, `TextArea`, `IntField`, `DecimalField`, `Checkb
 
 Each call replaces the previous validator. `Validator.of(test)`, `Validator.of(test, message)` and `Validator.of(test, () -> message)` build one from a predicate, and `first.and(second)` chains two and reports the first failure. A validator that throws counts as invalid rather than crashing the screen; the exception is logged at debug level.
 
-An invalid field draws its text in the theme's `NEGATIVE` color and puts its message, in red, above its normal tooltip. A `TextField` will not commit an invalid value: Enter, focus loss and `commit()` leave it dirty and skip `onCommit`.
+An invalid field draws its text in the theme's `NEGATIVE` color and puts its message, in red, above its normal tooltip. Both `TextField` and `TextArea` keep invalid edits dirty and skip `onCommit`. For multiline input, use `area.responder(...)` for each value change or `area.onCommit(...)` to receive valid edits on focus loss or form submission. Enter inserts a newline. Use `area.commitOnFocusLoss(false)` to defer commits until submission or an explicit commit.
 
 `FormWindow` checks the fields inside it. Accept is disabled while any visible, enabled `Validatable` in the window fails, and Shift+Enter and `accept()` follow the same rule. Fields that are hidden or disabled, or sit in a hidden or disabled panel, are skipped. A refused accept focuses the first invalid field and scrolls it into view. The first message, preferring one that has text, is shown at the left of the bottom bar and on the Accept tooltip. Before `onAccept` runs, the form commits every dirty text field, so their `onCommit` handlers have already run when it fires.
 
@@ -513,6 +513,8 @@ The Figma REST API cannot create designs, so the other direction, from a layout 
 The plugin draws each widget as a frame in the dark theme's colors and names it `type#id`. It uses auto layout for vertical, horizontal, flow and grid panels, forms and tab panels, and plain frames with positions for absolute and anchor panels. Each frame stores its widget JSON as shared plugin data, and helper layers it adds for looks (window title bars, form row labels, tab strips) are marked so an import skips them. Edit the frames in Figma (move and resize them, change their text, reorder them in auto layout), copy the link of the root frame and import it with the same scale: the editor gets the stored properties back with the new positions, sizes and text. Text layers the plugin names after a property (`label`, `hint`, `value`, `title`) update that property. Changing a frame's auto layout direction in Figma replaces its stored layout with the one Figma shows.
 
 ### Layout inspector
+
+Press **F7** while editing a layout to toggle the inspector, or use the editor's **View** menu.
 
 `/bblib inspect` (development environments only) or `UiInspector.setEnabled(true)` overlays every BBLib screen with the widget tree: panels outlined in magenta, other widgets in cyan. Hovering a widget highlights it, outlines a panel's content area (inside its padding) in green, and shows a tooltip with its class and id, bounds, screen position, preferred size, non-default `LayoutData`, its own layout, padding and chrome, the parent and its layout, and whether it is hidden, disabled or focused. F8 copies a text dump of the hovered widget and everything under it to the clipboard and the log; with nothing hovered it dumps the whole screen. `UiInspector.dump(widget)` and `UiInspector.describe(widget)` return the same information from code.
 
