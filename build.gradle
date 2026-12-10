@@ -5,8 +5,5 @@ plugins {
 }
 
 
-def snapshot = mod_version.toString().endsWith('-SNAPSHOT')
-def resolvedModVersion = snapshot
-        ? mod_version.toString().replace('-SNAPSHOT', '-' + new java.text.SimpleDateFormat('yyyyMMdd-HHmmss').format(new Date()) + '-SNAPSHOT')
-        : mod_version.toString()
-version = "${minecraft_version}-${resolvedModVersion}"
+def snapshot = System.getenv('SNAPSHOT') == 'true' || mod_version.toString().endsWith('-SNAPSHOT')
+version = "${minecraft_version}-${mod_version}${snapshot && !mod_version.toString().endsWith('-SNAPSHOT') ? '-SNAPSHOT' : ''}"

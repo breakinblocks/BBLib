@@ -1,5 +1,5 @@
 def loader = project.name
-def snapshot = mod_version.endsWith('-SNAPSHOT')
+def snapshot = project.version.toString().endsWith('-SNAPSHOT')
 def changelogFile = rootProject.file('CHANGELOG.md')
 def section = changelogFile.text.split('(?m)^## ')[1].readLines().drop(1).join('\n').trim()
 publishMods {
