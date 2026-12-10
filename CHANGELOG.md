@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.10 for Minecraft 1.21.1
+
+- Fixed controls losing unsaved edits when a child screen closes and the parent returns at the same size.
+- Added `TextArea.onCommit(...)` for valid multiline edits on focus loss or form submission. Use `commitOnFocusLoss(false)` to defer the callback.
+- Added F7 and a View menu option to toggle the layout inspector while editing a layout.
+- Fixed Fabric client command routing so `/bblib nbtedit` and other server-side `/bblib` subcommands reach the server.
+- Fixed `LinkText.withLinks(...)` making a click event from a malformed URL. The text is kept as plain text.
+- Made `FluidTextures.color(...)` return an opaque color when the loader reports a tint with no alpha.
+- Moved development run folders to `runs/1.21.1/client` and `runs/1.21.1/server`.
+
+## 1.0.9 for Minecraft 1.21.1
+
+- Fixed `IdField` reverting a selection from the registry picker when its panel refreshes.
+
 ## 1.0.8 for Minecraft 1.21.1
 
 - Fixed `ListView` and `ListEditor` rows becoming unreachable when the list is taller than its parent. Clicks only reach a widget inside its parent's bounds, so rows past the parent's edge were drawn but could not be clicked or scrolled to. A list now scrolls inside the part of itself that can be reached, measured up to the nearest `ScrollPanel`. Added `ListView.frame()` for that area.

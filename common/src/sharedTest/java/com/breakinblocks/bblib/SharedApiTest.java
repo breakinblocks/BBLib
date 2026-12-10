@@ -44,6 +44,13 @@ class SharedApiTest {
         }
     }
 
+    @Test void malformedUrlsRemainReadableText() {
+        var text = "See https://example.org/a|b";
+        var result = assertDoesNotThrow(() -> LinkText.withLinks(text));
+        assertEquals(text, result.getString());
+        assertTrue(result.getSiblings().stream().allMatch(part -> part.getStyle().getClickEvent() == null));
+    }
+
     @Test void linkFormattingPreservesTextAndKeepsPunctuationOutsideLinks() {
         String text = "See https://example.org/a, then www.example.org.";
         var result = LinkText.withLinks(text);

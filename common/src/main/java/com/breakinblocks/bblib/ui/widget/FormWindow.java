@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.AcceptsShiftEnter;
+import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Validatable;
@@ -280,7 +281,7 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
 
     private void commitFields() {
         forEachDescendant(w -> {
-            if (w instanceof TextField field) field.commitIfDirty();
+            if (w instanceof Committable field) field.commitIfDirty();
         });
     }
 

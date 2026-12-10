@@ -16,8 +16,8 @@ dependencies {
 loom {
     accessWidenerPath = project(':common').file('src/main/resources/bblib.accesswidener')
     runs {
-        client { client(); ideConfigGenerated(true); runDir('runs/client') }
-        server { server(); ideConfigGenerated(true); runDir('runs/server') }
+        client { client(); ideConfigGenerated(true); runDir("runs/${minecraft_version}/client") }
+        server { server(); ideConfigGenerated(true); runDir("runs/${minecraft_version}/server") }
     }
 }
 tasks.named('processResources') { exclude 'META-INF/accesstransformer.cfg' }

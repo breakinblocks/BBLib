@@ -10,7 +10,7 @@ neoForge {
     runs {
         client { client() }
         server { server(); programArgument '--nogui' }
-        configureEach { gameDirectory = file("runs/${name}") }
+        configureEach { gameDirectory = file("runs/${minecraft_version}/${name}") }
     }
     mods { "${mod_id}" { sourceSet sourceSets.main } }
 }

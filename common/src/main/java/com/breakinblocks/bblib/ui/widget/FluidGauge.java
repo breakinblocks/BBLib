@@ -65,11 +65,7 @@ public class FluidGauge extends Widget {
         if (stack.isEmpty() || w <= 0 || h <= 0) return;
         TextureAtlasSprite sprite = FluidTextures.stillSprite(stack);
         if (sprite == null) return;
-        int tint = FluidTextures.color(stack);
-        if ((tint >>> 24) == 0) {
-            tint |= 0xFF000000;
-        }
-        g.tiledAtlasSprite(sprite, x, y, w, h, tint);
+        g.tiledAtlasSprite(sprite, x, y, w, h, FluidTextures.color(stack));
     }
 
     @Override

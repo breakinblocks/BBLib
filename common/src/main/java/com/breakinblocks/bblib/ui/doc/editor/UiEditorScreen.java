@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.core.Validator;
 import com.breakinblocks.bblib.ui.core.Widget;
+import com.breakinblocks.bblib.ui.debug.UiInspector;
 import com.breakinblocks.bblib.ui.doc.JavaExporter;
 import com.breakinblocks.bblib.ui.doc.PropertySpec;
 import com.breakinblocks.bblib.ui.doc.UiDocument;
@@ -345,6 +346,8 @@ public class UiEditorScreen extends BBScreen {
                 .menu("Arrange", this::arrangeItems)
                 .menu("View", () -> List.of(
                         MenuItem.of(Component.literal(canvas.isPreviewing() ? "Stop preview  P" : "Preview  P"), this::togglePreview),
+                        MenuItem.of(Component.literal(UiInspector.isEnabled() ? "Hide inspector  F7" : "Show inspector  F7"),
+                                UiInspector::toggle).enabled(!canvas.isPreviewing()),
                         MenuItem.of(Component.literal(canvas.showsGrid() ? "Hide grid" : "Show grid"), () -> canvas.setGrid(!canvas.showsGrid())),
                         MenuItem.separator(),
                         MenuItem.of(Component.literal("Zoom in  Ctrl+="), () -> canvas.setZoom(canvas.zoom() + 0.25f)),
@@ -1361,6 +1364,10 @@ public class UiEditorScreen extends BBScreen {
 
     private boolean shortcut(int key) {
         if (!root().layers().isEmpty()) return false;
+        if (key == GLFW.GLFW_KEY_F7 && !canvas.isPreviewing()) {
+            UiInspector.toggle();
+            return true;
+        }
         Widget focused = root().focused();
         boolean typing = focused instanceof TextField || focused instanceof TextArea;
         boolean ctrl = Modifiers.ctrl();

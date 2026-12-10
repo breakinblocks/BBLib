@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.text;
 
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import java.net.URI;
 import java.util.regex.Pattern;
 
 /** URL detection used by platforms without a chat-link helper. */
@@ -19,7 +20,13 @@ public final class LinkText {
             String label = text.substring(matcher.start(), linkEnd);
             String url = label.regionMatches(true, 0, "www.", 0, 4) ? "https://" + label : label;
             result.append(text.substring(end, matcher.start()));
-            result.append(Component.literal(label).withStyle(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))));
+            var link = Component.literal(label);
+            try {
+                var click = new ClickEvent(ClickEvent.Action.OPEN_URL, URI.create(url).toString());
+                link.withStyle(style -> style.withClickEvent(click));
+            } catch (IllegalArgumentException ignored) {
+            }
+            result.append(link);
             end = linkEnd;
         }
         return result.append(text.substring(end));

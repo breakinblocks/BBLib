@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.mixin.MultilineTextFieldAccessor;
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
@@ -28,7 +29,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-public class TextArea extends Widget implements Validatable {
+public class TextArea extends Widget implements Validatable, Committable {
     private MultilineTextField model;
     private final Font font;
     private int padding = 4;
@@ -36,6 +37,11 @@ public class TextArea extends Widget implements Validatable {
     private Component placeholder;
     @Nullable
     private Consumer<String> responder;
+    @Nullable
+    private Consumer<String> onCommit;
+    private boolean dirty;
+    private boolean settingValue;
+    private boolean commitOnFocusLoss = true;
     @Nullable
     private Validator<String> validator;
     private boolean editable = true;
@@ -63,6 +69,8 @@ public class TextArea extends Widget implements Validatable {
         MultilineTextField created = new MultilineTextField(font, width);
         created.setValue(text);
         created.setValueListener(value -> {
+            dirty = !settingValue;
+            settingValue = false;
             updatePreferredHeight();
             if (responder != null) responder.accept(value);
         });
@@ -98,6 +106,36 @@ public class TextArea extends Widget implements Validatable {
     public TextArea maxLength(int length) {
         model.setCharacterLimit(length);
         return this;
+    }
+
+    public TextArea onCommit(@Nullable Consumer<String> action) {
+        onCommit = action;
+        return this;
+    }
+
+    public TextArea commitOnFocusLoss(boolean commit) {
+        commitOnFocusLoss = commit;
+        return this;
+    }
+
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    public void commit() {
+        if (!isValid()) return;
+        dirty = false;
+        if (onCommit != null) onCommit.accept(value());
+    }
+
+    @Override
+    public void commitIfDirty() {
+        if (dirty) commit();
+    }
+
+    @Override
+    public void onFocusChanged(boolean focused) {
+        if (!focused && commitOnFocusLoss) commitIfDirty();
     }
 
     public TextArea validator(@Nullable Predicate<String> validator) {
@@ -152,7 +190,12 @@ public class TextArea extends Widget implements Validatable {
     }
 
     public void setValue(String text) {
-        model.setValue(text);
+        settingValue = true;
+        try {
+            model.setValue(text);
+        } finally {
+            settingValue = false;
+        }
         updatePreferredHeight();
     }
 

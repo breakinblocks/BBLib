@@ -3,13 +3,13 @@ package com.breakinblocks.bblib.ui.screen;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
-import com.breakinblocks.bblib.ui.widget.TextField;
 import com.breakinblocks.bblib.ui.widget.Window;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -22,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 public abstract class BBScreen extends Screen {
     protected final UiRoot root;
+    private boolean resumeContent;
     @Nullable
     protected Screen parent;
     private boolean pauses;
@@ -147,6 +148,13 @@ public abstract class BBScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        if (resumeContent) {
+            resumeContent = false;
+            if (width == root.screenWidth() && height == root.screenHeight() && !root.children().isEmpty()) {
+                root.layoutNow();
+                return;
+            }
+        }
         if (!opened) {
             opened = true;
             Minecraft mc = Minecraft.getInstance();
@@ -301,7 +309,7 @@ public abstract class BBScreen extends Screen {
 
     public void close() {
         root.forEachDescendant(w -> {
-            if (w instanceof TextField field) {
+            if (w instanceof Committable field) {
                 field.commitIfDirty();
             }
         });
@@ -310,6 +318,7 @@ public abstract class BBScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         Screen target = returnToParent ? effectiveParent() : null;
         mc.setScreen(target);
+        resumeContent = false;
         if (target != null && cursorRecorded) {
             GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), savedCursorX, savedCursorY);
         }
@@ -324,6 +333,9 @@ public abstract class BBScreen extends Screen {
     @Override
     public void removed() {
         root.closeAllLayers();
+        root.releaseCapture();
+        root.clearHover();
+        resumeContent = true;
         super.removed();
         BBLibCursor.reset();
     }

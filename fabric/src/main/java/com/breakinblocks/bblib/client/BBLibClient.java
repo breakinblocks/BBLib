@@ -29,6 +29,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.server.packs.PackType;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 public final class BBLibClient implements ClientModInitializer {
     /** Legacy identifiers retained for saved bindings; registration is now opt-in through HudKeyBindings. */
@@ -138,6 +140,10 @@ public final class BBLibClient implements ClientModInitializer {
                     HudRegistry.load();
                     ctx.getSource().sendFeedback(Component.translatable("commands.bblib.reloaded"));
                     return 1;
-                })));
+                }))
+                .then(ClientCommandManager.argument("serverCommand", StringArgumentType.greedyString())
+                        .executes(ctx -> {
+                            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
+                        })));
     }
 }

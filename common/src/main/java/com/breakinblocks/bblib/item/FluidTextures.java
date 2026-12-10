@@ -20,7 +20,8 @@ public final class FluidTextures {
 
     public static int color(FluidStack stack) {
         if (stack.isEmpty()) return 0xFFFFFFFF;
-        return ClientServices.PLATFORM.fluidColor(stack);
+        int tint = ClientServices.PLATFORM.fluidColor(stack);
+        return (tint >>> 24) == 0 ? tint | 0xFF000000 : tint;
     }
 
     @Nullable

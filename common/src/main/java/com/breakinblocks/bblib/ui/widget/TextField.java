@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.core.Validatable;
@@ -26,7 +27,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-public class TextField extends Widget implements UiRoot.ScrollTarget, Validatable {
+public class TextField extends Widget implements UiRoot.ScrollTarget, Validatable, Committable {
     private String value = "";
     private int cursor;
     private int selectionAnchor;
@@ -212,6 +213,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
         dirty = false;
     }
 
+    @Override
     public void commitIfDirty() {
         if (dirty) commit();
     }
