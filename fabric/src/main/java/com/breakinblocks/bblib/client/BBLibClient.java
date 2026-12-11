@@ -46,7 +46,7 @@ public final class BBLibClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(BBLib.id("themes"), new ThemeLoader());
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(BBLib.id("ui_layouts"), new UiLayoutLoader());
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BBLib.id("hud_elements"), HudRegistry::render);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BBLib.id("hud_elements"), graphics -> HudRegistry.render(graphics, graphics.deltaTracker()));
         PictureInPictureRendererRegistry.register(context -> new ViewportRenderer());
         ClientTickEvents.END_CLIENT_TICK.register(BBLibClient::onClientTick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> registerClientCommands(dispatcher));

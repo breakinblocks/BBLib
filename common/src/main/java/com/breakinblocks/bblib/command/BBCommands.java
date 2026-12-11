@@ -113,7 +113,7 @@ public final class BBCommands {
             return 0;
         }
         Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, source.registryAccess());
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, source.holderLookups());
         entity.save(output);
         CompoundTag data = output.buildResult();
         NbtEditInfo info = NbtEditInfo.of("entity")
@@ -130,7 +130,7 @@ public final class BBCommands {
 
     private static int editPlayer(CommandSourceStack source, ServerPlayer target) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, source.registryAccess());
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, source.holderLookups());
         target.saveWithoutId(output);
         CompoundTag data = output.buildResult();
         data.remove("id");

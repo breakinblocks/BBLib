@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.mixin.MultilineTextFieldAccessor;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Committable;
@@ -23,7 +24,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.MultilineTextField;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -381,7 +381,7 @@ public class TextArea extends Widget implements Validatable, Committable {
         if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && Modifiers.shift(modifiers)) {
             return false;
         }
-        KeyEvent event = new KeyEvent(key, scanCode, modifiers);
+        KeyEvent event = new KeyEvent(key, scanCode, modifiers, false);
         if (!editable) {
             if (Modifiers.isCopy(key, modifiers)) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(model.getSelectedText());
@@ -423,6 +423,6 @@ public class TextArea extends Widget implements Validatable, Committable {
                 break;
             }
         }
-        return Mth.clamp(padding + line * font.lineHeight, 0, Math.max(0, height()));
+        return MathUtil.clamp(padding + line * font.lineHeight, 0, Math.max(0, height()));
     }
 }

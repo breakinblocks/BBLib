@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
@@ -7,7 +8,6 @@ import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
-import net.minecraft.util.Mth;
 
 public class ScrollPanel extends Panel {
     public enum ReservePolicy {
@@ -94,7 +94,7 @@ public class ScrollPanel extends Panel {
     }
 
     public void setOffset(int value) {
-        int clamped = Mth.clamp(value, 0, maxOffset());
+        int clamped = MathUtil.clamp(value, 0, maxOffset());
         if (axis == Axis.VERTICAL) {
             scrollY = clamped;
         } else {

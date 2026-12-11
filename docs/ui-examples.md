@@ -1,9 +1,8 @@
 # BBLib UI examples
 
 Four complete examples that go further than the snippets in the [README](../README.md). Each one compiles
-against both branches (`1.21.1` and `26.1.2`) with the same source, and each was opened in a running
-client before it was written up. Package declarations are left out; put the classes in your
-mod's client package.
+against this branch (`26.4`), and each was opened in a running client when it was first written up.
+Package declarations are left out; put the classes in your mod's client package.
 
 The sources are kept in this repository as test code, in
 `common/src/sharedTest/java/com/breakinblocks/bblib/examples` with the loader registration snippets in
@@ -490,15 +489,15 @@ public class GrinderMenu extends AbstractContainerMenu implements UiActionHandle
         addDataSlots(sync.data());
 
         Container items = grinder != null ? grinder.items() : new SimpleContainer(2);
-        addSlot(new Slot(items, 0, 44, 35));
-        addSlot(new Slot(items, 1, 116, 35));
+        addSlot(new Slot(items, 0, 44, 35, Slot.Section.INPUT));
+        addSlot(new Slot(items, 1, 116, 35, Slot.Section.RESULT));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 104 + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 104 + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 162));
+            addSlot(new Slot(inventory, col, 8 + col * 18, 162, Slot.Section.HOTBAR));
         }
     }
 
@@ -635,29 +634,32 @@ in vanilla; NeoForge and Fabric both make it accessible, so create the type in l
 shared common module. On NeoForge:
 
 ```java
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-
-import java.util.function.Supplier;
 
 public final class NeoForgeRegistration {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, "examplemod");
-    public static final Supplier<MenuType<GrinderMenu>> GRINDER =
+    public static final DeferredHolder<MenuType<?>, MenuType<GrinderMenu>> GRINDER =
             MENUS.register("grinder", () -> new MenuType<>(GrinderMenu::new, FeatureFlags.VANILLA_SET));
 
-    public static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(GRINDER.get(), GrinderScreen::new);
+    public static final class Client {
+        public static final DependentDeferredRegister.MenuScreen SCREENS = DependentDeferredRegister.createMenuScreens("examplemod");
+        public static final DeferredHolder<MenuScreens.ScreenConstructor<?, ?>, MenuScreens.ScreenConstructor<GrinderMenu, GrinderScreen>> GRINDER_SCREEN =
+                SCREENS.registerScreen(GRINDER, GrinderScreen::new);
     }
 }
 ```
 
-Register `MENUS` on your mod event bus and call `registerScreens` from a `RegisterMenuScreensEvent`
-listener on the client. On Fabric:
+Register `MENUS` on your mod event bus, and register `Client.SCREENS` on the same bus from client-only
+code. The screen sits in its own nested class so a dedicated server never loads `GrinderScreen`. On Fabric:
 
 ```java
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -670,7 +672,8 @@ public final class FabricRegistration {
             Identifier.fromNamespaceAndPath("examplemod", "grinder"), new MenuType<>(GrinderMenu::new, FeatureFlags.VANILLA_SET));
 
     public static void registerScreens() {
-        MenuScreens.register(GRINDER, GrinderScreen::new);
+        MenuScreens.ScreenConstructor<GrinderMenu, GrinderScreen> screen = GrinderScreen::new;
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(GRINDER), screen);
     }
 }
 ```
@@ -716,6 +719,7 @@ tooltip.
 ![Star rating](images/star-rating.png)
 
 ```java
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -723,7 +727,6 @@ import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -763,11 +766,11 @@ public class StarRating extends Widget {
     }
 
     private int starAt(double lx) {
-        return Mth.clamp((int) (lx / (STAR + GAP)) + 1, 1, max);
+        return MathUtil.clamp((int) (lx / (STAR + GAP)) + 1, 1, max);
     }
 
     private void set(int stars) {
-        int clamped = Mth.clamp(stars, 0, max);
+        int clamped = MathUtil.clamp(stars, 0, max);
         if (clamped == value.getAsInt()) return;
         onChange.accept(clamped);
         UiSounds.click();

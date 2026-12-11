@@ -1,9 +1,9 @@
 package com.breakinblocks.bblib.color;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import net.minecraft.util.Mth;
 
 public class MutableColor extends Color {
     public static final MutableColor TEMP = new MutableColor(255, 255, 255, 255);
@@ -57,16 +57,16 @@ public class MutableColor extends Color {
     }
 
     public MutableColor addBrightness(int amount) {
-        red = Mth.clamp(red + amount, 0, 255);
-        green = Mth.clamp(green + amount, 0, 255);
-        blue = Mth.clamp(blue + amount, 0, 255);
+        red = MathUtil.clamp(red + amount, 0, 255);
+        green = MathUtil.clamp(green + amount, 0, 255);
+        blue = MathUtil.clamp(blue + amount, 0, 255);
         return this;
     }
 
     public MutableColor setFromHSB(float h, float s, float b) {
         if (s <= 0F || b <= 0F) {
             int v = (int) (b * 255F + 0.5F);
-            red = green = blue = Mth.clamp(v, 0, 255);
+            red = green = blue = MathUtil.clamp(v, 0, 255);
             return this;
         }
         s = Math.min(s, 1F);

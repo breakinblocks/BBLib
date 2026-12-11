@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -7,7 +8,6 @@ import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.IntSupplier;
@@ -74,7 +74,7 @@ public class StatBar extends Widget {
             labelY = 0;
         }
         Rect bar = new Rect(0, barY, width(), barHeight);
-        Painter.statBar(g, bar, Mth.clamp(fraction.get(), 0f, 1f), color.getAsInt());
+        Painter.statBar(g, bar, MathUtil.clamp(fraction.get(), 0f, 1f), color.getAsInt());
         if (text != null) {
             g.text(text, 0, labelY, g.color(ColorToken.TEXT_DIM));
         }

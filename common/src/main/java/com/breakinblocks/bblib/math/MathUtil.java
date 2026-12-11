@@ -113,6 +113,18 @@ public final class MathUtil {
         return v < lo ? lo : Math.min(v, hi);
     }
 
+    public static int clamp(int v, int lo, int hi) {
+        return v < lo ? lo : Math.min(v, hi);
+    }
+
+    public static float clamp(float v, float lo, float hi) {
+        return v < lo ? lo : Math.min(v, hi);
+    }
+
+    public static double clamp(double v, double lo, double hi) {
+        return v < lo ? lo : Math.min(v, hi);
+    }
+
     public static XZ getSpiralPoint(int index) {
         if (index < 0) index = 0;
         if (index < SPIRAL_CACHE_SIZE) {

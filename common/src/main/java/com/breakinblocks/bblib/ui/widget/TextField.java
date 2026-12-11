@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Committable;
 import com.breakinblocks.bblib.ui.core.CursorType;
@@ -18,7 +19,6 @@ import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -232,7 +232,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
         String truncated = truncate(newValue);
         if (!filter.test(truncated)) return;
         value = truncated;
-        cursor = Mth.clamp(newCursor, 0, value.length());
+        cursor = MathUtil.clamp(newCursor, 0, value.length());
         selectionAnchor = cursor;
         if (!settingProgrammatically) dirty = true;
         onChanged();
@@ -289,7 +289,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
             applyEdit(value.substring(0, start) + value.substring(end), start);
             return;
         }
-        int target = Mth.clamp(cursor + direction, 0, value.length());
+        int target = MathUtil.clamp(cursor + direction, 0, value.length());
         int start = Math.min(cursor, target);
         int end = Math.max(cursor, target);
         if (start == end) return;
@@ -318,7 +318,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
     }
 
     private void moveCursor(int position, boolean keepSelection) {
-        cursor = Mth.clamp(position, 0, value.length());
+        cursor = MathUtil.clamp(position, 0, value.length());
         if (!keepSelection) selectionAnchor = cursor;
     }
 

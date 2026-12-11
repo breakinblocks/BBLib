@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.10 for Minecraft 26.4
+
+- Ported to Minecraft 26.4 with the same features and fixes as 1.0.10 for Minecraft 26.3.
+- The NeoForge build needs NeoForge 26.4.0.16-beta or newer, since NeoForge for 26.4 has no stable release yet.
+- `BBScreen` and `BBContainerScreen` follow the 26.4 render methods, which take only the `GuiGraphicsExtractor`. Subclasses that override `extractRenderState` or `extractBackground` read the mouse position and partial tick from the graphics object. `renderOverlay` keeps its arguments.
+- Added `int`, `float` and `double` overloads of `MathUtil.clamp`, because 26.4 removed `Mth.clamp`. Like `Mth.clamp`, they return the lower bound when it is above the upper bound, where `Math.clamp` throws.
+
 ## 1.0.10 for Minecraft 26.3
 
 - Ported to Minecraft 26.3 with the same features and fixes as 1.0.10 for Minecraft 26.2.

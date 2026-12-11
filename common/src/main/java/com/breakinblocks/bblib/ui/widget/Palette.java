@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.color.ColorTables;
+import net.minecraft.client.renderer.blockentity.AbstractSignRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 
@@ -34,7 +35,7 @@ public record Palette(String id, Component name, int[] colors) {
         DyeColor[] dyes = DyeColor.values();
         int[] colors = new int[Math.min(16, dyes.length)];
         for (int i = 0; i < colors.length; i++) {
-            colors[i] = 0xFF000000 | dyes[i].getTextColor();
+            colors[i] = 0xFF000000 | AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(dyes[i]);
         }
         return new Palette("dye", Component.translatable("bblib.palette.dye"), colors);
     }

@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Skin;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -9,7 +10,6 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -44,7 +44,7 @@ public class Slider extends Widget {
 
     public Slider(double min, double max, double initial, DoubleConsumer onChange) {
         this(min, max);
-        this.localValue = Mth.clamp(initial, min, max);
+        this.localValue = MathUtil.clamp(initial, min, max);
         this.onChange = onChange;
     }
 
@@ -91,11 +91,11 @@ public class Slider extends Widget {
     }
 
     public double value() {
-        return Mth.clamp(value.getAsDouble(), min, max);
+        return MathUtil.clamp(value.getAsDouble(), min, max);
     }
 
     public void setValue(double newValue) {
-        double snapped = Mth.clamp(snap(Mth.clamp(newValue, min, max)), min, max);
+        double snapped = MathUtil.clamp(snap(MathUtil.clamp(newValue, min, max)), min, max);
         if (snapped == value()) return;
         localValue = snapped;
         if (onChange != null) onChange.accept(snapped);
@@ -153,7 +153,7 @@ public class Slider extends Widget {
     private void setFromMouse(double lx) {
         double travel = width() - handleWidth;
         if (travel <= 0) return;
-        double f = Mth.clamp((lx - handleWidth / 2.0) / travel, 0.0, 1.0);
+        double f = MathUtil.clamp((lx - handleWidth / 2.0) / travel, 0.0, 1.0);
         setValue(min + f * (max - min));
     }
 

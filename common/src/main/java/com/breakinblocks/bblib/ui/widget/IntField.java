@@ -1,6 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
-import net.minecraft.util.Mth;
+import com.breakinblocks.bblib.math.MathUtil;
 
 import java.util.Optional;
 import java.util.function.IntConsumer;
@@ -42,7 +42,7 @@ public class IntField extends TextField {
     }
 
     private int clamp(long v) {
-        return (int) Mth.clamp(v, min, max);
+        return (int) MathUtil.clamp(v, min, max);
     }
 
     public int intValue() {

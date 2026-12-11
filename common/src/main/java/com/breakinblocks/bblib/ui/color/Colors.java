@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.color;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import net.minecraft.util.Mth;
 
 public final class Colors {
@@ -59,12 +60,12 @@ public final class Colors {
     }
 
     public static int withAlpha(int color, float alpha) {
-        return withAlpha(color, Math.round(Mth.clamp(alpha, 0f, 1f) * 255f));
+        return withAlpha(color, Math.round(MathUtil.clamp(alpha, 0f, 1f) * 255f));
     }
 
     public static int multiplyAlpha(int color, float factor) {
         if (factor >= 1f) return color;
-        return withAlpha(color, Math.round(alpha(color) * Mth.clamp(factor, 0f, 1f)));
+        return withAlpha(color, Math.round(alpha(color) * MathUtil.clamp(factor, 0f, 1f)));
     }
 
     public static int opaque(int color) {
@@ -72,7 +73,7 @@ public final class Colors {
     }
 
     public static int lerp(float t, int from, int to) {
-        t = Mth.clamp(t, 0f, 1f);
+        t = MathUtil.clamp(t, 0f, 1f);
         int a = Math.round(Mth.lerp(t, alpha(from), alpha(to)));
         int r = Math.round(Mth.lerp(t, red(from), red(to)));
         int g = Math.round(Mth.lerp(t, green(from), green(to)));

@@ -50,15 +50,15 @@ public class GrinderMenu extends AbstractContainerMenu implements UiActionHandle
         addDataSlots(sync.data());
 
         Container items = grinder != null ? grinder.items() : new SimpleContainer(2);
-        addSlot(new Slot(items, 0, 44, 35));
-        addSlot(new Slot(items, 1, 116, 35));
+        addSlot(new Slot(items, 0, 44, 35, Slot.Section.INPUT));
+        addSlot(new Slot(items, 1, 116, 35, Slot.Section.RESULT));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 104 + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 104 + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 162));
+            addSlot(new Slot(inventory, col, 8 + col * 18, 162, Slot.Section.HOTBAR));
         }
     }
 

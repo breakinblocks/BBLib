@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -11,7 +12,6 @@ import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.IntConsumer;
@@ -43,7 +43,7 @@ public class NumberStepper extends Widget {
 
     public NumberStepper(int min, int max, int initial, IntConsumer onChange) {
         this(min, max);
-        this.localValue = Mth.clamp(initial, min, max);
+        this.localValue = MathUtil.clamp(initial, min, max);
         this.onChange = onChange;
     }
 
@@ -77,11 +77,11 @@ public class NumberStepper extends Widget {
     }
 
     public int value() {
-        return Mth.clamp(value.getAsInt(), min, max);
+        return MathUtil.clamp(value.getAsInt(), min, max);
     }
 
     public void setValue(int newValue) {
-        int clamped = Mth.clamp(newValue, min, max);
+        int clamped = MathUtil.clamp(newValue, min, max);
         if (clamped == value()) return;
         localValue = clamped;
         if (onChange != null) onChange.accept(clamped);

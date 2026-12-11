@@ -90,14 +90,14 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        frame = root.beginFrame(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        frame = root.beginFrame(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (frame != null) {
             UiGraphics g = frame;
             frame = null;
@@ -106,9 +106,9 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         if (drawVanillaLabels) {
-            super.extractLabels(graphics, mouseX, mouseY);
+            super.extractLabels(graphics);
         }
     }
 

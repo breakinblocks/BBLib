@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.examples;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -7,7 +8,6 @@ import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -47,11 +47,11 @@ public class StarRating extends Widget {
     }
 
     private int starAt(double lx) {
-        return Mth.clamp((int) (lx / (STAR + GAP)) + 1, 1, max);
+        return MathUtil.clamp((int) (lx / (STAR + GAP)) + 1, 1, max);
     }
 
     private void set(int stars) {
-        int clamped = Mth.clamp(stars, 0, max);
+        int clamped = MathUtil.clamp(stars, 0, max);
         if (clamped == value.getAsInt()) return;
         onChange.accept(clamped);
         UiSounds.click();

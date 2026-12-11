@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.render;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Colors;
 import com.breakinblocks.bblib.ui.color.Skin;
@@ -10,7 +11,6 @@ import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 public final class Painter {
     public record ButtonState(boolean enabled, boolean hovered, boolean pressed, boolean selected, boolean focused) {
@@ -173,8 +173,8 @@ public final class Painter {
     }
 
     public static Rect thumbRect(Rect track, float position, float thumbFraction, Axis axis) {
-        position = Mth.clamp(position, 0f, 1f);
-        thumbFraction = Mth.clamp(thumbFraction, 0f, 1f);
+        position = MathUtil.clamp(position, 0f, 1f);
+        thumbFraction = MathUtil.clamp(thumbFraction, 0f, 1f);
         if (axis == Axis.VERTICAL) {
             int thumbH = Math.max(8, Math.round(track.h() * thumbFraction));
             thumbH = Math.min(thumbH, track.h());
@@ -232,7 +232,7 @@ public final class Painter {
 
     public static void progress(UiGraphics g, Rect r, float fraction, Axis axis, boolean reverse) {
         Theme theme = g.theme();
-        fraction = Mth.clamp(fraction, 0f, 1f);
+        fraction = MathUtil.clamp(fraction, 0f, 1f);
         if (useSkin(g, Skin.PROGRESS_BG)) {
             g.sprite(skinSprite(g, Skin.PROGRESS_BG), r);
         } else {
@@ -266,7 +266,7 @@ public final class Painter {
         g.outline(r, theme.color(ColorToken.BORDER_SOFT));
         Rect inner = r.inset(1);
         g.fill(inner, theme.color(ColorToken.INSET_BG));
-        int w = Math.round(inner.w() * Mth.clamp(fraction, 0f, 1f));
+        int w = Math.round(inner.w() * MathUtil.clamp(fraction, 0f, 1f));
         if (w > 0) {
             g.fill(inner.leftPart(w), fillColor);
         }

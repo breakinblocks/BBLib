@@ -213,7 +213,7 @@ class ReviewRegressionTest {
         };
         try {
             HudRegistry.setEditing(true);
-            assertTrue(screen.keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)));
+            assertTrue(screen.keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false)));
             assertFalse(HudRegistry.isEditing());
         } finally {
             HudRegistry.setEditing(false);

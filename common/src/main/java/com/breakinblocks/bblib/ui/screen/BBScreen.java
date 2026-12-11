@@ -167,8 +167,8 @@ public abstract class BBScreen extends Screen {
         if (!opened) {
             opened = true;
             Minecraft mc = Minecraft.getInstance();
-            savedCursorX = mc.mouseHandler.xpos();
-            savedCursorY = mc.mouseHandler.ypos();
+            savedCursorX = mc.mouseHandler.getScaledXPos(mc.getWindow()) * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+            savedCursorY = mc.mouseHandler.getScaledYPos(mc.getWindow()) * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
             cursorRecorded = true;
         }
         root.closeAllLayers();
@@ -197,9 +197,9 @@ public abstract class BBScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         if (dimBackground && (blurBackground || minecraft == null || minecraft.level == null)) {
-            super.extractBackground(graphics, mouseX, mouseY, partialTick);
+            super.extractBackground(graphics);
             return;
         }
         if (dimBackground) {
@@ -211,7 +211,10 @@ public abstract class BBScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         root.renderFrame(graphics, mouseX, mouseY, partialTick);
         renderOverlay(graphics, mouseX, mouseY, partialTick);
     }

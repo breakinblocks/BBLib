@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.item.FluidTextures;
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.PositionedIngredient;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -12,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import com.breakinblocks.bblib.fluid.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -167,7 +167,7 @@ public class PagedGrid<T> extends Widget {
     }
 
     public void setScrollRow(int row) {
-        scrollRow = Mth.clamp(row, 0, maxScrollRow());
+        scrollRow = MathUtil.clamp(row, 0, maxScrollRow());
     }
 
     public int firstVisibleIndex() {

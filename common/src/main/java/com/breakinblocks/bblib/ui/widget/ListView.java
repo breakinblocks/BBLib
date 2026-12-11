@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Overflow;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -10,7 +11,6 @@ import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -255,7 +255,7 @@ public class ListView<T> extends Widget {
     }
 
     public void setScroll(int value) {
-        scroll = Mth.clamp(value, 0, maxScroll());
+        scroll = MathUtil.clamp(value, 0, maxScroll());
     }
 
     public boolean scrollNearEdge(double lx, double ly) {

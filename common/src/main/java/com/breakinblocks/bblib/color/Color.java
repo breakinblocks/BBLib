@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.color;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -261,7 +262,7 @@ public class Color {
     }
 
     public Color lerp(Color other, float m) {
-        m = Mth.clamp(m, 0F, 1F);
+        m = MathUtil.clamp(m, 0F, 1F);
         int r = (int) (Mth.lerp(m, redf(), other.redf()) * 255F);
         int g = (int) (Mth.lerp(m, greenf(), other.greenf()) * 255F);
         int b = (int) (Mth.lerp(m, bluef(), other.bluef()) * 255F);
@@ -271,7 +272,7 @@ public class Color {
 
     public Color addBrightness(float percent) {
         float[] hsb = RGBtoHSB(red, green, blue, null);
-        hsb[2] = Mth.clamp(hsb[2] + percent, 0F, 1F);
+        hsb[2] = MathUtil.clamp(hsb[2] + percent, 0F, 1F);
         int rgb = HSBtoRGB(hsb[0], hsb[1], hsb[2]);
         return rgba(rgb >> 16, rgb >> 8, rgb, alpha);
     }

@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
@@ -11,7 +12,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.function.Supplier;
@@ -83,7 +83,7 @@ public class Viewport3D extends Widget {
     }
 
     public Viewport3D zoom(float zoom) {
-        this.zoom = Mth.clamp(zoom, minZoom, maxZoom);
+        this.zoom = MathUtil.clamp(zoom, minZoom, maxZoom);
         return this;
     }
 
@@ -191,7 +191,7 @@ public class Viewport3D extends Widget {
     protected boolean onMouseDragged(double lx, double ly, int button, double dx, double dy) {
         if (!dragging) return false;
         yaw = (float) ((yaw + dx * 1.5) % 360.0);
-        pitch = (float) Mth.clamp(pitch + dy, -89.0, 89.0);
+        pitch = (float) MathUtil.clamp(pitch + dy, -89.0, 89.0);
         return true;
     }
 
@@ -205,7 +205,7 @@ public class Viewport3D extends Widget {
     @Override
     protected boolean onMouseScrolled(double lx, double ly, double scrollX, double scrollY) {
         if (!wheelZoom || scrollY == 0) return false;
-        zoom = Mth.clamp(zoom * (scrollY > 0 ? 1.15f : 1f / 1.15f), minZoom, maxZoom);
+        zoom = MathUtil.clamp(zoom * (scrollY > 0 ? 1.15f : 1f / 1.15f), minZoom, maxZoom);
         return true;
     }
 }

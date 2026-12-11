@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Axis;
@@ -7,7 +8,6 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
@@ -87,7 +87,7 @@ public class ProgressBar extends Widget {
 
     public float fraction() {
         Float value = progress.get();
-        return value == null ? 0f : Mth.clamp(value, 0f, 1f);
+        return value == null ? 0f : MathUtil.clamp(value, 0f, 1f);
     }
 
     @Override

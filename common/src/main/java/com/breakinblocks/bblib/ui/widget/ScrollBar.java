@@ -1,12 +1,12 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
-import net.minecraft.util.Mth;
 
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -102,7 +102,7 @@ public class ScrollBar extends Widget {
         int travel = trackLength() - thumbLength();
         if (travel <= 0) return true;
         double target = (along - thumbLength() / 2.0) / travel;
-        setOffset.accept(Mth.clamp((int) Math.round(target * maxOffset()), 0, maxOffset()));
+        setOffset.accept(MathUtil.clamp((int) Math.round(target * maxOffset()), 0, maxOffset()));
         dragging = true;
         dragAnchor = along;
         dragStartOffset = offset.getAsInt();
@@ -116,7 +116,7 @@ public class ScrollBar extends Widget {
         int travel = trackLength() - thumbLength();
         if (travel <= 0) return true;
         double delta = (along - dragAnchor) / travel * maxOffset();
-        setOffset.accept(Mth.clamp((int) Math.round(dragStartOffset + delta), 0, maxOffset()));
+        setOffset.accept(MathUtil.clamp((int) Math.round(dragStartOffset + delta), 0, maxOffset()));
         return true;
     }
 
@@ -131,7 +131,7 @@ public class ScrollBar extends Widget {
     protected boolean onMouseScrolled(double lx, double ly, double scrollX, double scrollY) {
         if (!isScrollable()) return false;
         int step = Math.max(1, viewSize.getAsInt() / 8);
-        setOffset.accept(Mth.clamp(offset.getAsInt() - (int) Math.signum(scrollY) * step, 0, maxOffset()));
+        setOffset.accept(MathUtil.clamp(offset.getAsInt() - (int) Math.signum(scrollY) * step, 0, maxOffset()));
         return true;
     }
 }

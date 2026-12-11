@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
 import com.breakinblocks.bblib.color.Color;
+import com.breakinblocks.bblib.math.MathUtil;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.AcceptsShiftEnter;
 import com.breakinblocks.bblib.ui.core.EditSession;
@@ -14,7 +15,6 @@ import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -343,7 +343,7 @@ public class ColorPicker extends Panel implements AcceptsShiftEnter {
         }
 
         private void pick(double ly) {
-            brightness = 1f - Mth.clamp((float) ly / Math.max(1, height() - 1), 0f, 1f);
+            brightness = 1f - MathUtil.clamp((float) ly / Math.max(1, height() - 1), 0f, 1f);
             onChanged();
         }
 
@@ -384,7 +384,7 @@ public class ColorPicker extends Panel implements AcceptsShiftEnter {
         }
 
         private void pick(double ly) {
-            alpha = Math.round((1f - Mth.clamp((float) ly / Math.max(1, height() - 1), 0f, 1f)) * 255f);
+            alpha = Math.round((1f - MathUtil.clamp((float) ly / Math.max(1, height() - 1), 0f, 1f)) * 255f);
             onChanged();
         }
 

@@ -81,9 +81,8 @@ public final class UiInspector {
     public static boolean handleKey(UiRoot root, int key) {
         if (!enabled || key != DUMP_KEY) return false;
         Minecraft mc = Minecraft.getInstance();
-        double scale = mc.getWindow().getGuiScale();
-        double mx = mc.mouseHandler.xpos() / scale;
-        double my = mc.mouseHandler.ypos() / scale;
+        double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
+        double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
         Widget target = hovered(root, mx, my);
         String dump = dump(target == null ? root : target);
         mc.keyboardHandler.setClipboard(dump);

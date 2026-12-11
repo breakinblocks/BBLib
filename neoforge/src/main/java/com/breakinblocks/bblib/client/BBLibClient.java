@@ -33,7 +33,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public final class BBLibClient {
@@ -46,7 +46,7 @@ public final class BBLibClient {
 
     public static void init(IEventBus modBus, ModContainer container) {
         modBus.addListener(BBLibClient::registerReloadListeners);
-        modBus.addListener(BBLibClient::registerGuiLayers);
+        modBus.addListener(BBLibClient::registerHudLayers);
         modBus.addListener(BBLibClient::registerPictureInPictureRenderers);
         NeoForge.EVENT_BUS.addListener(BBLibClient::registerClientCommands);
         NeoForge.EVENT_BUS.addListener(BBLibClient::onClientTick);
@@ -61,7 +61,7 @@ public final class BBLibClient {
         event.register(ViewportRenderState.class, ViewportRenderer::new);
     }
 
-    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
+    private static void registerHudLayers(RegisterHudLayersEvent event) {
         HudLayer.register(event);
     }
 

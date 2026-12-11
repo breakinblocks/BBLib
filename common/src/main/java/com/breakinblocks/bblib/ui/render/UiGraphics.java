@@ -8,8 +8,8 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
@@ -242,17 +242,17 @@ public final class UiGraphics {
 
     public void blit(Identifier texture, int x, int y, float u, float v, int w, int h, int texW, int texH) {
         if (alpha <= 0f) return;
-        gui.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, texW, texH, tint());
+        gui.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, texW, texH, tint());
     }
 
     public void blitScaled(Identifier texture, int x, int y, int w, int h, float u, float v, int uW, int vH, int texW, int texH) {
         if (alpha <= 0f) return;
-        gui.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, uW, vH, texW, texH, tint());
+        gui.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, uW, vH, texW, texH, tint());
     }
 
     public void sprite(Identifier sprite, int x, int y, int w, int h) {
         if (alpha <= 0f) return;
-        gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, tint());
+        gui.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, w, h, tint());
     }
 
     public void sprite(Identifier sprite, Rect r) {
@@ -261,12 +261,12 @@ public final class UiGraphics {
 
     public void spriteRegion(Identifier sprite, int spriteW, int spriteH, int uOff, int vOff, int x, int y, int w, int h) {
         if (alpha <= 0f) return;
-        gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, spriteW, spriteH, uOff, vOff, x, y, w, h, tint());
+        gui.blitSprite(GuiPipeline.TEXTURED, sprite, spriteW, spriteH, uOff, vOff, x, y, w, h, tint());
     }
 
     public void atlasSprite(TextureAtlasSprite sprite, int x, int y, int w, int h, int tint) {
         if (alpha <= 0f) return;
-        gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, apply(tint));
+        gui.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, w, h, apply(tint));
     }
 
     public void tiledAtlasSprite(TextureAtlasSprite sprite, int x, int y, int w, int h, int tint) {
