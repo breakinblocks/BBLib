@@ -41,7 +41,7 @@ public abstract class BBScreen extends Screen {
     private boolean opened;
 
     protected BBScreen(Component title) {
-        this(title, Minecraft.getInstance().screen, Themes.getDefault());
+        this(title, Minecraft.getInstance().gui.screen(), Themes.getDefault());
     }
 
     protected BBScreen(Component title, @Nullable Screen parent) {
@@ -133,12 +133,12 @@ public abstract class BBScreen extends Screen {
     }
 
     public boolean isCurrent() {
-        return Minecraft.getInstance().screen == this;
+        return Minecraft.getInstance().gui.screen() == this;
     }
 
     public void openIfNotCurrent() {
         if (!isCurrent()) {
-            Minecraft.getInstance().setScreen(this);
+            Minecraft.getInstance().gui.setScreen(this);
         }
     }
 
@@ -205,7 +205,7 @@ public abstract class BBScreen extends Screen {
             graphics.fill(0, 0, width, height, root.theme().color(ColorToken.OVERLAY_DIM));
         }
         if (minecraft != null) {
-            minecraft.gui.extractDeferredSubtitles();
+            minecraft.gui.hud.extractDeferredSubtitles();
         }
     }
 
@@ -328,7 +328,7 @@ public abstract class BBScreen extends Screen {
         root.closeAllLayers();
         Minecraft mc = Minecraft.getInstance();
         Screen target = returnToParent ? effectiveParent() : null;
-        mc.setScreen(target);
+        mc.gui.setScreen(target);
         resumeContent = false;
         if (target != null && cursorRecorded) {
             GLFW.glfwSetCursorPos(mc.getWindow().handle(), savedCursorX, savedCursorY);

@@ -151,7 +151,7 @@ public class UiEditorScreen extends BBScreen {
 
     public static void open(@Nullable Identifier id) {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new UiEditorScreen(id, mc.screen));
+        mc.gui.setScreen(new UiEditorScreen(id, mc.gui.screen()));
     }
 
     public UiDocument document() {

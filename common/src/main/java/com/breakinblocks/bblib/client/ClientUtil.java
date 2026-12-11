@@ -41,7 +41,7 @@ public final class ClientUtil {
         String message = ClientServices.PLATFORM.prepareCommand(command);
         if (message.isEmpty()) return;
         if (printChat) {
-            mc.gui.getChat().addRecentChat(message);
+            mc.gui.hud.getChat().addRecentChat(message);
         }
         String body = message.startsWith("/") ? message.substring(1) : message;
         mc.player.connection.sendCommand(body);
@@ -57,7 +57,7 @@ public final class ClientUtil {
 
     @Nullable
     public static <T> T getCurrentGuiAs(Class<T> type) {
-        return getGuiAs(Minecraft.getInstance().screen, type);
+        return getGuiAs(Minecraft.getInstance().gui.screen(), type);
     }
 
     public static boolean handleClick(String scheme, String path) {
@@ -67,12 +67,12 @@ public final class ClientUtil {
                 case "http", "https" -> {
                     URI uri = new URI(scheme + ":" + path);
                     if (mc.options.chatLinksPrompt().get()) {
-                        Screen previous = mc.screen;
-                        mc.setScreen(new ConfirmLinkScreen(accepted -> {
+                        Screen previous = mc.gui.screen();
+                        mc.gui.setScreen(new ConfirmLinkScreen(accepted -> {
                             if (accepted) {
                                 Util.getPlatform().openUri(uri);
                             }
-                            mc.setScreen(previous);
+                            mc.gui.setScreen(previous);
                         }, uri.toString(), false));
                     } else {
                         Util.getPlatform().openUri(uri);

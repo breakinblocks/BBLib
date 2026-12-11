@@ -56,7 +56,7 @@ public class BBJeiPlugin implements IModPlugin {
         registration.addGlobalGuiHandler(new IGlobalGuiHandler() {
             @Override
             public Optional<IClickableIngredient<?>> getClickableIngredientUnderMouse(double mouseX, double mouseY) {
-                UiRoot root = BBLibCursor.rootOf(Minecraft.getInstance().screen);
+                UiRoot root = BBLibCursor.rootOf(Minecraft.getInstance().gui.screen());
                 if (root == null) return Optional.empty();
                 return root.ingredientUnderMouse().flatMap(BBJeiPlugin::toClickable);
             }

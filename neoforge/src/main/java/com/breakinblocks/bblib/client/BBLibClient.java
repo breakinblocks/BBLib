@@ -71,11 +71,11 @@ public final class BBLibClient {
         BBLibCursor.tick();
         HudKeyBindings.tick(mc);
         while (EDIT_HUD.consumeClick()) {
-            if (mc.screen == null && mc.player != null) {
+            if (mc.gui.screen() == null && mc.player != null) {
                 HudEditScreen.open();
             }
         }
-        if (mc.player != null && (mc.screen == null || mc.screen instanceof HudEditScreen)) {
+        if (mc.player != null && (mc.gui.screen() == null || mc.gui.screen() instanceof HudEditScreen)) {
             HudRegistry.tick();
         }
     }
@@ -87,7 +87,7 @@ public final class BBLibClient {
                     return 1;
                 }))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
-                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new DemoScreen(null)));
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new DemoScreen(null)));
                     return 1;
                 }))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("inspect").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
@@ -108,7 +108,7 @@ public final class BBLibClient {
                                 })
                                 .executes(ctx -> {
                                     Identifier id = IdentifierArgument.getId(ctx, "id");
-                                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
+                                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
                                     return 1;
                                 })))
                         .then(LiteralArgumentBuilder.<CommandSourceStack>literal("edit")

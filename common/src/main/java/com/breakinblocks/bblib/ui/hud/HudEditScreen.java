@@ -59,7 +59,7 @@ public class HudEditScreen extends BBScreen {
 
     public static void open() {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new HudEditScreen(mc.screen));
+        mc.gui.setScreen(new HudEditScreen(mc.gui.screen()));
     }
 
     public static void openFor(String modId) {
@@ -68,7 +68,7 @@ public class HudEditScreen extends BBScreen {
 
     public static void openFor(String modId, Component displayName) {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new HudEditScreen(mc.screen, modId, displayName));
+        mc.gui.setScreen(new HudEditScreen(mc.gui.screen(), modId, displayName));
     }
 
     @Override

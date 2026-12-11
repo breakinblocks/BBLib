@@ -27,7 +27,7 @@ public record EditNbtPayload(CompoundTag info, CompoundTag tag) implements Custo
     }
 
     public static void handle(EditNbtPayload payload, PayloadContext context) {
-        ClientTasks.later(() -> NbtEditScreen.open(payload.info(), payload.tag(), Minecraft.getInstance().screen, (accepted, edited) -> {
+        ClientTasks.later(() -> NbtEditScreen.open(payload.info(), payload.tag(), Minecraft.getInstance().gui.screen(), (accepted, edited) -> {
             if (!accepted) return;
             long size = NbtUtil.getSizeInBytes(edited, false);
             if (size < 0 || size >= RESPONSE_SIZE_LIMIT) {

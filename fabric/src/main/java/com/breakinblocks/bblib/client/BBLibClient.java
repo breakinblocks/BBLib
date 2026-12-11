@@ -47,7 +47,7 @@ public final class BBLibClient implements ClientModInitializer {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(BBLib.id("themes"), new ThemeLoader());
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(BBLib.id("ui_layouts"), new UiLayoutLoader());
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, BBLib.id("hud_elements"), HudRegistry::render);
-        PictureInPictureRendererRegistry.register(context -> new ViewportRenderer(context.bufferSource()));
+        PictureInPictureRendererRegistry.register(context -> new ViewportRenderer());
         ClientTickEvents.END_CLIENT_TICK.register(BBLibClient::onClientTick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> registerClientCommands(dispatcher));
     }
@@ -58,11 +58,11 @@ public final class BBLibClient implements ClientModInitializer {
         BBLibCursor.tick();
         HudKeyBindings.tick(mc);
         while (EDIT_HUD.consumeClick()) {
-            if (mc.screen == null && mc.player != null) {
+            if (mc.gui.screen() == null && mc.player != null) {
                 HudEditScreen.open();
             }
         }
-        if (mc.player != null && (mc.screen == null || mc.screen instanceof HudEditScreen)) {
+        if (mc.player != null && (mc.gui.screen() == null || mc.gui.screen() instanceof HudEditScreen)) {
             HudRegistry.tick();
         }
     }
@@ -74,7 +74,7 @@ public final class BBLibClient implements ClientModInitializer {
                     return 1;
                 }))
                 .then(ClientCommands.literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
-                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new DemoScreen(null)));
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new DemoScreen(null)));
                     return 1;
                 }))
                 .then(ClientCommands.literal("inspect").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
@@ -95,7 +95,7 @@ public final class BBLibClient implements ClientModInitializer {
                                 })
                                 .executes(ctx -> {
                                     Identifier id = ctx.getArgument("id", Identifier.class);
-                                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
+                                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
                                     return 1;
                                 })))
                         .then(ClientCommands.literal("edit")

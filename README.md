@@ -1,6 +1,6 @@
 # BBLib
 
-BBLib is a shared library mod for NeoForge and Fabric 26.1.2 (Java 25). It exists so that Breakin Blocks mods can stop re-implementing the same screens, overlays and helpers. It ships:
+BBLib is a shared library mod for NeoForge and Fabric 26.2 (Java 25). It exists so that Breakin Blocks mods can stop re-implementing the same screens, overlays and helpers. It ships:
 
 - A retained-mode GUI toolkit with themes, layouts, draggable and resizable windows, modal layers, context menus, a color picker, a multi-line text editor, HUD overlays with an in-game layout editor, and about forty ready-made widgets.
 - A utility layer: an RGBA color value type with palettes, math and chunk helpers, a chat-format-code parser, custom named text colors, item and fluid keys, search term parsing, and network codec helpers.
@@ -8,7 +8,7 @@ BBLib is a shared library mod for NeoForge and Fabric 26.1.2 (Java 25). It exist
 - JEI hooks so the recipe and usage keys work over any library screen, plus ghost ingredient drop targets.
 - Menu helpers: typed `ContainerData` syncing, button id allocation, and a generic client-to-server menu action payload.
 
-Version scheme is `<minecraft>-<mod>`, currently `26.1.2-1.0.10`. Loader jars are `bblib-neoforge-26.1.2-1.0.10.jar` and `bblib-fabric-26.1.2-1.0.10.jar`.
+Version scheme is `<minecraft>-<mod>`, currently `26.2-1.0.10`. Loader jars are `bblib-neoforge-26.2-1.0.10.jar` and `bblib-fabric-26.2-1.0.10.jar`.
 
 ## Adding it to a mod
 
@@ -18,9 +18,9 @@ repositories {
 }
 dependencies {
     // NeoForge module:
-    implementation "com.breakinblocks.bblib:bblib-neoforge:26.1.2-1.0.10"
+    implementation "com.breakinblocks.bblib:bblib-neoforge:26.2-1.0.10"
     // Fabric module (Loom):
-    // implementation "com.breakinblocks.bblib:bblib-fabric:26.1.2-1.0.10"
+    // implementation "com.breakinblocks.bblib:bblib-fabric:26.2-1.0.10"
 }
 ```
 
@@ -37,11 +37,11 @@ Declare `bblib` as a required dependency in your loader metadata (`neoforge.mods
 ./gradlew :fabric:runServer     # Fabric dedicated server
 ```
 
-Development runs use loader-specific `runs/26.1.2/client` and `runs/26.1.2/server` folders so testing this branch does not reuse another Minecraft version's worlds.
+Development runs use loader-specific `runs/26.2/client` and `runs/26.2/server` folders so testing this branch does not reuse another Minecraft version's worlds.
 
 Set `recipe_viewer=jei` in `gradle.properties` to include JEI in development runs. Java 25 and the checked-in Gradle wrapper are required. The module layout, convention plugins, and service-loader adapters follow Graveless.
 
-Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. Minecraft 26.1.2 is unobfuscated, so Fabric uses the non-remapping Loom plugin; both loader jars use the official class names. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations are in each loader's resources.
+Shared code compiles against vanilla Minecraft through NeoForm, then compiles into each loader jar. Minecraft 26.2 is unobfuscated, so Fabric uses the non-remapping Loom plugin; both loader jars use the official class names. NeoForge uses the common access transformer; Fabric uses the matching access widener. Loader metadata and service registrations are in each loader's resources.
 
 ### Migrating integrations to the shared API
 
@@ -198,7 +198,7 @@ Selection in `ListView` and `PagedGrid` follows one rule: `select(index)` calls 
 
 `SwitchPanel<T>` shows a widget built for the current value of a supplier and rebuilds it only when that value changes (by identity, or `sameWhen(equals)`), so a master and detail screen is one line: `new SwitchPanel<>(list::selectedItem, editors::create)`. It shows `emptyText` while the value is null or no editor exists, and `refresh()` forces a rebuild. `EditorRegistry<T>` (in `ui.form`) builds that editor: `register(Type.class, factory)` matches the most specific class, then interfaces; `when(predicate, factory)` rules are checked first and suit enum-typed data; `fallback(factory)` covers the rest.
 
-3D: `EntityView` (mouse follow, auto spin, or orbit drag) and `Viewport3D` (orbit and zoom; `Viewport3D.ofBlock` renders a block state). Both go through the 26.1 picture-in-picture pipeline: `EntityView` builds an `EntityRenderState`, `Viewport3D` submits a `ViewportRenderState` handled by `ViewportRenderer`, which the mod registers on `RegisterPictureInPictureRenderersEvent`.
+3D: `EntityView` (mouse follow, auto spin, or orbit drag) and `Viewport3D` (orbit and zoom; `Viewport3D.ofBlock` renders a block state). Both go through the 26.2 picture-in-picture pipeline: `EntityView` builds an `EntityRenderState`, `Viewport3D` submits a `ViewportRenderState` handled by `ViewportRenderer`, which the mod registers on `RegisterPictureInPictureRenderersEvent`.
 
 Color: `ColorPicker` (hue/saturation disc, brightness bar, optional alpha bar with checkerboard, hex field, palette menu, 16 swatches, recent colors, live preview, Shift+Enter accepts and Escape restores the original) with `Palette` presets for chat colors, dye colors, Nord, reds, greens and blues.
 
@@ -361,7 +361,7 @@ KeyMapping editHud = HudKeyBindings.register(event::register, MyMod.MOD_ID,
 
 On Fabric, create your category once with `KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MyMod.MOD_ID, "controls"))`, then pass `KeyMappingHelper::registerKeyMapping` in place of `event::register` from your `ClientModInitializer`. For the optional global binding, use `HudKeyBindings.registerGlobal(category -> KeyMapping.Category.register(category.id()), KeyMappingHelper::registerKeyMapping)`.
 
-Supply your own unique translation key (for example, `"key.examplemod.edit_hud": "Edit HUD Layout"`) and translate your category (for example, `"key.category.examplemod.controls": "Example Mod"`) in your mod's language files. On 26.1.2, pass a `KeyMapping.Category` object and register it once with the loader. The helper registers one initially unbound key per mod and handles opening the scoped editor; duplicate mod IDs or helper translation keys are rejected. Keep this registration on the client side.
+Supply your own unique translation key (for example, `"key.examplemod.edit_hud": "Edit HUD Layout"`) and translate your category (for example, `"key.category.examplemod.controls": "Example Mod"`) in your mod's language files. On 26.2, pass a `KeyMapping.Category` object and register it once with the loader. The helper registers one initially unbound key per mod and handles opening the scoped editor; duplicate mod IDs or helper translation keys are rejected. Keep this registration on the client side.
 
 `/bblib hud` and `HudEditScreen.open()` still open the shared editor for all HUDs. Integrations can opt in to its initially unbound key with `HudKeyBindings.registerGlobal(event::registerCategory, event::register)`, displayed as **HUD Customization → Edit All HUD Layouts**. This retains the original global binding identifier for existing saved assignments when registered. Existing integrations that relied on automatic registration should add their own entry point or explicitly opt in; saved HUD placements require no migration.
 

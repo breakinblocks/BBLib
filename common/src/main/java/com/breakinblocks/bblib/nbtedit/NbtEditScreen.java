@@ -73,7 +73,7 @@ public class NbtEditScreen extends FormScreen {
     private Panel toolbar;
 
     public static void open(CompoundTag info, CompoundTag tag, @Nullable Screen parent, BiConsumer<Boolean, CompoundTag> callback) {
-        Minecraft.getInstance().setScreen(new NbtEditScreen(info, tag, parent, callback));
+        Minecraft.getInstance().gui.setScreen(new NbtEditScreen(info, tag, parent, callback));
     }
 
     public NbtEditScreen(CompoundTag info, CompoundTag tag, @Nullable Screen parent, BiConsumer<Boolean, CompoundTag> callback) {

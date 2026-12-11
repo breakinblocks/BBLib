@@ -58,7 +58,7 @@ public final class HudKeyBindings {
     }
 
     public static void tick(Minecraft minecraft) {
-        dispatchClicks(() -> minecraft.screen == null && minecraft.player != null, HudEditScreen::openFor);
+        dispatchClicks(() -> minecraft.gui.screen() == null && minecraft.player != null, HudEditScreen::openFor);
     }
 
     static void dispatchClicks(BooleanSupplier canOpen, BiConsumer<String, Component> open) {

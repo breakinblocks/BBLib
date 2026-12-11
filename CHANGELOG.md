@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10 for Minecraft 26.2
+
+- Ported to Minecraft 26.2 with the same features and fixes as 1.0.10 for Minecraft 26.1.2.
+- `Viewport3D.Renderer` no longer takes a buffer source, because 26.2 removed it from picture-in-picture rendering. Renderers now receive `(pose, collector, partialTick)` and submit through the `SubmitNodeCollector`.
+- `ViewportRenderer` has a no-argument constructor.
+
 ## 1.0.10 for Minecraft 26.1.2
 
 - Fixed controls losing unsaved edits when a child screen closes and the parent returns at the same size.

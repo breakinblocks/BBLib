@@ -284,7 +284,7 @@ public final class HudRegistry {
 
     public static synchronized void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) {
+        if (mc.player == null || mc.level == null || mc.gui.hud.isHidden() || mc.getDebugOverlay().showDebugScreen()) {
             return;
         }
         if (!loaded) load();

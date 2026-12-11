@@ -7,7 +7,6 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.ViewportRenderState;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.core.BlockPos;
@@ -20,7 +19,7 @@ import java.util.function.Supplier;
 public class Viewport3D extends Widget {
     @FunctionalInterface
     public interface Renderer {
-        void render(PoseStack pose, MultiBufferSource.BufferSource buffers, SubmitNodeCollector collector, float partialTick);
+        void render(PoseStack pose, SubmitNodeCollector collector, float partialTick);
     }
 
     public enum LightMode {
@@ -55,7 +54,7 @@ public class Viewport3D extends Widget {
     }
 
     public static Viewport3D ofBlock(Supplier<BlockState> state) {
-        return new Viewport3D((pose, buffers, collector, partial) -> {
+        return new Viewport3D((pose, collector, partial) -> {
             BlockState current = state.get();
             if (current == null || current.isAir()) return;
             MovingBlockRenderState block = new MovingBlockRenderState() {
@@ -67,7 +66,7 @@ public class Viewport3D extends Widget {
             block.blockState = current;
             pose.pushPose();
             pose.translate(-0.5f, -0.5f, -0.5f);
-            collector.submitMovingBlock(pose, block);
+            collector.submitMovingBlock(pose, block, 0);
             pose.popPose();
         });
     }

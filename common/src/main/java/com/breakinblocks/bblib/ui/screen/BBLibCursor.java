@@ -27,7 +27,7 @@ public final class BBLibCursor {
 
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        UiRoot root = rootOf(mc.screen);
+        UiRoot root = rootOf(mc.gui.screen());
         CursorType requested = root == null ? null : root.requestedCursor();
         if (requested == null || requested == CursorType.DEFAULT) {
             reset();

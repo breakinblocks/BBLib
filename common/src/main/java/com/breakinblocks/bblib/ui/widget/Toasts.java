@@ -34,7 +34,7 @@ public final class Toasts {
     }
 
     public static void show(Toast toast) {
-        Minecraft.getInstance().getToastManager().addToast(toast);
+        Minecraft.getInstance().gui.toastManager().addToast(toast);
     }
 
     public static class BBToast implements Toast {

@@ -109,8 +109,8 @@ public class BusyScreen extends BBScreen {
 
     public static BusyScreen open(Component title) {
         Minecraft mc = Minecraft.getInstance();
-        BusyScreen screen = new BusyScreen(title, mc.screen);
-        mc.setScreen(screen);
+        BusyScreen screen = new BusyScreen(title, mc.gui.screen());
+        mc.gui.setScreen(screen);
         return screen;
     }
 }
