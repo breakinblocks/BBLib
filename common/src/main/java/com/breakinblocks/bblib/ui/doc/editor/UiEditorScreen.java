@@ -25,6 +25,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.screen.BBScreen;
 import com.breakinblocks.bblib.ui.util.Modifiers;
+import com.breakinblocks.bblib.ui.util.MouseButtons;
 import com.breakinblocks.bblib.ui.widget.Confirm;
 import com.breakinblocks.bblib.ui.widget.DialogWindow;
 import com.breakinblocks.bblib.ui.widget.FormRows;
@@ -46,7 +47,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLScancode;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -259,7 +260,7 @@ public class UiEditorScreen extends BBScreen {
             else if (!isGroup() || !isSelected(row.node())) select(row.node());
         });
         tree.onClick((row, button) -> {
-            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (button == MouseButtons.RIGHT) {
                 selectForMenu(row.node());
                 openNodeMenu(row.node(), null, 0, 0);
             }
@@ -1365,7 +1366,7 @@ public class UiEditorScreen extends BBScreen {
 
     private boolean shortcut(int key) {
         if (!root().layers().isEmpty()) return false;
-        if (key == GLFW.GLFW_KEY_F7 && !canvas.isPreviewing()) {
+        if (key == InputConstants.KEY_F7 && !canvas.isPreviewing()) {
             UiInspector.toggle();
             return true;
         }
@@ -1397,8 +1398,8 @@ public class UiEditorScreen extends BBScreen {
                 case InputConstants.KEY_D -> duplicate();
                 case InputConstants.KEY_N -> newLayout();
                 case InputConstants.KEY_O -> openPrompt();
-                case InputConstants.KEY_EQUALS, GLFW.GLFW_KEY_KP_ADD -> canvas.setZoom(canvas.zoom() + 0.25f);
-                case InputConstants.KEY_MINUS, GLFW.GLFW_KEY_KP_SUBTRACT -> canvas.setZoom(canvas.zoom() - 0.25f);
+                case InputConstants.KEY_EQUALS, InputConstants.KEY_ADD -> canvas.setZoom(canvas.zoom() + 0.25f);
+                case InputConstants.KEY_MINUS, SDLScancode.SDL_SCANCODE_KP_MINUS -> canvas.setZoom(canvas.zoom() - 0.25f);
                 case InputConstants.KEY_0 -> canvas.resetView();
                 default -> {
                     return false;

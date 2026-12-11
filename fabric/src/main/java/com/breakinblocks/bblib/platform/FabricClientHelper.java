@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.minecraft.client.KeyMapping;
 import com.breakinblocks.bblib.item.FluidTextures;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 public final class FabricClientHelper implements IClientHelper {
     public void renderTooltip(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font,
@@ -30,7 +29,7 @@ public final class FabricClientHelper implements IClientHelper {
         graphics.guiRenderState.addPicturesInPictureState(state);
     }
     public KeyMapping createKey(String key, KeyMapping.Category category) {
-        return new KeyMapping(key, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category);
+        return new KeyMapping(key, InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category);
     }
     public String prepareCommand(String command) {
         // ClientPacketListener applies Fabric's command and message callbacks when sending.

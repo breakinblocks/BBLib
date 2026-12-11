@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.10 for Minecraft 26.3
+
+- Ported to Minecraft 26.3 with the same features and fixes as 1.0.10 for Minecraft 26.2.
+- Minecraft 26.3 reads input through SDL in place of GLFW. Widgets still receive `0` for a left click, `1` for right and `2` for middle; the new `MouseButtons` class holds those values and converts a vanilla button with `fromInput`. Key codes are now SDL scancodes, so compare them with `InputConstants.KEY_*` and not raw GLFW numbers.
+- `CursorType.glfwShape()` is replaced by `CursorType.systemCursor()`, which returns the game's cursor for that shape.
+- Fixed Shift+Enter not accepting a form when only the right Shift key is held.
+
 ## 1.0.10 for Minecraft 26.2
 
 - Ported to Minecraft 26.2 with the same features and fixes as 1.0.10 for Minecraft 26.1.2.

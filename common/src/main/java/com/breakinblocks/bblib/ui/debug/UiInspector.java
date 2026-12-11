@@ -11,18 +11,18 @@ import com.breakinblocks.bblib.ui.geom.Insets;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public final class UiInspector {
-    public static final int DUMP_KEY = GLFW.GLFW_KEY_F8;
+    public static final int DUMP_KEY = InputConstants.KEY_F8;
     private static final int PANEL_COLOR = 0xC0FF55FF;
     private static final int WIDGET_COLOR = 0x9055FFFF;
     private static final int HOVER_FILL = 0x30FFFF55;

@@ -1,23 +1,25 @@
 package com.breakinblocks.bblib.ui.core;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
 
 public enum CursorType {
-    DEFAULT(GLFW.GLFW_ARROW_CURSOR),
-    ARROW(GLFW.GLFW_ARROW_CURSOR),
-    IBEAM(GLFW.GLFW_IBEAM_CURSOR),
-    CROSSHAIR(GLFW.GLFW_CROSSHAIR_CURSOR),
-    HAND(GLFW.GLFW_HAND_CURSOR),
-    HRESIZE(GLFW.GLFW_HRESIZE_CURSOR),
-    VRESIZE(GLFW.GLFW_VRESIZE_CURSOR);
+    DEFAULT,
+    ARROW,
+    IBEAM,
+    CROSSHAIR,
+    HAND,
+    HRESIZE,
+    VRESIZE;
 
-    private final int glfwShape;
-
-    CursorType(int glfwShape) {
-        this.glfwShape = glfwShape;
-    }
-
-    public int glfwShape() {
-        return glfwShape;
+    public com.mojang.blaze3d.platform.cursor.CursorType systemCursor() {
+        return switch (this) {
+            case DEFAULT -> com.mojang.blaze3d.platform.cursor.CursorType.DEFAULT;
+            case ARROW -> CursorTypes.ARROW;
+            case IBEAM -> CursorTypes.IBEAM;
+            case CROSSHAIR -> CursorTypes.CROSSHAIR;
+            case HAND -> CursorTypes.POINTING_HAND;
+            case HRESIZE -> CursorTypes.RESIZE_EW;
+            case VRESIZE -> CursorTypes.RESIZE_NS;
+        };
     }
 }

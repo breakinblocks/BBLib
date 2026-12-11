@@ -15,6 +15,7 @@ import com.breakinblocks.bblib.ui.layout.GridLayout;
 import com.breakinblocks.bblib.ui.layout.FlowLayout;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import java.util.Map;
@@ -212,7 +213,7 @@ class ReviewRegressionTest {
         };
         try {
             HudRegistry.setEditing(true);
-            assertTrue(screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0)));
+            assertTrue(screen.keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)));
             assertFalse(HudRegistry.isEditing());
         } finally {
             HudRegistry.setEditing(false);
@@ -261,7 +262,7 @@ class ReviewRegressionTest {
         assertSame(input, root.focused());
         root.handleCharTyped('x');
         assertEquals("x", input.value());
-        root.handleKeyReleased(65, 0, 0);
+        root.handleKeyReleased(InputConstants.KEY_A, 0, 0);
         root.pushLayer(new Panel(), new LayerOptions().modal(false));
         root.cycleFocus(true);
         assertSame(input, root.focused());
@@ -325,7 +326,7 @@ class ReviewRegressionTest {
         TextArea area = editor.add(new TextArea(font));
         root.pushLayer(editor);
         area.requestFocus();
-        assertTrue(root.handleKeyPressed(257, 0, 1));
+        assertTrue(root.handleKeyPressed(InputConstants.KEY_RETURN, 0, InputConstants.MOD_SHIFT));
         assertEquals(1, editor.accepted);
         assertEquals("", area.value());
     }

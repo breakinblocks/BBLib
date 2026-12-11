@@ -5,13 +5,8 @@ import com.breakinblocks.bblib.ui.core.UiRoot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
-
-import java.util.EnumMap;
-import java.util.Map;
 
 public final class BBLibCursor {
-    private static final Map<CursorType, Long> CURSORS = new EnumMap<>(CursorType.class);
     @Nullable
     private static CursorType applied;
 
@@ -38,17 +33,13 @@ public final class BBLibCursor {
 
     public static void apply(CursorType type) {
         if (applied == type) return;
-        Minecraft mc = Minecraft.getInstance();
-        long window = mc.getWindow().handle();
-        long cursor = CURSORS.computeIfAbsent(type, t -> GLFW.glfwCreateStandardCursor(t.glfwShape()));
-        GLFW.glfwSetCursor(window, cursor);
+        type.systemCursor().select();
         applied = type;
     }
 
     public static void reset() {
         if (applied == null) return;
-        Minecraft mc = Minecraft.getInstance();
-        GLFW.glfwSetCursor(mc.getWindow().handle(), 0L);
+        com.mojang.blaze3d.platform.cursor.CursorType.DEFAULT.select();
         applied = null;
     }
 }

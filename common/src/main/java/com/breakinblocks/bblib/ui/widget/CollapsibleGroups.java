@@ -13,7 +13,7 @@ import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLScancode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -160,7 +160,7 @@ public class CollapsibleGroups extends Panel {
             expandAll();
             return true;
         }
-        if (key == InputConstants.KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT) {
+        if (key == InputConstants.KEY_MINUS || key == SDLScancode.SDL_SCANCODE_KP_MINUS) {
             collapseAll();
             return true;
         }

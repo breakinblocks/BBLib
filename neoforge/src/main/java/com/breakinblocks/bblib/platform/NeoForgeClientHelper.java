@@ -9,7 +9,6 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.ClientHooks;
 import com.breakinblocks.bblib.item.FluidTextures;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import org.lwjgl.glfw.GLFW;
 
 public final class NeoForgeClientHelper implements IClientHelper {
     public void renderTooltip(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font,
@@ -25,7 +24,7 @@ public final class NeoForgeClientHelper implements IClientHelper {
         graphics.submitPictureInPictureRenderState(state);
     }
     public KeyMapping createKey(String key, KeyMapping.Category category) {
-        return new KeyMapping(key, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category);
+        return new KeyMapping(key, KeyConflictContext.IN_GAME, InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category);
     }
     public String prepareCommand(String command) { return ClientHooks.onClientSendMessage(command); }
     public Identifier fluidTexture(FluidStack stack) {

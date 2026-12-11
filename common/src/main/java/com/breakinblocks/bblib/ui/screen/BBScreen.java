@@ -10,6 +10,7 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
+import com.breakinblocks.bblib.ui.util.MouseButtons;
 import com.breakinblocks.bblib.ui.widget.Window;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
 
 public abstract class BBScreen extends Screen {
     protected final UiRoot root;
@@ -227,7 +228,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 3) {
+        if (MouseButtons.fromInput(event.button()) == 3) {
             if (root.handleEscape()) {
                 closeIfEmpty();
             } else {
@@ -235,7 +236,7 @@ public abstract class BBScreen extends Screen {
             }
             return true;
         }
-        if (root.handleMouseClicked(event.x(), event.y(), event.button())) {
+        if (root.handleMouseClicked(event.x(), event.y(), MouseButtons.fromInput(event.button()))) {
             closeIfEmpty();
             return true;
         }
@@ -244,7 +245,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (root.handleMouseReleased(event.x(), event.y(), event.button())) {
+        if (root.handleMouseReleased(event.x(), event.y(), MouseButtons.fromInput(event.button()))) {
             closeIfEmpty();
             return true;
         }
@@ -253,7 +254,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (root.handleMouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+        if (root.handleMouseDragged(event.x(), event.y(), MouseButtons.fromInput(event.button()), dragX, dragY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
@@ -271,7 +272,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (root.handleKeyPressed(event.key(), event.scancode(), event.modifiers())) {
+        if (root.handleKeyPressed(event.key(), event.keycode(), event.modifiers())) {
             closeIfEmpty();
             return true;
         }
@@ -300,7 +301,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public boolean keyReleased(KeyEvent event) {
-        if (root.handleKeyReleased(event.key(), event.scancode(), event.modifiers())) return true;
+        if (root.handleKeyReleased(event.key(), event.keycode(), event.modifiers())) return true;
         return super.keyReleased(event);
     }
 
@@ -331,7 +332,7 @@ public abstract class BBScreen extends Screen {
         mc.gui.setScreen(target);
         resumeContent = false;
         if (target != null && cursorRecorded) {
-            GLFW.glfwSetCursorPos(mc.getWindow().handle(), savedCursorX, savedCursorY);
+            SDLMouse.SDL_WarpMouseInWindow(mc.getWindow().handle(), (float) savedCursorX, (float) savedCursorY);
         }
         BBLibCursor.reset();
     }

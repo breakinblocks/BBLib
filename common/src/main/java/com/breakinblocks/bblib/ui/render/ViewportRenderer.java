@@ -17,8 +17,8 @@ public class ViewportRenderer extends PictureInPictureRenderer<ViewportRenderSta
     protected void renderToTexture(ViewportRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
         Minecraft.getInstance().gameRenderer.lighting()
                 .setupFor(state.entityLighting() ? Lighting.Entry.ENTITY_IN_UI : Lighting.Entry.ITEMS_3D);
-        poseStack.mulPose(new Quaternionf().rotateZ((float) Math.PI));
-        poseStack.mulPose(new Quaternionf().rotationXYZ(
+        poseStack.rotate(new Quaternionf().rotateZ((float) Math.PI));
+        poseStack.rotate(new Quaternionf().rotationXYZ(
                 (float) Math.toRadians(state.pitch()),
                 (float) Math.toRadians(state.yaw()),
                 0f));

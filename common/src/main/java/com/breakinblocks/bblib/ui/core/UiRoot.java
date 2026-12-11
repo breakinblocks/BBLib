@@ -685,7 +685,7 @@ public class UiRoot extends Panel {
     }
 
     private static boolean hasShift(int modifiers) {
-        return (modifiers & 1) != 0;
+        return (modifiers & InputConstants.MOD_SHIFT) != 0;
     }
 
     public boolean handleKeyReleased(int key, int scanCode, int modifiers) {

@@ -17,6 +17,7 @@ import com.breakinblocks.bblib.ui.layout.TableLayout;
 import com.breakinblocks.bblib.ui.layout.TrackSize;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.Modifiers;
+import com.breakinblocks.bblib.ui.util.MouseButtons;
 import com.breakinblocks.bblib.ui.widget.Label;
 import com.breakinblocks.bblib.ui.widget.ScrollPanel;
 import com.breakinblocks.bblib.ui.widget.TabPanel;
@@ -833,14 +834,14 @@ public class EditorCanvas extends Panel {
     @Override
     protected boolean onMouseClicked(double lx, double ly, int button) {
         requestFocus();
-        if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
+        if (button == MouseButtons.MIDDLE) {
             drag = new Drag(Mode.PAN, null, 0, 0, lx, ly, panX, panY, 0, 0, 1);
             return true;
         }
         if (previewing) return true;
         UiDocument doc = editor.document();
         UiNode selected = editor.selected();
-        boolean left = button == InputConstants.MOUSE_BUTTON_LEFT;
+        boolean left = button == MouseButtons.LEFT;
         if (left && selected != null && !editor.isGroup() && !Modifiers.ctrl() && !Modifiers.shift()) {
             int[] handle = handleAt(selected, lx, ly);
             Rect r = handle == null ? null : rectOf(selected);
@@ -867,7 +868,7 @@ public class EditorCanvas extends Panel {
             }
         }
         UiNode node = nodeAt(lx, ly);
-        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+        if (button == MouseButtons.RIGHT) {
             if (node != null) editor.selectForMenu(node);
             UiNode table = editor.isGroup() ? null : cellContainerOf(node);
             editor.setTargetCell(editor.isGroup() ? null : emptyCellAt(node, lx, ly));

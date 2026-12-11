@@ -9,6 +9,7 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.MenuButtons;
+import com.breakinblocks.bblib.ui.util.MouseButtons;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -134,19 +135,19 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (root.handleMouseClicked(event.x(), event.y(), event.button())) return true;
+        if (root.handleMouseClicked(event.x(), event.y(), MouseButtons.fromInput(event.button()))) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (root.handleMouseReleased(event.x(), event.y(), event.button())) return true;
+        if (root.handleMouseReleased(event.x(), event.y(), MouseButtons.fromInput(event.button()))) return true;
         return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (root.handleMouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+        if (root.handleMouseDragged(event.x(), event.y(), MouseButtons.fromInput(event.button()), dragX, dragY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
@@ -164,7 +165,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (root.handleKeyPressed(event.key(), event.scancode(), event.modifiers())) return true;
+        if (root.handleKeyPressed(event.key(), event.keycode(), event.modifiers())) return true;
         if (event.key() == InputConstants.KEY_ESCAPE && root.hasLayers()) {
             root.popLayer();
             return true;
@@ -174,7 +175,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public boolean keyReleased(KeyEvent event) {
-        if (root.handleKeyReleased(event.key(), event.scancode(), event.modifiers())) return true;
+        if (root.handleKeyReleased(event.key(), event.keycode(), event.modifiers())) return true;
         return super.keyReleased(event);
     }
 

@@ -3,7 +3,7 @@ package com.breakinblocks.bblib.client;
 import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -70,17 +70,17 @@ public final class ClientUtil {
                         Screen previous = mc.gui.screen();
                         mc.gui.setScreen(new ConfirmLinkScreen(accepted -> {
                             if (accepted) {
-                                Util.getPlatform().openUri(uri);
+                                Blaze3D.openUri(uri);
                             }
                             mc.gui.setScreen(previous);
-                        }, uri.toString(), false));
+                        }, uri, false));
                     } else {
-                        Util.getPlatform().openUri(uri);
+                        Blaze3D.openUri(uri);
                     }
                     return true;
                 }
                 case "file" -> {
-                    Util.getPlatform().openUri(new URI("file:" + path));
+                    Blaze3D.openUri(new URI("file:" + path));
                     return true;
                 }
                 case "command" -> {

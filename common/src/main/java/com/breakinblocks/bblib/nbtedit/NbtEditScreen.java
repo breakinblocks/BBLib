@@ -47,7 +47,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLScancode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -406,7 +406,7 @@ public class NbtEditScreen extends FormScreen {
             rebuildTree();
             return true;
         }
-        if (keyCode == InputConstants.KEY_MINUS || keyCode == GLFW.GLFW_KEY_KP_SUBTRACT) {
+        if (keyCode == InputConstants.KEY_MINUS || keyCode == SDLScancode.SDL_SCANCODE_KP_MINUS) {
             rootNode.collapseAll();
             rebuildTree();
             return true;
