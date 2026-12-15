@@ -22,7 +22,9 @@ public class Panel extends Widget {
         NONE,
         WINDOW,
         PANEL,
-        INSET
+        INSET,
+        CARD,
+        POPOVER
     }
 
     protected final List<Widget> children = new ArrayList<>();
@@ -40,6 +42,8 @@ public class Panel extends Widget {
     @Nullable
     private Widget hoveredChild;
     private Chrome chrome = Chrome.NONE;
+    @Nullable
+    private String chromeSurface;
     @Nullable
     private Supplier<Component> header;
     @Nullable
@@ -118,6 +122,16 @@ public class Panel extends Widget {
 
     public Chrome chrome() {
         return chrome;
+    }
+
+    public <T extends Panel> T chromeSurface(@Nullable String kind) {
+        this.chromeSurface = kind;
+        return self();
+    }
+
+    @Nullable
+    public String chromeSurface() {
+        return chromeSurface;
     }
 
     public <T extends Panel> T header(Component header) {
@@ -221,8 +235,8 @@ public class Panel extends Widget {
     protected int chromeInset() {
         return switch (chrome) {
             case NONE -> 0;
-            case WINDOW -> 2;
-            case PANEL, INSET -> 1;
+            case WINDOW, CARD -> 2;
+            case PANEL, INSET, POPOVER -> 1;
         };
     }
 
@@ -347,18 +361,24 @@ public class Panel extends Widget {
 
     protected void paintBackground(UiGraphics g) {
         Rect r = localRect();
-        switch (chrome) {
-            case WINDOW -> Painter.window(g, r);
-            case PANEL -> Painter.panel(g, r);
-            case INSET -> Painter.inset(g, r);
-            case NONE -> {
+        if (chromeSurface != null && chrome != Chrome.NONE) {
+            Painter.surface(g, r, chromeSurface);
+        } else {
+            switch (chrome) {
+                case WINDOW -> Painter.window(g, r);
+                case PANEL -> Painter.panel(g, r);
+                case INSET -> Painter.inset(g, r);
+                case CARD -> Painter.card(g, r);
+                case POPOVER -> Painter.popover(g, r);
+                case NONE -> {
+                }
             }
         }
         if (background != null) {
             background.accept(this, g);
         }
         if (header != null) {
-            Painter.panelHeader(g, r.inset(chrome == Chrome.WINDOW ? 1 : 0), header.get());
+            Painter.panelHeader(g, r.inset(chrome == Chrome.WINDOW || chrome == Chrome.CARD ? 1 : 0), header.get());
         }
     }
 

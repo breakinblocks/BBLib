@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.network.chat.Component;
@@ -126,7 +127,7 @@ public class MenuBar extends Widget {
     protected void paint(UiGraphics g) {
         Rect r = localRect();
         if (background) {
-            g.fill(r, g.color(ColorToken.HEADER_BG));
+            Painter.surface(g, r, SurfaceKind.MENU_BAR);
             g.hLine(0, r.w() - 1, r.h() - 1, g.color(ColorToken.BORDER_SOFT));
         }
         int active = openIndex();

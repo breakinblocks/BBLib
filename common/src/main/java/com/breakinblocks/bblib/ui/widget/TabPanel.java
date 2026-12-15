@@ -1,6 +1,9 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.ui.anim.AnimatedFloat;
+import com.breakinblocks.bblib.ui.anim.Motion;
 import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -17,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -28,7 +32,27 @@ public class TabPanel extends Panel {
         }
     }
 
+    public enum TabStyle {
+        DEFAULT,
+        UNDERLINE,
+        PILL;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static TabStyle parse(String text) {
+            for (TabStyle style : values()) {
+                if (style.id().equalsIgnoreCase(text == null ? "" : text.strip())) return style;
+            }
+            return DEFAULT;
+        }
+    }
+
     private final List<Tab> tabs = new ArrayList<>();
+    private TabStyle tabStyle = TabStyle.DEFAULT;
+    private final AnimatedFloat indicatorX = new AnimatedFloat(-1f);
+    private final AnimatedFloat indicatorW = new AnimatedFloat(0f);
     private int selected;
     private int stripHeight = 14;
     private int tabPadding = 6;
@@ -48,6 +72,23 @@ public class TabPanel extends Panel {
         this.stripHeight = height;
         requestLayout();
         return this;
+    }
+
+    public TabPanel tabStyle(TabStyle style) {
+        this.tabStyle = style == null ? TabStyle.DEFAULT : style;
+        return this;
+    }
+
+    public TabStyle tabStyle() {
+        return tabStyle;
+    }
+
+    public TabPanel underline() {
+        return tabStyle(TabStyle.UNDERLINE);
+    }
+
+    public TabPanel pill() {
+        return tabStyle(TabStyle.PILL);
     }
 
     public TabPanel onChange(Consumer<Integer> onChange) {
@@ -140,17 +181,29 @@ public class TabPanel extends Panel {
         List<Rect> rects = tabRects();
         double mx = g.localMouseX();
         double my = g.localMouseY();
+        String kind = SurfaceKind.variant(SurfaceKind.TAB, tabStyle == TabStyle.DEFAULT ? "" : tabStyle.id());
         for (int i = 0; i < tabs.size(); i++) {
             Rect r = rects.get(i);
             if (r.isEmpty()) continue;
             boolean isSelected = i == selected;
             boolean hovered = isHovered() && r.contains(mx, my);
-            Painter.button(g, r, new Painter.ButtonState(true, hovered, false, isSelected, false));
-            int color = Painter.buttonTextColor(g, new Painter.ButtonState(true, hovered, false, isSelected, false));
+            Painter.ButtonState state = new Painter.ButtonState(true, hovered, false, isSelected, false);
+            Painter.button(g, r, state, kind);
+            int color = Painter.buttonTextColor(g, state, kind);
             g.text(tabs.get(i).title().get(), r.x() + tabPadding, r.y() + (r.h() - 8) / 2, color);
         }
         Rect content = contentRect();
         g.fill(content.x(), content.y() - 1, content.right(), content.y(), g.color(ColorToken.BORDER_SOFT));
+        if (tabStyle == TabStyle.UNDERLINE && selected >= 0 && selected < rects.size() && !rects.get(selected).isEmpty()) {
+            Rect target = rects.get(selected);
+            if (indicatorX.target() < 0f) {
+                indicatorX.set(target.x());
+                indicatorW.set(target.w());
+            }
+            float x = Motion.follow(indicatorX, target.x(), g.theme(), 1.6f);
+            float w = Motion.follow(indicatorW, target.w(), g.theme(), 1.6f);
+            Painter.surface(g, new Rect(Math.round(x) + 2, target.bottom() - 2, Math.max(2, Math.round(w) - 4), 2), SurfaceKind.TAB_INDICATOR);
+        }
     }
 
     @Override

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Added surface recipes. Every themed shape (windows, panels, cards, buttons, fields, tabs, sliders, toasts and the rest) is now drawn from a named surface whose fill, border, corners, shadow, focus ring, text color and per-state changes come from the theme. Themes can override any surface in a `surfaces` block, and dotted variants such as `button.primary` start from their parent. The `flat`, `bevel` and `vanilla` looks are unchanged.
+- Added three theme styles: `soft` (pixel-rounded corners and soft shadows), `brutal` (chamfered corners, thick borders, hard offset shadows) and `glass` (translucent fills and light borders).
+- Added corner modes (`square`, `chamfer`, `pixel`, `smooth`), radius tokens (`xs` to `xl` and `full`), shadows, focus rings, gradient, dither and tiled texture fills, and an enchantment glint. `smooth` corners are anti-aliased at the real screen resolution.
+- Added color tokens for backgrounds, cards, popovers, primary, secondary, muted, destructive, border, input, ring, shadow, highlight and link colors. Themes that do not set them get values worked out from their existing colors.
+- Added `ThemeSeed` and a `seed` key in theme JSON, which build a full palette from a background, foreground and primary color.
+- Added a `corners` key and `font` key to theme JSON. The font is used for every text draw in BBLib screens.
+- Added built-in themes `bblib:soft`, `soft_light`, `soft_hd`, `brutal`, `glass`, `parchment`, `deepslate`, `oak` and `obsidian`.
+- Added theme scoping on widgets: `themeOverride(...)`, `token(...)`, `tokens(...)` and `themeStyle(...)` change the theme for a widget and everything inside it.
+- Added button variants (`primary`, `secondary`, `outline`, `ghost`, `destructive`, `link`) and sizes (`ControlSize`), tab styles (`underline` with a sliding indicator, `pill`), `Label.textSize(...)`, and `card` and `popover` panel chromes. Radio buttons now draw as circles in themes with rounded corners.
+- Added `Motion`: hover colors fade, checkboxes and switches animate, and windows and dialogs fade and scale in. The theme `motion` metric sets the speed, and `reduce_motion` and `motion_speed` in `config/bblib/themes.json` slow or turn off all of it.
+- Added `blur_background` as a theme flag. `bblib:glass` uses it.
+- Added widgets: `Card`, `Badge`, `Switch`, `Avatar`, `Alert`, `Kbd`, `Skeleton`, `EmptyState`, `Breadcrumb`, `Stepper`, `Accordion`, `DataTable`, `Sheet`, `Popover`, `HoverCard`, `CommandPalette`, `Icon` and a labelled `Separator`.
+- Added `Icons`, a set of 24 tintable pixel icons.
+- Added the theme playground (`/bblib playground`, and in the demo's View menu): change the style, corners, radius, motion and colors of any theme with a live preview of every component, then copy the JSON or save it as the default theme.
+- Added the new widgets, button variants and sizes, tab styles, text sizes and chromes to the UI editor and `JavaExporter`.
+- Made the Figma importer read component variant properties (`Variant=Primary`, `Size=Small`) onto matching widget properties, and turn rounded frames with a drop shadow into cards.
+- Made the layout inspector show a widget's surface kind, corner mode, radius, variant and any scoped theme.
+
 ## 1.0.10 for Minecraft 26.2
 
 - Ported to Minecraft 26.2 with the same features and fixes as 1.0.10 for Minecraft 26.1.2.

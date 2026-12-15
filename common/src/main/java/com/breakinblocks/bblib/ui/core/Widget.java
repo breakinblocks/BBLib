@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.core;
 
+import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -11,10 +12,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 public abstract class Widget {
     private Rect bounds = Rect.EMPTY;
@@ -38,6 +41,12 @@ public abstract class Widget {
     private Consumer<UiGraphics> tooltipRenderer;
     @Nullable
     private Theme theme;
+    @Nullable
+    private UnaryOperator<Theme> themeOverride;
+    @Nullable
+    private Theme overrideBase;
+    @Nullable
+    private Theme overrideResult;
     @Nullable
     private Size preferred;
     private boolean hovered;
@@ -228,6 +237,50 @@ public abstract class Widget {
     @Nullable
     public Theme theme() {
         return theme;
+    }
+
+    public <T extends Widget> T themeOverride(@Nullable UnaryOperator<Theme> override) {
+        this.themeOverride = override;
+        this.overrideBase = null;
+        this.overrideResult = null;
+        return self();
+    }
+
+    @Nullable
+    public UnaryOperator<Theme> themeOverride() {
+        return themeOverride;
+    }
+
+    public <T extends Widget> T token(ColorToken token, int color) {
+        UnaryOperator<Theme> previous = themeOverride;
+        return themeOverride(base -> (previous != null ? previous.apply(base) : base).withColor(token, color));
+    }
+
+    public <T extends Widget> T tokens(Map<ColorToken, Integer> colors) {
+        UnaryOperator<Theme> previous = themeOverride;
+        Map<ColorToken, Integer> copy = Map.copyOf(colors);
+        return themeOverride(base -> {
+            Theme.Builder builder = (previous != null ? previous.apply(base) : base).derive(base.id());
+            copy.forEach(builder::color);
+            return builder.build();
+        });
+    }
+
+    public <T extends Widget> T themeStyle(Theme.Style style) {
+        UnaryOperator<Theme> previous = themeOverride;
+        return themeOverride(base -> (previous != null ? previous.apply(base) : base).derive(base.id()).style(style).build());
+    }
+
+    public void refreshThemeOverride() {
+        overrideResult = null;
+    }
+
+    private Theme scopedTheme(Theme base) {
+        if (overrideResult == null || overrideBase != base) {
+            overrideBase = base;
+            overrideResult = themeOverride.apply(base);
+        }
+        return overrideResult;
     }
 
     public <T extends Widget> T tooltip(Component line) {
@@ -459,6 +512,7 @@ public abstract class Widget {
         beforeRender(g);
         g.pushTranslate(bounds.x(), bounds.y());
         if (theme != null) g.pushTheme(theme);
+        if (themeOverride != null) g.pushTheme(scopedTheme(g.theme()));
         if (alpha < 1f) g.pushAlpha(alpha);
         paint(g);
         for (Behavior behavior : behaviors) {
@@ -475,6 +529,7 @@ public abstract class Widget {
             }
         }
         if (alpha < 1f) g.popAlpha();
+        if (themeOverride != null) g.popTheme();
         if (theme != null) g.popTheme();
         g.popTransform();
     }

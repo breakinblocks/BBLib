@@ -3,6 +3,10 @@ package com.breakinblocks.bblib.ui.color;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.breakinblocks.bblib.ui.style.CornerMode;
+import com.breakinblocks.bblib.ui.style.SurfacePresets;
+import com.breakinblocks.bblib.ui.style.SurfaceState;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,6 +14,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public final class Theme {
@@ -25,10 +30,19 @@ public final class Theme {
     public static final String RESIZE_GRIP_SIZE = "resize_grip_size";
     public static final String TEXT_SHADOW = "text_shadow";
     public static final String UPPERCASE_HEADERS = "uppercase_headers";
+    public static final String RADIUS = "radius";
+    public static final String RADIUS_SM = "radius_sm";
+    public static final String RADIUS_LG = "radius_lg";
+    public static final String MOTION = "motion";
+    public static final String BLUR_BACKGROUND = "blur_background";
+    public static final String CORNER_MODE = "corner_mode";
 
     public enum Style {
         FLAT,
-        BEVEL
+        BEVEL,
+        SOFT,
+        BRUTAL,
+        GLASS
     }
 
     private final Identifier id;
@@ -38,14 +52,23 @@ public final class Theme {
     private final Map<String, Integer> metrics;
     @Nullable
     private final Skin skin;
+    private final Map<String, SurfaceStyle> surfaces;
+    @Nullable
+    private final Identifier font;
+    private final Map<ColorToken, Integer> derived = new ConcurrentHashMap<>();
+    private final Map<String, SurfaceStyle> surfaceCache = new ConcurrentHashMap<>();
+    private final Map<String, SurfaceStyle.Resolved[]> resolvedCache = new ConcurrentHashMap<>();
 
-    private Theme(Identifier id, Style style, float opacity, Map<ColorToken, Integer> colors, Map<String, Integer> metrics, @Nullable Skin skin) {
+    private Theme(Identifier id, Style style, float opacity, Map<ColorToken, Integer> colors, Map<String, Integer> metrics, @Nullable Skin skin,
+                  Map<String, SurfaceStyle> surfaces, @Nullable Identifier font) {
         this.id = id;
         this.style = style;
         this.opacity = opacity;
         this.colors = Collections.unmodifiableMap(new LinkedHashMap<>(colors));
         this.metrics = Collections.unmodifiableMap(new LinkedHashMap<>(metrics));
         this.skin = skin;
+        this.surfaces = Collections.unmodifiableMap(new LinkedHashMap<>(surfaces));
+        this.font = font;
     }
 
     public Identifier id() {
@@ -71,15 +94,108 @@ public final class Theme {
 
     public int color(ColorToken token) {
         Integer value = colors.get(token);
-        if (value == null) {
-            return 0xFFFF00FF;
-        }
-        return value;
+        if (value != null) return value;
+        Integer cached = derived.get(token);
+        if (cached != null) return cached;
+        Integer computed = DerivedTokens.derive(this, token);
+        if (computed == null) return 0xFFFF00FF;
+        derived.put(token, computed);
+        return computed;
     }
 
     public int color(ColorToken token, int fallback) {
         Integer value = colors.get(token);
-        return value == null ? fallback : value;
+        if (value != null) return value;
+        Integer computed = DerivedTokens.derive(this, token);
+        return computed == null ? fallback : color(token);
+    }
+
+    @Nullable
+    public Identifier font() {
+        return font;
+    }
+
+    public Map<String, SurfaceStyle> surfaceOverrides() {
+        return surfaces;
+    }
+
+    public SurfaceStyle surface(String kind) {
+        SurfaceStyle cached = surfaceCache.get(kind);
+        if (cached != null) return cached;
+        SurfaceStyle computed = computeSurface(kind, 0);
+        surfaceCache.put(kind, computed);
+        return computed;
+    }
+
+    private SurfaceStyle computeSurface(String kind, int depth) {
+        SurfaceStyle own = SurfacePresets.forStyle(style).getOrDefault(kind, SurfaceStyle.EMPTY);
+        SurfaceStyle override = surfaces.get(kind);
+        if (override != null) own = own.merge(override);
+        if (depth > 8) return own.withoutExtends();
+        SurfaceStyle parent = SurfaceStyle.EMPTY;
+        if (own.extendsKind() != null && !own.extendsKind().equals(kind)) {
+            parent = computeSurface(own.extendsKind(), depth + 1);
+        } else {
+            int dot = kind.lastIndexOf('.');
+            if (dot > 0) parent = computeSurface(kind.substring(0, dot), depth + 1);
+        }
+        return parent.merge(own.withoutExtends());
+    }
+
+    public boolean hasSurface(String kind) {
+        return SurfacePresets.forStyle(style).containsKey(kind) || surfaces.containsKey(kind);
+    }
+
+    public SurfaceStyle.Resolved resolved(String kind, int flags) {
+        SurfaceStyle.Resolved[] slots = resolvedCache.computeIfAbsent(kind, k -> new SurfaceStyle.Resolved[SurfaceState.COUNT]);
+        int index = flags & (SurfaceState.COUNT - 1);
+        SurfaceStyle.Resolved value = slots[index];
+        if (value == null) {
+            value = surface(kind).resolve(this, index);
+            slots[index] = value;
+        }
+        return value;
+    }
+
+    public int radius(@Nullable String ref) {
+        if (ref == null || ref.isEmpty()) return radius("md");
+        char first = ref.charAt(0);
+        if (Character.isDigit(first)) {
+            try {
+                return Integer.parseInt(ref);
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+        int md = metric(RADIUS, switch (style) {
+            case SOFT, GLASS -> 3;
+            case BRUTAL -> 2;
+            default -> 0;
+        });
+        return switch (ref) {
+            case "none" -> 0;
+            case "xs" -> md <= 0 ? 0 : 1;
+            case "sm" -> metric(RADIUS_SM, md <= 0 ? 0 : Math.max(1, md - 1));
+            case "lg" -> metric(RADIUS_LG, md <= 0 ? 0 : md + 2);
+            case "xl" -> md <= 0 ? 0 : metric(RADIUS_LG, md + 2) + 2;
+            case "full" -> 1000;
+            default -> md;
+        };
+    }
+
+    @Nullable
+    public CornerMode cornerOverride() {
+        int value = metric(CORNER_MODE, -1);
+        if (value < 0 || value >= CornerMode.values().length) return null;
+        return CornerMode.values()[value];
+    }
+
+    public int motion() {
+        return metric(MOTION, 120);
+    }
+
+    public boolean blurBackground() {
+        return flag(BLUR_BACKGROUND, false);
     }
 
     public boolean has(ColorToken token) {
@@ -153,7 +269,7 @@ public final class Theme {
     }
 
     public Theme withOpacity(float newOpacity) {
-        return new Theme(id, style, newOpacity, colors, metrics, skin);
+        return new Theme(id, style, newOpacity, colors, metrics, skin, surfaces, font);
     }
 
     public Theme withColor(ColorToken token, int color) {
@@ -173,6 +289,8 @@ public final class Theme {
         builder.colors.putAll(colors);
         builder.metrics.putAll(metrics);
         builder.skin = skin;
+        builder.surfaces.putAll(surfaces);
+        builder.font = font;
         return builder;
     }
 
@@ -193,6 +311,14 @@ public final class Theme {
         if (skin != null) {
             root.add("skin", skin.toJson());
         }
+        if (font != null) {
+            root.addProperty("font", font.toString());
+        }
+        if (!surfaces.isEmpty()) {
+            JsonObject surfaceObj = new JsonObject();
+            surfaces.forEach((kind, surface) -> surfaceObj.add(kind, surface.toJson()));
+            root.add("surfaces", surfaceObj);
+        }
         return root;
     }
 
@@ -204,6 +330,30 @@ public final class Theme {
         }
         if (json.has("opacity")) {
             builder.opacity(json.get("opacity").getAsFloat());
+        }
+        if (json.has("corners") && json.get("corners").isJsonPrimitive()) {
+            String mode = json.get("corners").getAsString();
+            if (mode.equalsIgnoreCase("auto") || mode.isBlank()) {
+                builder.metrics.remove(CORNER_MODE);
+            } else {
+                builder.metric(CORNER_MODE, CornerMode.parse(mode, CornerMode.PIXEL).ordinal());
+            }
+        }
+        if (json.has("seed") && json.get("seed").isJsonObject()) {
+            ThemeSeed.fromJson(json.getAsJsonObject("seed")).apply(builder);
+        }
+        if (json.has("font")) {
+            JsonElement fontElement = json.get("font");
+            builder.font(fontElement.isJsonNull() || fontElement.getAsString().isBlank() ? null : Identifier.parse(fontElement.getAsString()));
+        }
+        if (json.has("surfaces") && json.get("surfaces").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("surfaces").entrySet()) {
+                if (entry.getValue().isJsonNull()) {
+                    builder.surfaces.remove(entry.getKey());
+                } else if (entry.getValue().isJsonObject()) {
+                    builder.surface(entry.getKey(), SurfaceStyle.fromJson(entry.getValue().getAsJsonObject()));
+                }
+            }
         }
         if (json.has("colors") && json.get("colors").isJsonObject()) {
             for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("colors").entrySet()) {
@@ -246,6 +396,9 @@ public final class Theme {
         private final Map<String, Integer> metrics = new LinkedHashMap<>();
         @Nullable
         private Skin skin;
+        private final Map<String, SurfaceStyle> surfaces = new LinkedHashMap<>();
+        @Nullable
+        private Identifier font;
 
         private Builder(Identifier id) {
             this.id = id;
@@ -253,6 +406,25 @@ public final class Theme {
 
         public Builder style(Style style) {
             this.style = style;
+            return this;
+        }
+
+        public Style currentStyle() {
+            return style;
+        }
+
+        public Builder surface(String kind, SurfaceStyle surface) {
+            SurfaceStyle existing = surfaces.get(kind);
+            surfaces.put(kind, existing == null ? surface : existing.merge(surface));
+            return this;
+        }
+
+        public Builder surface(String kind, SurfaceStyle.Builder surface) {
+            return surface(kind, surface.build());
+        }
+
+        public Builder font(@Nullable Identifier font) {
+            this.font = font;
             return this;
         }
 
@@ -282,7 +454,7 @@ public final class Theme {
         }
 
         public Theme build() {
-            return new Theme(id, style, opacity, colors, metrics, skin);
+            return new Theme(id, style, opacity, colors, metrics, skin, surfaces, font);
         }
     }
 }
