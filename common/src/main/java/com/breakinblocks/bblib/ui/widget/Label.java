@@ -1,5 +1,6 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.ui.style.TextSize;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
@@ -118,6 +119,14 @@ public class Label extends Widget {
     public Label scale(float scale) {
         this.scale = Math.max(0.1f, scale);
         return this;
+    }
+
+    public Label textSize(TextSize size) {
+        return scale(size.scale());
+    }
+
+    public float textScale() {
+        return scale;
     }
 
     public Label header(boolean header) {

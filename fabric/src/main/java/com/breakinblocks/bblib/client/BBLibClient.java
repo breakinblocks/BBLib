@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.client;
 
 import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.client.demo.DemoScreen;
+import com.breakinblocks.bblib.ui.screen.ThemePlaygroundScreen;
 import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
@@ -71,6 +72,10 @@ public final class BBLibClient implements ClientModInitializer {
         dispatcher.register(ClientCommands.literal(BBLib.MOD_ID)
                 .then(ClientCommands.literal("hud").executes(ctx -> {
                     Minecraft.getInstance().execute(HudEditScreen::open);
+                    return 1;
+                }))
+                .then(ClientCommands.literal("playground").executes(ctx -> {
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new ThemePlaygroundScreen(null)));
                     return 1;
                 }))
                 .then(ClientCommands.literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
