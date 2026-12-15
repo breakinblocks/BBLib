@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.11 for Minecraft 26.3
 
 - Added surface recipes. Every themed shape (windows, panels, cards, buttons, fields, tabs, sliders, toasts and the rest) is now drawn from a named surface whose fill, border, corners, shadow, focus ring, text color and per-state changes come from the theme. Themes can override any surface in a `surfaces` block, and dotted variants such as `button.primary` start from their parent. The `flat`, `bevel` and `vanilla` looks are unchanged.
 - Added three theme styles: `soft` (pixel-rounded corners and soft shadows), `brutal` (chamfered corners, thick borders, hard offset shadows) and `glass` (translucent fills and light borders).
