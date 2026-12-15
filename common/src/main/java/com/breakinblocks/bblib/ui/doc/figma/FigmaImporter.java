@@ -12,6 +12,7 @@ import com.google.gson.JsonParser;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -115,6 +116,7 @@ public final class FigmaImporter {
         } else {
             applyText(node, json, figmaType);
         }
+        if (stored == null) applyVariantProps(node, json, name);
         if (container) {
             applyContainer(node, json, root, stored != null);
             List<JsonObject> children = children(json);
@@ -373,13 +375,90 @@ public final class FigmaImporter {
         }
         int padding = px((number(json, "paddingLeft", 0) + number(json, "paddingRight", 0) + number(json, "paddingTop", 0) + number(json, "paddingBottom", 0)) / 4);
         node.prop("padding", padding == 0 ? null : padding);
-        if (!stored && node.type().equals("panel")) {
+        if (!stored && node.type().equals("panel") && !node.props().containsKey("chrome")) {
             if (root) {
                 node.prop("chrome", "window");
             } else if (solidFill(json) != null) {
-                node.prop("chrome", "panel");
+                node.prop("chrome", cornerRadius(json) > 0 && hasShadow(json) ? "card" : "panel");
             }
         }
+    }
+
+    private void applyVariantProps(UiNode node, JsonObject json, String name) {
+        WidgetType<?> type = WidgetTypes.get(node.type());
+        if (type == null) return;
+        Map<String, String> pairs = new LinkedHashMap<>();
+        int hash = name.indexOf('#');
+        String head = hash >= 0 ? name.substring(0, hash) : name;
+        for (String part : head.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) pairs.put(part.substring(0, eq).strip(), part.substring(eq + 1).strip());
+        }
+        if (json.has("componentProperties") && json.get("componentProperties").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("componentProperties").entrySet()) {
+                if (!entry.getValue().isJsonObject()) continue;
+                JsonObject prop = entry.getValue().getAsJsonObject();
+                if (!string(prop, "type", "").equals("VARIANT") || !prop.has("value")) continue;
+                String key = entry.getKey();
+                int at = key.indexOf('#');
+                pairs.put(at >= 0 ? key.substring(0, at) : key, prop.get("value").getAsString());
+            }
+        }
+        for (Map.Entry<String, String> pair : pairs.entrySet()) {
+            String key = normalize(pair.getKey());
+            String value = pair.getValue().strip().toLowerCase(Locale.ROOT);
+            if (key.equals("size")) key = type.property("controlSize") != null ? "controlsize" : key;
+            for (PropertySpec<?> spec : type.properties()) {
+                if (!normalize(spec.name()).equals(key)) continue;
+                switch (spec.kind()) {
+                    case CHOICE -> {
+                        String match = matchChoice(spec.options(), value);
+                        if (match != null) node.prop(spec.name(), match);
+                    }
+                    case BOOL -> node.prop(spec.name(), value.equals("true") || value.equals("on") || value.equals("yes"));
+                    case STRING -> node.prop(spec.name(), pair.getValue().strip());
+                    default -> {
+                    }
+                }
+            }
+        }
+        if (type.property("chrome") != null && !node.props().containsKey("chrome")) {
+            String lower = normalize(name);
+            if (lower.startsWith("card")) node.prop("chrome", "card");
+            if (lower.startsWith("popover") || lower.startsWith("menu")) node.prop("chrome", "popover");
+        }
+    }
+
+    @Nullable
+    private static String matchChoice(List<String> choices, String value) {
+        String key = normalize(value);
+        for (String choice : choices) {
+            if (normalize(choice).equals(key)) return choice;
+        }
+        Map<String, String> aliases = Map.of("small", "sm", "medium", "md", "large", "lg", "danger", "destructive", "solid", "primary", "tertiary", "ghost");
+        String alias = aliases.get(key);
+        return alias != null && choices.contains(alias) ? alias : null;
+    }
+
+    private static double cornerRadius(JsonObject json) {
+        if (json.has("cornerRadius")) return number(json, "cornerRadius", 0);
+        if (json.has("rectangleCornerRadii") && json.get("rectangleCornerRadii").isJsonArray()) {
+            double max = 0;
+            for (JsonElement element : json.getAsJsonArray("rectangleCornerRadii")) max = Math.max(max, element.getAsDouble());
+            return max;
+        }
+        return 0;
+    }
+
+    private static boolean hasShadow(JsonObject json) {
+        if (!json.has("effects") || !json.get("effects").isJsonArray()) return false;
+        for (JsonElement element : json.getAsJsonArray("effects")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject effect = element.getAsJsonObject();
+            if (effect.has("visible") && !effect.get("visible").getAsBoolean()) continue;
+            if (string(effect, "type", "").equals("DROP_SHADOW")) return true;
+        }
+        return false;
     }
 
     @Nullable

@@ -1,6 +1,10 @@
 package com.breakinblocks.bblib.ui.widget;
 
-import com.breakinblocks.bblib.ui.color.Theme;
+import com.breakinblocks.bblib.ui.anim.AnimatedFloat;
+import com.breakinblocks.bblib.ui.anim.Motion;
+import com.breakinblocks.bblib.ui.style.ControlSize;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
 import com.breakinblocks.bblib.ui.core.CursorType;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Align;
@@ -17,13 +21,41 @@ import net.minecraft.world.item.ItemStack;
 import com.breakinblocks.bblib.fluid.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class Button extends Widget {
+    public enum Variant {
+        DEFAULT,
+        PRIMARY,
+        SECONDARY,
+        OUTLINE,
+        GHOST,
+        DESTRUCTIVE,
+        LINK;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static Variant parse(String text) {
+            for (Variant variant : values()) {
+                if (variant.id().equalsIgnoreCase(text == null ? "" : text.strip())) return variant;
+            }
+            return DEFAULT;
+        }
+    }
+
     @Nullable
     private Supplier<Component> label;
+    private Variant variant = Variant.DEFAULT;
+    @Nullable
+    private String surfaceKind;
+    @Nullable
+    private ControlSize controlSize;
+    private final AnimatedFloat hoverAnim = new AnimatedFloat(0f);
     @Nullable
     private Supplier<Identifier> icon;
     private int iconSize = 16;
@@ -186,6 +218,63 @@ public class Button extends Widget {
         return this;
     }
 
+    public Button variant(Variant variant) {
+        this.variant = variant == null ? Variant.DEFAULT : variant;
+        return this;
+    }
+
+    public Variant variant() {
+        return variant;
+    }
+
+    public Button primary() {
+        return variant(Variant.PRIMARY);
+    }
+
+    public Button secondary() {
+        return variant(Variant.SECONDARY);
+    }
+
+    public Button outline() {
+        return variant(Variant.OUTLINE);
+    }
+
+    public Button ghost() {
+        return variant(Variant.GHOST);
+    }
+
+    public Button destructive() {
+        return variant(Variant.DESTRUCTIVE);
+    }
+
+    public Button link() {
+        return variant(Variant.LINK);
+    }
+
+    public Button surface(@Nullable String kind) {
+        this.surfaceKind = kind;
+        return this;
+    }
+
+    public String surfaceKind() {
+        if (surfaceKind != null) return surfaceKind;
+        return variant == Variant.DEFAULT ? SurfaceKind.BUTTON : SurfaceKind.variant(SurfaceKind.BUTTON, variant.id());
+    }
+
+    public Button controlSize(@Nullable ControlSize size) {
+        this.controlSize = size;
+        if (size != null) {
+            this.padding = size.padding();
+        }
+        invalidateLayout();
+        return this;
+    }
+
+    @Nullable
+    public ControlSize controlSize() {
+        return controlSize;
+    }
+
     public Button textAlign(Align align) {
         this.textAlign = align;
         return this;
@@ -213,7 +302,10 @@ public class Button extends Widget {
             }
         }
         if (h <= 0) {
-            h = Math.max(hasAnyIcon() ? iconSize + 4 : 0, 14);
+            h = Math.max(hasAnyIcon() ? iconSize + 4 : 0, controlSize != null ? controlSize.height() : 14);
+        }
+        if (controlSize == ControlSize.ICON && width() <= 0) {
+            w = h;
         }
         return new Size(w, h);
     }
@@ -222,20 +314,34 @@ public class Button extends Widget {
         return new Painter.ButtonState(isEnabled(), isHovered(), pressed, isSelected(), isFocused());
     }
 
+    public float hoverAmount() {
+        return hoverAnim.get();
+    }
+
     @Override
     protected void paint(UiGraphics g) {
         Rect r = localRect();
         Painter.ButtonState state = state();
+        float hover = Motion.follow(hoverAnim, state.hovered() && state.enabled() ? 1f : 0f, g.theme());
+        String kind = surfaceKind();
         if (drawBackground) {
-            Painter.button(g, r, state);
+            SurfaceStyle.Resolved style = Painter.button(g, r, state, kind, hover);
+            r = r.offset(style.offsetX(), style.offsetY());
         } else if (state.hovered() && state.enabled()) {
             Painter.hoverTint(g, r);
         }
         paintContent(g, r, state);
+        if (variant == Variant.LINK && state.hovered() && state.enabled() && label != null) {
+            int textW = Math.min(g.textWidth(label.get()), r.w() - padding * 2);
+            int x = r.x() + padding + textAlign.offset(r.w() - padding * 2, textW);
+            int y = r.y() + (r.h() - 8) / 2 + 9;
+            g.fill(x, y, x + textW, y + 1, Painter.buttonTextColor(g, state, kind));
+        }
     }
 
     protected void paintContent(UiGraphics g, Rect r, Painter.ButtonState state) {
-        int color = Painter.buttonTextColor(g, state);
+        String kind = surfaceKind();
+        int color = Painter.buttonTextColor(g, state, kind);
         Component text = label != null ? label.get() : null;
         boolean hasIcon = hasAnyIcon();
         int textW = text != null ? g.textWidth(text) : 0;
@@ -259,7 +365,7 @@ public class Button extends Widget {
         }
         if (text != null) {
             int ty = r.y() + (r.h() - 8) / 2;
-            boolean shadow = g.theme().style() == Theme.Style.BEVEL || g.theme().textShadow();
+            boolean shadow = Painter.buttonTextShadow(g, state, kind);
             if (fitted != null) {
                 g.text(fitted, x, ty, color, shadow);
             } else {

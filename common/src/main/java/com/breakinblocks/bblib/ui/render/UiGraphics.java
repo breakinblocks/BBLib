@@ -5,6 +5,7 @@ import com.breakinblocks.bblib.ui.color.Colors;
 import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.style.CornerMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +20,9 @@ import org.joml.Vector3f;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -49,6 +52,10 @@ public final class UiGraphics {
     private final Deque<Float> alphaStack = new ArrayDeque<>();
     private final Deque<Theme> themeStack = new ArrayDeque<>();
     private int scissorDepth;
+    @Nullable
+    private Identifier cachedFontId;
+    @Nullable
+    private FontDescription cachedFont;
 
     @Nullable
     private TooltipRequest tooltip;
@@ -232,6 +239,35 @@ public final class UiGraphics {
         outline(r, border);
     }
 
+    public float physicalScale() {
+        return (float) Minecraft.getInstance().getWindow().getGuiScale() * scale;
+    }
+
+    public void roundFill(Rect r, int radius, CornerMode mode, int color) {
+        Shapes.fill(this, r, Corners.all(radius), mode, Paint.solid(color));
+    }
+
+    public void roundFill(Rect r, Corners corners, CornerMode mode, Paint paint) {
+        Shapes.fill(this, r, corners, mode, paint);
+    }
+
+    public void roundOutline(Rect r, int radius, CornerMode mode, int width, int color) {
+        Shapes.ring(this, r, Corners.all(radius), mode, width, Paint.solid(color));
+    }
+
+    public void roundOutline(Rect r, Corners corners, CornerMode mode, int width, Paint paint) {
+        Shapes.ring(this, r, corners, mode, width, paint);
+    }
+
+    public void blitTinted(Identifier texture, int x, int y, int w, int h, float u, float v, int srcW, int srcH, int texW, int texH, int color) {
+        if (alpha <= 0f || w <= 0 || h <= 0) return;
+        gui.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, srcW, srcH, texW, texH, apply(color));
+    }
+
+    public void blurBehind() {
+        gui.blurBeforeThisStratum();
+    }
+
     private int tint() {
         return apply(0xFFFFFFFF);
     }
@@ -257,6 +293,11 @@ public final class UiGraphics {
 
     public void sprite(Identifier sprite, Rect r) {
         sprite(sprite, r.x(), r.y(), r.w(), r.h());
+    }
+
+    public void sprite(Identifier sprite, int x, int y, int w, int h, int tint) {
+        if (alpha <= 0f) return;
+        gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, apply(tint));
     }
 
     public void spriteRegion(Identifier sprite, int spriteW, int spriteH, int uOff, int vOff, int x, int y, int w, int h) {
@@ -326,12 +367,37 @@ public final class UiGraphics {
         gui.itemDecorations(font, stack, x, y, countText);
     }
 
+    @Nullable
+    private FontDescription fontOverride() {
+        Identifier id = theme.font();
+        if (id == null) return null;
+        if (!id.equals(cachedFontId)) {
+            cachedFontId = id;
+            cachedFont = new FontDescription.Resource(id);
+        }
+        return cachedFont;
+    }
+
+    private Component withFont(Component text) {
+        FontDescription override = fontOverride();
+        if (override == null) return text;
+        return Component.empty().withStyle(Style.EMPTY.withFont(override)).append(text);
+    }
+
+    private FormattedCharSequence withFont(FormattedCharSequence text) {
+        FontDescription override = fontOverride();
+        if (override == null) return text;
+        return sink -> text.accept((index, style, codepoint) ->
+                sink.accept(index, style.getFont().equals(FontDescription.DEFAULT) ? style.withFont(override) : style, codepoint));
+    }
+
     public int textWidth(Component text) {
-        return font.width(text);
+        return font.width(withFont(text));
     }
 
     public int textWidth(String text) {
-        return font.width(text);
+        if (fontOverride() == null) return font.width(text);
+        return font.width(withFont(Component.literal(text)));
     }
 
     public int lineHeight() {
@@ -348,17 +414,21 @@ public final class UiGraphics {
 
     public void text(Component text, int x, int y, int color, boolean shadow) {
         if (!textVisible()) return;
-        gui.text(font, text, x, y, apply(color), shadow);
+        gui.text(font, withFont(text), x, y, apply(color), shadow);
     }
 
     public void text(String text, int x, int y, int color, boolean shadow) {
         if (!textVisible()) return;
+        if (fontOverride() != null) {
+            gui.text(font, withFont(Component.literal(text)), x, y, apply(color), shadow);
+            return;
+        }
         gui.text(font, text, x, y, apply(color), shadow);
     }
 
     public void text(FormattedCharSequence text, int x, int y, int color, boolean shadow) {
         if (!textVisible()) return;
-        gui.text(font, text, x, y, apply(color), shadow);
+        gui.text(font, withFont(text), x, y, apply(color), shadow);
     }
 
     public void centeredText(Component text, int centerX, int y, int color) {
@@ -366,11 +436,11 @@ public final class UiGraphics {
     }
 
     public void centeredText(Component text, int centerX, int y, int color, boolean shadow) {
-        text(text, centerX - font.width(text) / 2, y, color, shadow);
+        text(text, centerX - textWidth(text) / 2, y, color, shadow);
     }
 
     public void centeredText(String text, int centerX, int y, int color, boolean shadow) {
-        text(text, centerX - font.width(text) / 2, y, color, shadow);
+        text(text, centerX - textWidth(text) / 2, y, color, shadow);
     }
 
     public void rightText(Component text, int rightX, int y, int color) {
@@ -378,7 +448,7 @@ public final class UiGraphics {
     }
 
     public void rightText(Component text, int rightX, int y, int color, boolean shadow) {
-        text(text, rightX - font.width(text), y, color, shadow);
+        text(text, rightX - textWidth(text), y, color, shadow);
     }
 
     public void textIn(Component text, Rect r, int color, Align horizontal, Align vertical) {
@@ -386,13 +456,16 @@ public final class UiGraphics {
     }
 
     public void textIn(Component text, Rect r, int color, Align horizontal, Align vertical, boolean shadow) {
-        int w = font.width(text);
+        int w = textWidth(text);
         int x = r.x() + horizontal.offset(r.w(), w);
         int y = r.y() + vertical.offset(r.h(), font.lineHeight - 1);
         text(text, x, y, color, shadow);
     }
 
     public List<FormattedCharSequence> wrap(FormattedText text, int width) {
+        if (fontOverride() != null && text instanceof Component component) {
+            return font.split(withFont(component), Math.max(1, width));
+        }
         return font.split(text, Math.max(1, width));
     }
 
@@ -415,13 +488,12 @@ public final class UiGraphics {
     }
 
     public String fit(String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) {
+        if (textWidth(text) <= maxWidth) {
             return text;
         }
         String ellipsis = "...";
-        int ellipsisWidth = font.width(ellipsis);
-        String trimmed = font.plainSubstrByWidth(text, Math.max(0, maxWidth - ellipsisWidth));
-        return trimmed + ellipsis;
+        int ellipsisWidth = textWidth(ellipsis);
+        return substrByWidth(text, Math.max(0, maxWidth - ellipsisWidth)) + ellipsis;
     }
 
     public String headerText(Component text, int maxWidth) {
@@ -429,7 +501,14 @@ public final class UiGraphics {
         if (theme.uppercaseHeaders()) {
             raw = raw.toUpperCase(Locale.ROOT);
         }
-        return font.width(raw) <= maxWidth ? raw : font.plainSubstrByWidth(raw, Math.max(0, maxWidth));
+        return textWidth(raw) <= maxWidth ? raw : substrByWidth(raw, Math.max(0, maxWidth));
+    }
+
+    private String substrByWidth(String text, int maxWidth) {
+        if (fontOverride() == null) return font.plainSubstrByWidth(text, maxWidth);
+        int end = text.length();
+        while (end > 0 && textWidth(text.substring(0, end)) > maxWidth) end--;
+        return text.substring(0, end);
     }
 
     public void tooltip(Component line) {
