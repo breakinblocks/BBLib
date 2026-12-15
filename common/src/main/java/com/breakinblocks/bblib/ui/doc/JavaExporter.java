@@ -1,5 +1,11 @@
 package com.breakinblocks.bblib.ui.doc;
 
+import com.breakinblocks.bblib.ui.widget.Alert;
+import com.breakinblocks.bblib.ui.widget.Badge;
+import com.breakinblocks.bblib.ui.style.ControlSize;
+import com.breakinblocks.bblib.ui.style.TextSize;
+import com.breakinblocks.bblib.ui.widget.Button;
+import com.breakinblocks.bblib.ui.widget.TabPanel;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -126,6 +132,12 @@ public final class JavaExporter {
         Map<String, Object> l = node.layout();
         switch (parent.type()) {
             case "tabs" -> out.add(parentVar + ".addTab(" + context.text(l.getOrDefault("tab", node.id() != null ? node.id() : "Tab")) + ", " + var + ");");
+            case "card" -> {
+                String data = layoutData(node, context);
+                String target = PropertySpec.asBool(l.get("footer")) ? parentVar + ".footer()" : parentVar + ".content()";
+                out.add(target + ".add(" + var + (data.isEmpty() ? "" : ", " + data) + ");");
+            }
+            case "accordion" -> out.add(parentVar + ".add(" + context.text(l.getOrDefault("section", node.id() != null ? node.id() : "Section")) + ", " + var + ");");
             case "form" -> {
                 int height = Math.max(0, PropertySpec.asInt(l.get("height")));
                 String suffix = height > 0 ? ", " + height + ");" : ");";
@@ -238,6 +250,9 @@ public final class JavaExporter {
             out.add(var + ".chrome(Panel.Chrome." + PropertySpec.asString(p.get("chrome")).toUpperCase(Locale.ROOT) + ");");
         }
         if (p.containsKey("header") && !PropertySpec.asString(p.get("header")).isEmpty()) out.add(var + ".header(" + context.text(p.get("header")) + ");");
+        if (p.containsKey("surface") && !PropertySpec.asString(p.get("surface")).isBlank()) {
+            out.add(var + ".chromeSurface(" + quote(PropertySpec.asString(p.get("surface")).strip()) + ");");
+        }
     }
 
     private static Template simple(String className, String classImport, java.util.function.BiFunction<UiNode, Context, String> constructor,
@@ -291,7 +306,16 @@ public final class JavaExporter {
                     panel(v + ".main()", n, c, o, "vertical");
                 }));
         register("tabs", simple("TabPanel", W + "TabPanel", (n, c) -> "new TabPanel()", (v, n, c, o) -> {
+            String style = PropertySpec.asString(n.prop("tabStyle"));
+            if (!style.isEmpty() && !style.equals("default")) {
+                o.add(v + ".tabStyle(TabPanel.TabStyle." + TabPanel.TabStyle.parse(style).name() + ");");
+            }
         }));
+        register("card", simple("Card", W + "Card", (n, c) -> "new Card()", (v, n, c, o) -> {
+            if (!PropertySpec.asString(n.prop("title")).isEmpty()) o.add(v + ".title(" + c.text(n.prop("title")) + ");");
+            if (!PropertySpec.asString(n.prop("description")).isEmpty()) o.add(v + ".description(" + c.text(n.prop("description")) + ");");
+        }));
+        register("accordion", simple("Accordion", W + "Accordion", (n, c) -> "new Accordion()", (v, n, c, o) -> bool(v, n, "multiple", false, "multiple", o)));
         register("form", simple("FormRows", W + "FormRows", (n, c) -> "new FormRows()", (v, n, c, o) -> {
             intSetter(v, n, "gap", "gap", o);
             intSetter(v, n, "rowHeight", "rowHeight", o);
@@ -320,6 +344,15 @@ public final class JavaExporter {
                 o.add(v + ".itemIcon(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(" + quote(PropertySpec.asString(n.prop("item"))) + "))));");
             }
             bool(v, n, "flat", false, "flat", o);
+            String variant = PropertySpec.asString(n.prop("variant"));
+            if (!variant.isEmpty() && !variant.equals("default")) {
+                o.add(v + ".variant(Button.Variant." + Button.Variant.parse(variant).name() + ");");
+            }
+            String controlSize = PropertySpec.asString(n.prop("controlSize"));
+            if (!controlSize.isEmpty() && !controlSize.equals("default")) {
+                c.use("com.breakinblocks.bblib.ui.style.ControlSize");
+                o.add(v + ".controlSize(ControlSize." + ControlSize.parse(controlSize, ControlSize.MD).name() + ");");
+            }
             if (n.props().containsKey("textAlign")) {
                 c.use("com.breakinblocks.bblib.ui.geom.Align");
                 o.add(v + ".textAlign(Align." + WidgetTypes.align(n.prop("textAlign")).name() + ");");
@@ -383,6 +416,61 @@ public final class JavaExporter {
             c.use("com.breakinblocks.bblib.ui.geom.Axis");
             return "new Separator(Axis." + (PropertySpec.asString(n.prop("axis")).equals("vertical") ? "VERTICAL" : "HORIZONTAL") + ")";
         }, (v, n, c, o) -> {
+            if (!PropertySpec.asString(n.prop("label")).isEmpty()) o.add(v + ".label(" + c.text(n.prop("label")) + ");");
+        }));
+        register("icon", simple("Icon", W + "Icon", (n, c) -> "new Icon(" + idExpr(n.prop("icon"), "bblib:icon/star", c) + ")", (v, n, c, o) -> {
+            if (n.props().containsKey("iconSize")) o.add(v + ".iconSize(" + PropertySpec.asInt(n.prop("iconSize")) + ");");
+            if (!PropertySpec.asString(n.prop("color")).isEmpty()) o.add(v + ".color(" + hex(n.prop("color")) + ");");
+        }));
+        register("badge", simple("Badge", W + "Badge", (n, c) -> "new Badge(" + c.text(n.props().getOrDefault("text", "Badge")) + ")", (v, n, c, o) -> {
+            String variant = PropertySpec.asString(n.prop("variant"));
+            if (!variant.isEmpty() && !variant.equals("default")) o.add(v + ".variant(Badge.Variant." + Badge.Variant.parse(variant).name() + ");");
+            if (!PropertySpec.asString(n.prop("icon")).isEmpty()) o.add(v + ".icon(" + idExpr(n.prop("icon"), "bblib:icon/dot", c) + ");");
+        }));
+        register("switch", simple("Switch", W + "Switch", (n, c) -> "new Switch(" + c.text(n.props().getOrDefault("label", "Switch")) + ")", (v, n, c, o) -> {
+            if (PropertySpec.asBool(n.prop("checked"))) o.add(v + ".initial(true);");
+        }));
+        register("avatar", simple("Avatar", W + "Avatar", (n, c) -> {
+            String name = PropertySpec.asString(n.prop("name")).strip();
+            return name.isEmpty() ? "new Avatar()" : "new Avatar(" + quote(name) + ")";
+        }, (v, n, c, o) -> {
+            if (!PropertySpec.asString(n.prop("initials")).isBlank()) o.add(v + ".initials(" + quote(PropertySpec.asString(n.prop("initials")).strip()) + ");");
+            if (n.props().containsKey("avatarSize")) o.add(v + ".avatarSize(" + PropertySpec.asInt(n.prop("avatarSize")) + ");");
+        }));
+        register("alert", simple("Alert", W + "Alert", (n, c) -> "new Alert(" + c.text(n.props().getOrDefault("title", "Heads up")) + ")", (v, n, c, o) -> {
+            if (!PropertySpec.asString(n.prop("description")).isEmpty()) o.add(v + ".description(" + c.text(n.prop("description")) + ");");
+            String variant = PropertySpec.asString(n.prop("variant"));
+            if (!variant.isEmpty() && !variant.equals("default")) o.add(v + ".variant(Alert.Variant." + Alert.Variant.parse(variant).name() + ");");
+            bool(v, n, "showIcon", true, "showIcon", o);
+        }));
+        register("kbd", simple("Kbd", W + "Kbd", (n, c) -> "new Kbd(" + quote(PropertySpec.asString(n.props().getOrDefault("text", "Ctrl"))) + ")", (v, n, c, o) -> {
+        }));
+        register("skeleton", simple("Skeleton", W + "Skeleton", (n, c) -> "new Skeleton(" + (n.props().containsKey("lines") ? PropertySpec.asInt(n.prop("lines")) : 1) + ")", (v, n, c, o) -> {
+            intSetter(v, n, "barHeight", "barHeight", o);
+            intSetter(v, n, "gap", "gap", o);
+        }));
+        register("empty", simple("EmptyState", W + "EmptyState", (n, c) -> "new EmptyState(" + c.text(n.props().getOrDefault("title", "Nothing here")) + ")", (v, n, c, o) -> {
+            if (!PropertySpec.asString(n.props().getOrDefault("icon", "bblib:icon/search")).isEmpty()) {
+                o.add(v + ".icon(" + idExpr(n.props().getOrDefault("icon", "bblib:icon/search"), "bblib:icon/search", c) + ");");
+            }
+            if (!PropertySpec.asString(n.prop("description")).isEmpty()) o.add(v + ".description(" + c.text(n.prop("description")) + ");");
+        }));
+        register("breadcrumb", simple("Breadcrumb", W + "Breadcrumb", (n, c) -> "new Breadcrumb()", (v, n, c, o) -> {
+            List<String> segments = PropertySpec.asList(n.props().getOrDefault("segments", List.of("Home", "Page")));
+            for (int i = 0; i < segments.size(); i++) {
+                o.add(v + ".add(" + c.text(segments.get(i)) + (i < segments.size() - 1 ? ", () -> {\n})" : ")") + ";");
+            }
+            String sep = PropertySpec.asString(n.prop("separator"));
+            if (!sep.isEmpty() && !sep.equals("/")) o.add(v + ".separator(" + quote(sep) + ");");
+        }));
+        register("stepper", simple("Stepper", W + "Stepper", (n, c) -> {
+            c.use("java.util.List");
+            List<String> steps = PropertySpec.asList(n.props().getOrDefault("steps", List.of("One", "Two", "Three")));
+            List<String> parts = new ArrayList<>();
+            for (String step : steps) parts.add(c.text(step));
+            return "new Stepper(List.of(" + String.join(", ", parts) + "))";
+        }, (v, n, c, o) -> {
+            if (PropertySpec.asInt(n.prop("current")) != 0) o.add(v + ".current(" + PropertySpec.asInt(n.prop("current")) + ");");
         }));
         register("spacer", simple("Spacer", W + "Spacer", (n, c) -> "new Spacer(" + (n.props().containsKey("w") ? PropertySpec.asInt(n.prop("w")) : 8) + ", "
                 + (n.props().containsKey("h") ? PropertySpec.asInt(n.prop("h")) : 8) + ")", (v, n, c, o) -> {
@@ -420,12 +508,23 @@ public final class JavaExporter {
             o.add(v + ".align(Align." + WidgetTypes.align(n.prop("align")).name() + ");");
         }
         bool(v, n, "shadow", false, "shadow", o);
+        String size = PropertySpec.asString(n.prop("textSize"));
+        if (!size.isEmpty() && !size.equals("md")) {
+            c.use("com.breakinblocks.bblib.ui.style.TextSize");
+            o.add(v + ".textSize(TextSize." + TextSize.parse(size, TextSize.MD).name() + ");");
+        }
     }
 
     private static void bool(String var, UiNode node, String key, boolean defaultValue, String method, List<String> out) {
         if (node.props().containsKey(key) && PropertySpec.asBool(node.prop(key)) != defaultValue) {
             out.add(var + "." + method + "(" + !defaultValue + ");");
         }
+    }
+
+    private static String idExpr(Object value, String fallback, Context c) {
+        c.use("net.minecraft.resources.ResourceLocation");
+        String id = PropertySpec.asString(value);
+        return "ResourceLocation.parse(" + quote(id.isEmpty() ? fallback : id) + ")";
     }
 
     private static void intSetter(String var, UiNode node, String key, String method, List<String> out) {

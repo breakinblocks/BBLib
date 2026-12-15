@@ -1,6 +1,12 @@
 package com.breakinblocks.bblib.ui.debug;
 
 import com.breakinblocks.bblib.BBLib;
+import com.breakinblocks.bblib.ui.color.Theme;
+import com.breakinblocks.bblib.ui.color.Themes;
+import com.breakinblocks.bblib.ui.style.SurfaceState;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
+import com.breakinblocks.bblib.ui.widget.Button;
+import com.breakinblocks.bblib.ui.widget.TabPanel;
 import com.breakinblocks.bblib.ui.core.LayoutData;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.UiRoot;
@@ -148,6 +154,8 @@ public final class UiInspector {
                     + "  chrome " + panel.chrome().name().toLowerCase(Locale.ROOT)));
             lines.add(Component.literal(panel.children().size() + " children"));
         }
+        String style = style(widget);
+        if (!style.isEmpty()) lines.add(Component.literal(style).withStyle(ChatFormatting.AQUA));
         Panel parent = widget.parent();
         if (parent != null) {
             lines.add(Component.literal("in " + name(parent) + " (" + simpleName(parent.layoutStrategy()) + ")").withStyle(ChatFormatting.GRAY));
@@ -156,6 +164,32 @@ public final class UiInspector {
         if (!flags.isEmpty()) lines.add(Component.literal(flags).withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("F8 copies this subtree").withStyle(ChatFormatting.DARK_GRAY));
         return lines;
+    }
+
+    private static String style(Widget widget) {
+        List<String> parts = new ArrayList<>();
+        String kind = null;
+        if (widget instanceof Button button) {
+            kind = button.surfaceKind();
+            if (button.variant() != Button.Variant.DEFAULT) parts.add("variant " + button.variant().id());
+            parts.add("size " + button.controlSize().id());
+        } else if (widget instanceof Panel panel && panel.chromeSurface() != null) {
+            kind = panel.chromeSurface();
+        }
+        if (widget instanceof TabPanel tabs) parts.add("tabs " + tabs.tabStyle().name().toLowerCase(Locale.ROOT));
+        Theme theme = widget.root() != null ? widget.root().theme() : Themes.getDefault();
+        for (Widget w = widget; w != null; w = w.parent()) {
+            if (w.themeOverride() != null) {
+                parts.add(w == widget ? "scoped theme" : "scoped theme from " + name(w));
+                break;
+            }
+        }
+        if (kind != null) {
+            SurfaceStyle.Resolved resolved = theme.resolved(kind, SurfaceState.NONE);
+            parts.add(0, "surface " + kind + "  " + resolved.mode().id() + " r" + resolved.radius());
+        }
+        if (parts.isEmpty()) return "";
+        return String.join("  ", parts) + "  (" + theme.id() + ", " + theme.style().name().toLowerCase(Locale.ROOT) + ")";
     }
 
     public static String dump(Widget widget) {

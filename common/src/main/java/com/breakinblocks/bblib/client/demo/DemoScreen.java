@@ -18,7 +18,18 @@ import com.breakinblocks.bblib.ui.layout.FlowLayout;
 import com.breakinblocks.bblib.ui.layout.GridLayout;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
 import com.breakinblocks.bblib.ui.screen.BBScreen;
+import com.breakinblocks.bblib.ui.screen.ThemePlaygroundScreen;
 import com.breakinblocks.bblib.ui.util.TextUtil;
+import com.breakinblocks.bblib.ui.widget.Accordion;
+import com.breakinblocks.bblib.ui.widget.Avatar;
+import com.breakinblocks.bblib.ui.widget.CommandPalette;
+import com.breakinblocks.bblib.ui.widget.DataTable;
+import com.breakinblocks.bblib.ui.widget.EmptyState;
+import com.breakinblocks.bblib.ui.widget.HoverCard;
+import com.breakinblocks.bblib.ui.widget.Kbd;
+import com.breakinblocks.bblib.ui.widget.Popover;
+import com.breakinblocks.bblib.ui.widget.Sheet;
+import com.breakinblocks.bblib.ui.widget.Switch;
 import com.breakinblocks.bblib.ui.widget.Button;
 import com.breakinblocks.bblib.ui.widget.Checkbox;
 import com.breakinblocks.bblib.ui.widget.ConfirmButton;
@@ -70,6 +81,7 @@ import com.breakinblocks.bblib.fluid.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -118,6 +130,7 @@ public class DemoScreen extends BBScreen {
         tabs.addTab(Component.translatable("gui.bblib.demo.three_d"), build3d());
         tabs.addTab(Component.translatable("gui.bblib.demo.layout"), buildLayout());
         tabs.addTab(Component.translatable("gui.bblib.demo.forms"), buildForms());
+        tabs.addTab(Component.translatable("gui.bblib.demo.components"), buildComponents(root));
         main.layout(LinearLayout.vertical(0).fillCross(true));
         main.add(buildMenuBar(main), LayoutData.create().height(MenuBar.DEFAULT_HEIGHT));
         main.add(tabs, LayoutData.weighted(1));
@@ -138,10 +151,72 @@ public class DemoScreen extends BBScreen {
                     }
                     return List.of(
                             MenuItem.of(Component.literal("Layout inspector: " + (UiInspector.isEnabled() ? "on" : "off")), UiInspector::toggle),
-                            MenuItem.subMenu(Component.translatable("gui.bblib.demo.theme"), themes));
+                            MenuItem.subMenu(Component.translatable("gui.bblib.demo.theme"), themes),
+                            MenuItem.of(Component.translatable("gui.bblib.playground.title"), () -> Minecraft.getInstance().setScreen(new ThemePlaygroundScreen(this))));
                 })
                 .menu("Help", () -> List.of(
                         MenuItem.of(Component.literal("About"), () -> Toasts.info(Component.literal("BBLib"), Component.literal("Widget demo")))));
+    }
+
+    private record Mob(String name, int health, int damage) {
+    }
+
+    private Panel buildComponents(UiRoot root) {
+        ScrollPanel scroll = new ScrollPanel().layout(LinearLayout.vertical(6).fillCross(true)).padding(4);
+        Panel actions = new Panel().layout(FlowLayout.create(4, 4));
+        Button popover = new Button(Component.literal("Popover"), () -> {
+        }).outline();
+        popover.onPress(() -> Popover.open(popover, new Panel().layout(LinearLayout.vertical(3)).with(
+                new Label(Component.literal("Popover")).title(),
+                new Label(Component.literal("Anchored to the button")).dim())));
+        Button hover = new Button(Component.literal("Hover me"), () -> {
+        }).ghost();
+        HoverCard.attach(hover, () -> new Panel().layout(LinearLayout.horizontal(4)).with(
+                new Avatar().initials("BB"), new Label(Component.literal("Hover card")).title()));
+        actions.add(popover);
+        actions.add(hover);
+        actions.add(new Button(Component.literal("Sheet"), () -> {
+            Sheet sheet = new Sheet(Sheet.Side.RIGHT, 150, Component.literal("Settings"));
+            sheet.content().layout(LinearLayout.vertical(4).fillCross(true));
+            sheet.content().add(new Switch(Component.literal("Particles"), true, v -> {
+            }));
+            sheet.content().add(new Switch(Component.literal("Sounds"), false, v -> {
+            }));
+            sheet.open(root);
+        }).secondary());
+        actions.add(new Button(Component.literal("Commands"), this::openCommandPalette).secondary());
+        actions.add(new Kbd("Ctrl"));
+        actions.add(new Kbd("K"));
+        scroll.add(actions);
+
+        Accordion accordion = new Accordion();
+        accordion.add(Component.literal("What is BBLib?"), new TextBlock(Component.literal("A GUI toolkit and utility library for Breakin Blocks mods.")), true);
+        accordion.add(Component.literal("Can I theme it?"), new TextBlock(Component.literal("Yes. Open the theme playground from the View menu.")));
+        accordion.add(Component.literal("Does it animate?"), new TextBlock(Component.literal("Unless reduce_motion is set in the theme config.")));
+        scroll.add(accordion);
+
+        DataTable<Mob> table = new DataTable<>();
+        table.column(Component.literal("Mob"), 1.5f, m -> Component.literal(m.name())).sortable(Comparator.comparing(Mob::name));
+        table.column(Component.literal("Health"), 1f, m -> Component.literal(Integer.toString(m.health()))).sortable(Comparator.comparingInt(Mob::health));
+        table.column(Component.literal("Damage"), 1f, m -> Component.literal(Integer.toString(m.damage()))).sortable(Comparator.comparingInt(Mob::damage));
+        table.rows(List.of(new Mob("Zombie", 20, 3), new Mob("Skeleton", 20, 4), new Mob("Creeper", 20, 49), new Mob("Enderman", 40, 7),
+                new Mob("Blaze", 20, 6), new Mob("Wither", 300, 8), new Mob("Warden", 500, 30), new Mob("Piglin", 16, 5)));
+        table.onActivate(m -> Toasts.info(Component.literal(m.name()), Component.literal(m.health() + " health")));
+        scroll.add(table, LayoutData.create().height(80));
+
+        scroll.add(new EmptyState(Component.literal("No waypoints")).description(Component.literal("Waypoints you add show up here."))
+                .action(Component.literal("Add waypoint"), () -> {
+                }));
+        return scroll;
+    }
+
+    @Override
+    protected List<CommandPalette.Command> commands() {
+        return List.of(
+                CommandPalette.Command.of(Component.literal("New window"), this::spawnWindow),
+                CommandPalette.Command.of(Component.literal("Open modal"), this::openModal),
+                CommandPalette.Command.of(Component.literal("Theme playground"), () -> Minecraft.getInstance().setScreen(new ThemePlaygroundScreen(this))),
+                CommandPalette.Command.of(Component.literal("Toggle layout inspector"), Component.literal("F7"), UiInspector::toggle));
     }
 
     private Panel buildForms() {

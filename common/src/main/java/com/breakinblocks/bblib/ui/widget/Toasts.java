@@ -4,6 +4,7 @@ import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -66,7 +67,7 @@ public final class Toasts {
         public Visibility render(GuiGraphics graphics, ToastComponent component, long timeSinceLastVisible) {
             UiGraphics g = new UiGraphics(graphics, Themes.getDefault(), -1, -1, 0f);
             Rect r = new Rect(0, 0, width(), height());
-            Painter.panel(g, r);
+            Painter.surface(g, r, SurfaceKind.TOAST);
             boolean hasIcon = sprite != null || !icon.isEmpty();
             int textX = hasIcon ? 26 : 6;
             if (sprite != null) {

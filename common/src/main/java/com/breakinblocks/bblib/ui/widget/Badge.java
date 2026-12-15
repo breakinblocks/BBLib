@@ -1,0 +1,101 @@
+package com.breakinblocks.bblib.ui.widget;
+
+import com.breakinblocks.bblib.ui.color.ColorToken;
+import com.breakinblocks.bblib.ui.core.Widget;
+import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.geom.Size;
+import com.breakinblocks.bblib.ui.render.Icons;
+import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
+import com.breakinblocks.bblib.ui.util.TextUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+
+public class Badge extends Widget {
+    public enum Variant {
+        DEFAULT,
+        PRIMARY,
+        SECONDARY,
+        OUTLINE,
+        DESTRUCTIVE,
+        SUCCESS,
+        WARNING,
+        INFO;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static Variant parse(String text) {
+            for (Variant variant : values()) {
+                if (variant.id().equalsIgnoreCase(text == null ? "" : text.strip())) return variant;
+            }
+            return DEFAULT;
+        }
+    }
+
+    private Supplier<Component> text;
+    private Variant variant = Variant.DEFAULT;
+    @Nullable
+    private ResourceLocation icon;
+
+    public Badge(Component text) {
+        this.text = () -> text;
+    }
+
+    public Badge(Supplier<Component> text) {
+        this.text = text;
+    }
+
+    public Badge text(Component text) {
+        this.text = () -> text;
+        return this;
+    }
+
+    public Badge text(Supplier<Component> text) {
+        this.text = text;
+        return this;
+    }
+
+    public Badge variant(Variant variant) {
+        this.variant = variant == null ? Variant.DEFAULT : variant;
+        return this;
+    }
+
+    public Variant variant() {
+        return variant;
+    }
+
+    public Badge icon(@Nullable ResourceLocation icon) {
+        this.icon = icon;
+        return this;
+    }
+
+    @Override
+    protected Size measure() {
+        int w = 6 + TextUtil.font().width(text.get()) + (icon != null ? 10 : 0);
+        return new Size(width() > 0 ? width() : w, height() > 0 ? height() : 11);
+    }
+
+    @Override
+    protected void paint(UiGraphics g) {
+        Rect r = localRect();
+        SurfaceStyle.Resolved style = Painter.surface(g, r, SurfaceKind.variant(SurfaceKind.BADGE, variant.id()));
+        int color = isEnabled() ? style.textOr(g.color(ColorToken.TEXT)) : g.color(ColorToken.TEXT_DISABLED);
+        int textW = g.textWidth(text.get());
+        int contentW = textW + (icon != null ? 10 : 0);
+        int x = (r.w() - contentW) / 2 + style.offsetX();
+        int y = style.offsetY();
+        if (icon != null) {
+            Icons.draw(g, icon, x, y + (r.h() - 8) / 2, 8, color);
+            x += 10;
+        }
+        g.text(text.get(), x, y + (r.h() - 8) / 2, color, Painter.textShadow(g, style));
+    }
+}

@@ -301,7 +301,7 @@ Both clamp to the parent, raise the widget on grab, and call back on start, drag
 
 ### Themes
 
-Every color comes from a `ColorToken` looked up on the active `Theme`. Themes also carry integer metrics (border, header height, title bar height, padding, gap, row height, button height, scrollbar width, slot size), flags (text shadow, uppercase headers), an opacity, a `FLAT` or `BEVEL` style, and an optional `Skin` that maps chrome keys to nine-slice sprites. Built-in themes: `bblib:dark` (default), `midnight`, `blood`, `vanilla`.
+Every color comes from a `ColorToken` looked up on the active `Theme`. Themes also carry integer metrics (border, header height, title bar height, padding, gap, row height, button height, scrollbar width, slot size), flags (text shadow, uppercase headers), an opacity, a style (`FLAT`, `BEVEL`, `SOFT`, `BRUTAL` or `GLASS`, see below), and an optional `Skin` that maps chrome keys to nine-slice sprites. Built-in themes: `bblib:dark` (default), `midnight`, `blood`, `vanilla`.
 
 ```java
 Theme mine = Themes.DARK.derive(MyMod.id("mine"))
@@ -326,7 +326,43 @@ Resource packs add or override themes at `assets/<namespace>/bblib/themes/<name>
 }
 ```
 
-Players can override any theme in `config/bblib/themes.json` (`default`, `opacity`, and an `overrides` map keyed by theme id).
+Players can override any theme in `config/bblib/themes.json` (`default`, `opacity`, `reduce_motion`, `motion_speed`, and an `overrides` map keyed by theme id).
+
+#### Styles and surfaces
+
+A theme's `style` picks a set of surface recipes: `flat`, `bevel`, `soft` (pixel-rounded corners and soft shadows), `brutal` (chamfered corners, thick borders, hard offset shadows) or `glass` (translucent fills with light borders). A surface is a named kind such as `window`, `card`, `popover`, `button`, `field`, `badge` or `switch_track` (`SurfaceKind` lists them all), and its recipe sets the fill, border, corners, shadow, focus ring, text color and per-state changes. `Painter.surface(g, rect, kind, flags)` draws any of them, and the existing `Painter` calls go through the same recipes.
+
+Recipes merge in this order: the style's preset, the parent kind for dotted names (`button.primary` starts from `button`), then the theme's own `surfaces` block. Values can name a token, a hex color, `none`, or a token with a modifier: `primary/50` (50% alpha), `primary+20` (20% lighter), `primary-20` (darker).
+
+```json
+{
+  "parent": "bblib:dark",
+  "style": "soft",
+  "corners": "smooth",
+  "metrics": { "radius": 4, "motion": 150 },
+  "surfaces": {
+    "card": { "radius": "lg", "shadow": "md", "border": "border" },
+    "button.primary": { "fill": "primary", "text": "primary_fg", "hover": { "fill": "primary+10" } },
+    "window": { "pattern": { "type": "texture", "texture": "minecraft:textures/block/oak_planks.png", "size": 16, "tint": "#30FFFFFF" } }
+  }
+}
+```
+
+Corner modes are `square`, `chamfer` (one cut pixel), `pixel` (stepped pixel-art rounding) and `smooth` (anti-aliased at the real screen resolution). Radius tokens are `none`, `xs`, `sm`, `md`, `lg`, `xl` and `full`. Shadows are `hard`, `hard_2`, `hard_3`, `drop`, `sm`, `md`, `lg`, `glow` or an object with `x`, `y`, `blur`, `spread` and `color`. Fills can be a color, a `gradient`, a `dither` (pixel-art banding between two colors) or a tiled `texture`. `glint: true` adds the enchantment shimmer. A theme `font` swaps every text draw to another font, for example `minecraft:uniform`.
+
+`"seed"` builds a whole palette from a few colors: `{"background": "#18181B", "foreground": "#F4F4F5", "primary": "#2DD4BF", "style": "soft", "radius": 3}`. `ThemeSeed` does the same from code.
+
+Built-in themes besides the original four: `bblib:soft`, `soft_light`, `soft_hd` (smooth corners), `brutal`, `glass` (blurs the world behind), `parchment` (dithered window fill), `deepslate`, `oak` and `obsidian` (block textures under the chrome, glint on primary buttons in obsidian).
+
+A widget can change the theme for itself and everything inside it: `panel.themeStyle(Theme.Style.BRUTAL)`, `panel.token(ColorToken.PRIMARY, 0xFFE8336B)` or `panel.themeOverride(theme -> ...)`.
+
+`/bblib playground` opens the theme playground: pick a base theme, change the style, corners, radius, motion and any color, see every component update live, then copy the JSON or save it to `config/bblib/themes.json` as the default.
+
+#### Variants, sizes and motion
+
+`Button` takes a variant (`primary()`, `secondary()`, `outline()`, `ghost()`, `destructive()`, `link()`) and a `controlSize(ControlSize.SM | MD | LG | ICON)`. `TabPanel.underline()` and `pill()` switch the tab style, and the underline slides between tabs. `Label.textSize(TextSize.XS ... XL)` scales text. Panels accept the `card` and `popover` chromes, or `chromeSurface(kind)` for any surface. The UI editor and `JavaExporter` know all of these.
+
+Hover colors fade, checkboxes and switches animate, windows and dialogs fade and scale in. Every animation goes through `Motion`, which follows the theme's `motion` metric (milliseconds) and turns off when `reduce_motion` is set in the config.
 
 ### HUD elements
 
@@ -563,7 +599,7 @@ The access transformer and matching access widener open `MultilineTextField$Stri
 
 ## Commands
 
-Client: `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib ui list`, `/bblib ui open <id>` and `/bblib ui edit [id]` (UI layouts and the editor; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
+Client: `/bblib playground` (the theme playground), `/bblib demo` (a screen that exercises every widget; development environments only, so it does not appear in a distributed pack), `/bblib inspect` (toggles the layout inspector; development environments only), `/bblib ui list`, `/bblib ui open <id>` and `/bblib ui edit [id]` (UI layouts and the editor; development environments only), `/bblib hud`, `/bblib theme <id>`, `/bblib themes`, `/bblib reload` (theme config and HUD layout).
 
 Server: `/bblib nbtedit block|entity|player|item`.
 

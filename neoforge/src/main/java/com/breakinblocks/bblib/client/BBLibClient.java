@@ -2,6 +2,7 @@ package com.breakinblocks.bblib.client;
 
 import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.client.demo.DemoScreen;
+import com.breakinblocks.bblib.ui.screen.ThemePlaygroundScreen;
 import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
@@ -76,6 +77,10 @@ public final class BBLibClient {
         event.getDispatcher().register(Commands.literal(BBLib.MOD_ID)
                 .then(Commands.literal("hud").executes(ctx -> {
                     Minecraft.getInstance().tell(HudEditScreen::open);
+                    return 1;
+                }))
+                .then(Commands.literal("playground").executes(ctx -> {
+                    Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new ThemePlaygroundScreen(null)));
                     return 1;
                 }))
                 .then(Commands.literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {

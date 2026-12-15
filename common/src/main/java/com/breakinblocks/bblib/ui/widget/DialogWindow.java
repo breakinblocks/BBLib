@@ -4,6 +4,7 @@ import com.breakinblocks.bblib.ui.core.EditSession;
 import com.breakinblocks.bblib.ui.core.LayerOptions;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.geom.Insets;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,6 +22,7 @@ public class DialogWindow extends FormWindow {
     public DialogWindow(Component title) {
         super(title);
         mainInset(Insets.all(6));
+        chromeSurface(SurfaceKind.DIALOG);
         super.onAccept(() -> finish(true));
         super.onCancel(() -> finish(false));
     }

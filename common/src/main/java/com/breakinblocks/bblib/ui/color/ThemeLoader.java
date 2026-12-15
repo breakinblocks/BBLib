@@ -11,6 +11,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import com.breakinblocks.bblib.platform.Services;
+import com.breakinblocks.bblib.ui.anim.Motion;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -68,6 +69,8 @@ public final class ThemeLoader extends SimpleJsonResourceReloadListener {
             if (obj.has("opacity")) {
                 Themes.setGlobalOpacity(obj.get("opacity").getAsFloat());
             }
+            Motion.setReduced(obj.has("reduce_motion") && obj.get("reduce_motion").getAsBoolean());
+            Motion.setSpeed(obj.has("motion_speed") ? obj.get("motion_speed").getAsFloat() : 1f);
             Themes.setConfigJson(overrides);
             if (obj.has("default")) {
                 Themes.setDefault(ResourceLocation.parse(obj.get("default").getAsString()));
@@ -77,10 +80,37 @@ public final class ThemeLoader extends SimpleJsonResourceReloadListener {
         }
     }
 
+    public static void saveTheme(ResourceLocation id, JsonObject theme, boolean makeDefault) {
+        Path file = configFile();
+        JsonObject root = new JsonObject();
+        try {
+            if (Files.exists(file)) {
+                try (Reader reader = Files.newBufferedReader(file)) {
+                    JsonElement parsed = JsonParser.parseReader(reader);
+                    if (parsed.isJsonObject()) root = parsed.getAsJsonObject();
+                }
+            }
+            JsonObject overrides = root.has("overrides") && root.get("overrides").isJsonObject() ? root.getAsJsonObject("overrides") : new JsonObject();
+            overrides.add(id.toString(), theme);
+            root.add("overrides", overrides);
+            if (makeDefault) root.addProperty("default", id.toString());
+            Files.createDirectories(file.getParent());
+            try (Writer writer = Files.newBufferedWriter(file)) {
+                GSON.toJson(root, writer);
+            }
+        } catch (Exception e) {
+            BBLib.LOGGER.error("Failed to save theme {} to {}", id, file, e);
+            return;
+        }
+        loadConfig();
+    }
+
     private static void writeDefaultConfig(Path file) {
         JsonObject root = new JsonObject();
         root.addProperty("default", Themes.getDefaultId().toString());
         root.addProperty("opacity", 1.0f);
+        root.addProperty("reduce_motion", false);
+        root.addProperty("motion_speed", 1.0f);
         JsonObject overrides = new JsonObject();
         JsonObject example = new JsonObject();
         example.addProperty("parent", Themes.DARK_ID.toString());

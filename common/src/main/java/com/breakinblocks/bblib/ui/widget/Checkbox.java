@@ -1,5 +1,7 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.ui.anim.AnimatedFloat;
+import com.breakinblocks.bblib.ui.anim.Motion;
 import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
@@ -17,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class Checkbox extends Widget {
+    private final AnimatedFloat markAnim = new AnimatedFloat(Float.NaN);
     private Supplier<Component> label;
     private BooleanSupplier checked;
     @Nullable
@@ -94,7 +97,12 @@ public class Checkbox extends Widget {
     @Override
     protected void paint(UiGraphics g) {
         Rect box = new Rect(0, (height() - boxSize) / 2, boxSize, boxSize);
-        Painter.checkbox(g, box, isChecked(), isHovered(), isEnabled());
+        float mark = Motion.follow(markAnim, isChecked() ? 1f : 0f, g.theme());
+        if (radio && !g.theme().hasSkin()) {
+            Painter.radio(g, box, isChecked(), isHovered(), isEnabled(), mark);
+        } else {
+            Painter.checkbox(g, box, isChecked(), isHovered(), isEnabled(), mark);
+        }
         if (isFocused()) {
             Painter.focusRing(g, box);
         }
