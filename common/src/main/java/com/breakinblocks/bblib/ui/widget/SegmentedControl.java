@@ -4,7 +4,10 @@ import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
+import com.breakinblocks.bblib.ui.render.Corners;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.network.chat.Component;
@@ -120,10 +123,13 @@ public class SegmentedControl<T> extends Widget {
             boolean hovered = isHovered() && r.contains(mx, my);
             if (hovered) hoveredIndex = i;
             Painter.ButtonState state = new Painter.ButtonState(isEnabled(), hovered, false, isSelected, false);
-            Painter.button(g, r, state);
+            int mask = options.size() == 1 ? Corners.ALL : i == 0 ? Corners.LEFT : i == options.size() - 1 ? Corners.RIGHT : 0;
+            SurfaceStyle.Resolved style = Painter.button(g, r, state, SurfaceKind.BUTTON, hovered ? 1f : 0f, mask);
             int accent = accentColor != null ? accentColor.applyAsInt(option) : g.color(ColorToken.ACCENT);
             if (isSelected) {
-                g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.y() + 3, accent);
+                int left = (mask & Corners.TOP_LEFT) != 0 ? Math.max(1, style.corners().topLeft()) : 1;
+                int right = (mask & Corners.TOP_RIGHT) != 0 ? Math.max(1, style.corners().topRight()) : 1;
+                g.fill(r.x() + left, r.y() + 1, r.right() - right, r.y() + 3, accent);
             }
             int color = isSelected ? accent : Painter.buttonTextColor(g, state);
             String text = g.fit(labeler.apply(option), r.w() - 4);

@@ -7,6 +7,8 @@ import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
+import com.breakinblocks.bblib.ui.style.SurfaceState;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
@@ -131,20 +133,20 @@ public class Slider extends Widget {
         if (skinned) {
             g.sprite(skin.sprite(Skin.SLIDER_TRACK), r);
         } else {
-            Painter.inset(g, r);
+            Painter.surface(g, r, SurfaceKind.SLIDER_TRACK, isEnabled() ? SurfaceState.NONE : SurfaceState.DISABLED);
         }
         int travel = r.w() - handleWidth;
         int handleX = r.x() + (int) Math.round(travel * fraction());
         Rect handle = new Rect(handleX, r.y(), handleWidth, r.h());
         if (!skinned) {
             Rect fill = new Rect(r.x() + 1, r.y() + 1, Math.max(0, handleX - r.x()), r.h() - 2);
-            g.fill(fill, g.color(ColorToken.PROGRESS_FILL));
+            Painter.surface(g, fill, SurfaceKind.SLIDER_FILL, isEnabled() ? SurfaceState.NONE : SurfaceState.DISABLED);
         }
         if (skinned) {
             boolean hot = isHovered() || dragging || isFocused();
             g.sprite(skin.sprite(hot && skin.has(Skin.SLIDER_HANDLE_HOVER) ? Skin.SLIDER_HANDLE_HOVER : Skin.SLIDER_HANDLE), handle);
         } else {
-            Painter.button(g, handle, new Painter.ButtonState(isEnabled(), isHovered() || dragging, dragging, false, isFocused()));
+            Painter.button(g, handle, new Painter.ButtonState(isEnabled(), isHovered() || dragging, dragging, false, isFocused()), SurfaceKind.SLIDER_HANDLE);
         }
         int color = isEnabled() ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DISABLED);
         g.centeredText(displayText(), r.centerX(), r.y() + (r.h() - 8) / 2, color, true);

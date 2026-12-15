@@ -144,7 +144,7 @@ public final class ContextMenu {
             this.menu = menu;
             this.entries = entries;
             this.parentPanel = parentPanel;
-            chrome(Chrome.PANEL);
+            chrome(Chrome.POPOVER);
             measureMenu();
         }
 

@@ -46,6 +46,29 @@ public record ColorToken(String name) {
     public static final ColorToken TITLE_BAR = register("title_bar");
     public static final ColorToken TITLE_BAR_ACTIVE = register("title_bar_active");
     public static final ColorToken RESIZE_GRIP = register("resize_grip");
+    public static final ColorToken BACKGROUND = register("background");
+    public static final ColorToken FOREGROUND = register("foreground");
+    public static final ColorToken CARD = register("card");
+    public static final ColorToken CARD_FG = register("card_fg");
+    public static final ColorToken POPOVER = register("popover");
+    public static final ColorToken POPOVER_FG = register("popover_fg");
+    public static final ColorToken PRIMARY = register("primary");
+    public static final ColorToken PRIMARY_FG = register("primary_fg");
+    public static final ColorToken SECONDARY = register("secondary");
+    public static final ColorToken SECONDARY_FG = register("secondary_fg");
+    public static final ColorToken MUTED = register("muted");
+    public static final ColorToken MUTED_FG = register("muted_fg");
+    public static final ColorToken DESTRUCTIVE = register("destructive");
+    public static final ColorToken DESTRUCTIVE_FG = register("destructive_fg");
+    public static final ColorToken INFO = register("info");
+    public static final ColorToken BORDER = register("border");
+    public static final ColorToken INPUT = register("input");
+    public static final ColorToken RING = register("ring");
+    public static final ColorToken SHADOW = register("shadow");
+    public static final ColorToken HIGHLIGHT = register("highlight");
+    public static final ColorToken GLINT = register("glint");
+    public static final ColorToken SKELETON = register("skeleton");
+    public static final ColorToken LINK = register("link");
 
     public static ColorToken register(String name) {
         synchronized (KNOWN) {

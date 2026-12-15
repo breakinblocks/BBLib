@@ -1,5 +1,8 @@
 package com.breakinblocks.bblib.ui.widget;
 
+import com.breakinblocks.bblib.ui.anim.AnimatedFloat;
+import com.breakinblocks.bblib.ui.anim.Easing;
+import com.breakinblocks.bblib.ui.anim.Motion;
 import com.breakinblocks.bblib.ui.behavior.DragBehavior;
 import com.breakinblocks.bblib.ui.behavior.ResizeBehavior;
 import com.breakinblocks.bblib.ui.color.ColorToken;
@@ -17,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 public class Window extends Panel {
+    private final AnimatedFloat appear = new AnimatedFloat(1f);
+    private boolean openAnimation = true;
     private Supplier<Component> title;
     private final DragBehavior drag;
     @Nullable
@@ -192,6 +197,33 @@ public class Window extends Panel {
         int inset = chromeInset();
         Rect body = localRect().inset(inset).splitTop(titleBarHeight());
         return body.inset(padding());
+    }
+
+    public Window openAnimation(boolean animate) {
+        this.openAnimation = animate;
+        return this;
+    }
+
+    @Override
+    public void onAdded(Panel newParent) {
+        super.onAdded(newParent);
+        appear.set(openAnimation ? 0f : 1f);
+    }
+
+    @Override
+    protected void paint(UiGraphics g) {
+        float t = Motion.follow(appear, 1f, g.theme(), 1.4f);
+        if (t >= 0.999f) {
+            super.paint(g);
+            return;
+        }
+        float eased = Easing.EASE_OUT.apply(t);
+        float s = 0.95f + 0.05f * eased;
+        g.pushAlpha(Math.max(0.05f, eased));
+        g.pushTransform(Math.round(width() * (1f - s) / 2f), Math.round(height() * (1f - s) / 2f), s);
+        super.paint(g);
+        g.popTransform();
+        g.popAlpha();
     }
 
     @Override

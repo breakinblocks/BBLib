@@ -113,7 +113,7 @@ public class Dropdown<T> extends Button {
                     close();
                 });
         view.selectItem(selected.get());
-        Panel panel = new Panel().chrome(Panel.Chrome.PANEL).padding(1);
+        Panel panel = new Panel().chrome(Panel.Chrome.POPOVER).padding(1);
         panel.layout(AnchorLayout.INSTANCE);
         panel.add(view, LayoutData.filled());
         int rootX = rootX() - root.contentOriginX();
@@ -139,10 +139,10 @@ public class Dropdown<T> extends Button {
     @Override
     protected void paintContent(UiGraphics g, Rect r, Painter.ButtonState state) {
         super.paintContent(g, r.inset(0, 0, 10, 0), state);
-        int color = Painter.buttonTextColor(g, state);
+        int color = Painter.buttonTextColor(g, state, surfaceKind());
         g.text(isOpen() ? "^" : "v", r.right() - 8, r.y() + (r.h() - 8) / 2, color, false);
         if (isOpen()) {
-            g.outline(r, g.color(ColorToken.FOCUS));
+            Painter.outlineShape(g, r, surfaceKind(), state.flags(), g.color(ColorToken.FOCUS));
         }
     }
 

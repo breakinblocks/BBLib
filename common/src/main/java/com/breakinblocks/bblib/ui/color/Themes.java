@@ -1,6 +1,11 @@
 package com.breakinblocks.bblib.ui.color;
 
 import com.breakinblocks.bblib.BBLib;
+import com.breakinblocks.bblib.ui.style.CornerMode;
+import com.breakinblocks.bblib.ui.style.PaintSpec;
+import com.breakinblocks.bblib.ui.style.ShadowSpec;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
+import com.breakinblocks.bblib.ui.style.SurfaceStyle;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
@@ -25,6 +30,15 @@ public final class Themes {
     public static final Identifier MIDNIGHT_ID = BBLib.id("midnight");
     public static final Identifier BLOOD_ID = BBLib.id("blood");
     public static final Identifier VANILLA_ID = BBLib.id("vanilla");
+    public static final Identifier SOFT_ID = BBLib.id("soft");
+    public static final Identifier SOFT_LIGHT_ID = BBLib.id("soft_light");
+    public static final Identifier SOFT_HD_ID = BBLib.id("soft_hd");
+    public static final Identifier BRUTAL_ID = BBLib.id("brutal");
+    public static final Identifier GLASS_ID = BBLib.id("glass");
+    public static final Identifier PARCHMENT_ID = BBLib.id("parchment");
+    public static final Identifier DEEPSLATE_ID = BBLib.id("deepslate");
+    public static final Identifier OAK_ID = BBLib.id("oak");
+    public static final Identifier OBSIDIAN_ID = BBLib.id("obsidian");
 
     public static final Theme DARK = Theme.builder(DARK_ID)
             .style(Theme.Style.FLAT)
@@ -207,6 +221,145 @@ public final class Themes {
             .skin(Skin.vanilla())
             .build();
 
+    public static final Theme SOFT = ThemeSeed.of(0xFF18181B, 0xFFF4F4F5, 0xFF2DD4BF).style(Theme.Style.SOFT).radius(3)
+            .apply(Theme.builder(SOFT_ID))
+            .color(ColorToken.HEADER_BG, 0xFF202024)
+            .color(ColorToken.TITLE_BAR, 0xFF1C1C1F)
+            .color(ColorToken.TITLE_BAR_ACTIVE, 0xFF222226)
+            .color(ColorToken.PRIMARY_FG, 0xFF042F2E)
+            .metric(Theme.TITLE_BAR_HEIGHT, 14)
+            .metric(Theme.BUTTON_HEIGHT, 14)
+            .metric(Theme.SCROLLBAR_WIDTH, 4)
+            .flag(Theme.UPPERCASE_HEADERS, false)
+            .build();
+
+    public static final Theme SOFT_LIGHT = ThemeSeed.of(0xFFF4F4F5, 0xFF18181B, 0xFF0D9488).style(Theme.Style.SOFT).radius(3)
+            .apply(Theme.builder(SOFT_LIGHT_ID))
+            .color(ColorToken.WINDOW_BG, 0xFFFAFAFA)
+            .color(ColorToken.CARD, 0xFFFFFFFF)
+            .color(ColorToken.PANEL_BG, 0xFFFFFFFF)
+            .color(ColorToken.INSET_BG, 0xFFF0F0F2)
+            .color(ColorToken.HEADER_BG, 0xFFF0F0F2)
+            .color(ColorToken.TITLE_BAR, 0xFFF4F4F5)
+            .color(ColorToken.TITLE_BAR_ACTIVE, 0xFFEDEDEF)
+            .color(ColorToken.BUTTON_BG, 0xFFFFFFFF)
+            .color(ColorToken.BUTTON_HOVER, 0xFFF0F0F2)
+            .color(ColorToken.SECONDARY, 0xFFF0F0F2)
+            .color(ColorToken.SLOT_BG, 0xFFE4E4E7)
+            .color(ColorToken.TOOLTIP_BORDER, 0xFF0D9488)
+            .metric(Theme.TITLE_BAR_HEIGHT, 14)
+            .flag(Theme.UPPERCASE_HEADERS, false)
+            .build();
+
+    public static final Theme SOFT_HD = SOFT.derive(SOFT_HD_ID)
+            .metric(Theme.CORNER_MODE, CornerMode.SMOOTH.ordinal())
+            .metric(Theme.RADIUS, 4)
+            .build();
+
+    public static final Theme BRUTAL = ThemeSeed.of(0xFFFFF4D6, 0xFF111111, 0xFFFFC933).style(Theme.Style.BRUTAL).radius(2)
+            .apply(Theme.builder(BRUTAL_ID))
+            .color(ColorToken.BORDER_OUT, 0xFF111111)
+            .color(ColorToken.BORDER_IN, 0xFF111111)
+            .color(ColorToken.BORDER_SOFT, 0xFF111111)
+            .color(ColorToken.BORDER, 0xFF111111)
+            .color(ColorToken.SHADOW, 0xFF111111)
+            .color(ColorToken.WINDOW_BG, 0xFFFFF4D6)
+            .color(ColorToken.PANEL_BG, 0xFFFFFBEE)
+            .color(ColorToken.CARD, 0xFFFFFFFF)
+            .color(ColorToken.INSET_BG, 0xFFFFFFFF)
+            .color(ColorToken.BUTTON_BG, 0xFFFFFFFF)
+            .color(ColorToken.BUTTON_HOVER, 0xFFFFE27A)
+            .color(ColorToken.SECONDARY, 0xFF9FE6FF)
+            .color(ColorToken.HEADER_BG, 0xFFFFC933)
+            .color(ColorToken.TITLE_BAR, 0xFFFFC933)
+            .color(ColorToken.TITLE_BAR_ACTIVE, 0xFFFF8FB1)
+            .color(ColorToken.TEXT_TITLE, 0xFF111111)
+            .color(ColorToken.PRIMARY_FG, 0xFF111111)
+            .color(ColorToken.ACCENT, 0xFFE8336B)
+            .color(ColorToken.FOCUS, 0xFFE8336B)
+            .color(ColorToken.RING, 0xFFE8336B)
+            .color(ColorToken.PROGRESS_FILL, 0xFF35C46A)
+            .color(ColorToken.SLOT_BG, 0xFFFFFFFF)
+            .color(ColorToken.HIGHLIGHT, 0x00000000)
+            .metric(Theme.TITLE_BAR_HEIGHT, 14)
+            .metric(Theme.BUTTON_HEIGHT, 16)
+            .flag(Theme.UPPERCASE_HEADERS, true)
+            .build();
+
+    public static final Theme GLASS = ThemeSeed.of(0xA0121620, 0xFFF0F4F8, 0xFF7DD3FC).style(Theme.Style.GLASS).radius(3)
+            .apply(Theme.builder(GLASS_ID))
+            .color(ColorToken.PANEL_BG, 0x30FFFFFF)
+            .color(ColorToken.CARD, 0x26FFFFFF)
+            .color(ColorToken.INSET_BG, 0x50000000)
+            .color(ColorToken.HEADER_BG, 0x26FFFFFF)
+            .color(ColorToken.TITLE_BAR, 0x18FFFFFF)
+            .color(ColorToken.TITLE_BAR_ACTIVE, 0x26FFFFFF)
+            .color(ColorToken.BUTTON_BG, 0x26FFFFFF)
+            .color(ColorToken.BUTTON_HOVER, 0x44FFFFFF)
+            .color(ColorToken.BUTTON_DISABLED, 0x10FFFFFF)
+            .color(ColorToken.SECONDARY, 0x26FFFFFF)
+            .color(ColorToken.POPOVER, 0xE6182030)
+            .color(ColorToken.SLOT_BG, 0x40000000)
+            .color(ColorToken.SLOT_BORDER, 0x30FFFFFF)
+            .color(ColorToken.MUTED, 0x30000000)
+            .color(ColorToken.OVERLAY_DIM, 0x60000000)
+            .metric(Theme.TITLE_BAR_HEIGHT, 14)
+            .flag(Theme.BLUR_BACKGROUND, true)
+            .flag(Theme.TEXT_SHADOW, true)
+            .flag(Theme.UPPERCASE_HEADERS, false)
+            .build();
+
+    public static final Theme PARCHMENT = ThemeSeed.of(0xFFEBDDB9, 0xFF3B2A1A, 0xFF9C3D1E).style(Theme.Style.SOFT).radius(2)
+            .apply(Theme.builder(PARCHMENT_ID))
+            .color(ColorToken.BORDER_OUT, 0xFF5A4026)
+            .color(ColorToken.BORDER, 0xFF8C6E48)
+            .color(ColorToken.BORDER_SOFT, 0xFF8C6E48)
+            .color(ColorToken.INPUT, 0xFF8C6E48)
+            .color(ColorToken.HEADER_BG, 0xFFD9C291)
+            .color(ColorToken.TITLE_BAR, 0xFFD9C291)
+            .color(ColorToken.TITLE_BAR_ACTIVE, 0xFFCDB27A)
+            .color(ColorToken.INSET_BG, 0xFFF6ECD2)
+            .color(ColorToken.BUTTON_BG, 0xFFE2CFA2)
+            .color(ColorToken.BUTTON_HOVER, 0xFFD6BE87)
+            .color(ColorToken.SECONDARY, 0xFFE2CFA2)
+            .color(ColorToken.SLOT_BG, 0xFFD9C291)
+            .color(ColorToken.SHADOW, 0x803B2A1A)
+            .color(ColorToken.HIGHLIGHT, 0x60FFFFFF)
+            .surface(SurfaceKind.WINDOW, SurfaceStyle.builder().corners(CornerMode.CHAMFER).border("border_out")
+                    .fill(PaintSpec.dither("#FFF3E7C8", "#FFDCC594", 4)).shadow(ShadowSpec.HARD_2))
+            .surface(SurfaceKind.TITLE_BAR, SurfaceStyle.builder().corners(CornerMode.CHAMFER))
+            .surface(SurfaceKind.BUTTON, SurfaceStyle.builder().corners(CornerMode.CHAMFER))
+            .surface(SurfaceKind.CARD, SurfaceStyle.builder().corners(CornerMode.CHAMFER).shadow(ShadowSpec.HARD))
+            .surface(SurfaceKind.POPOVER, SurfaceStyle.builder().corners(CornerMode.CHAMFER).border("border_out"))
+            .metric(Theme.TITLE_BAR_HEIGHT, 14)
+            .flag(Theme.UPPERCASE_HEADERS, false)
+            .build();
+
+    public static final Theme DEEPSLATE = material(DEEPSLATE_ID, ThemeSeed.of(0xFF2B2B31, 0xFFE6E6EA, 0xFF8FD3FF),
+            Identifier.withDefaultNamespace("textures/block/deepslate.png"), "#30FFFFFF", false);
+    public static final Theme OAK = material(OAK_ID, ThemeSeed.of(0xFF5E4527, 0xFFF6EBD9, 0xFFF2C14E),
+            Identifier.withDefaultNamespace("textures/block/oak_planks.png"), "#38FFFFFF", false);
+    public static final Theme OBSIDIAN = material(OBSIDIAN_ID, ThemeSeed.of(0xFF15101F, 0xFFEDE5FF, 0xFFB07CFF),
+            Identifier.withDefaultNamespace("textures/block/obsidian.png"), "#48FFFFFF", true);
+
+    private static Theme material(Identifier id, ThemeSeed seed, Identifier texture, String tint, boolean glint) {
+        PaintSpec pattern = PaintSpec.texture(texture, 16, tint);
+        Theme.Builder builder = seed.style(Theme.Style.SOFT).radius(2).apply(Theme.builder(id))
+                .surface(SurfaceKind.WINDOW, SurfaceStyle.builder().pattern(pattern).corners(CornerMode.CHAMFER).shadow(ShadowSpec.HARD_2))
+                .surface(SurfaceKind.CARD, SurfaceStyle.builder().pattern(pattern).corners(CornerMode.CHAMFER))
+                .surface(SurfaceKind.TITLE_BAR, SurfaceStyle.builder().pattern(PaintSpec.texture(texture, 16, "#20000000")).corners(CornerMode.CHAMFER))
+                .surface(SurfaceKind.BUTTON, SurfaceStyle.builder().corners(CornerMode.CHAMFER))
+                .surface(SurfaceKind.POPOVER, SurfaceStyle.builder().corners(CornerMode.CHAMFER))
+                .metric(Theme.TITLE_BAR_HEIGHT, 14)
+                .flag(Theme.TEXT_SHADOW, true)
+                .flag(Theme.UPPERCASE_HEADERS, false);
+        if (glint) {
+            builder.surface(SurfaceKind.BUTTON + ".primary", SurfaceStyle.builder().glint(true));
+            builder.surface(SurfaceKind.PROGRESS_FILL, SurfaceStyle.builder().glint(true));
+        }
+        return builder.build();
+    }
+
     private static Identifier defaultId = DARK_ID;
     private static float globalOpacity = 1f;
 
@@ -215,6 +368,15 @@ public final class Themes {
         register(MIDNIGHT);
         register(BLOOD);
         register(VANILLA);
+        register(SOFT);
+        register(SOFT_LIGHT);
+        register(SOFT_HD);
+        register(BRUTAL);
+        register(GLASS);
+        register(PARCHMENT);
+        register(DEEPSLATE);
+        register(OAK);
+        register(OBSIDIAN);
     }
 
     private Themes() {

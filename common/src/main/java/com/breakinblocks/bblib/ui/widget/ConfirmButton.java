@@ -61,8 +61,7 @@ public class ConfirmButton extends Button {
     protected void paint(UiGraphics g) {
         super.paint(g);
         if (armed) {
-            Rect r = localRect();
-            g.outline(r, g.color(ColorToken.NEGATIVE));
+            Painter.outlineShape(g, localRect(), surfaceKind(), state().flags(), g.color(ColorToken.NEGATIVE));
         }
     }
 

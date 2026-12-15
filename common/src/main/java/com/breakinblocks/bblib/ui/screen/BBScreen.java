@@ -10,7 +10,9 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.ClientTasks;
+import com.breakinblocks.bblib.ui.util.Modifiers;
 import com.breakinblocks.bblib.ui.util.MouseButtons;
+import com.breakinblocks.bblib.ui.widget.CommandPalette;
 import com.breakinblocks.bblib.ui.widget.Window;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.sdl.SDLMouse;
+
+import java.util.List;
 
 public abstract class BBScreen extends Screen {
     protected final UiRoot root;
@@ -198,7 +202,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics) {
-        if (dimBackground && (blurBackground || minecraft == null || minecraft.level == null)) {
+        if (dimBackground && (blurBackground || root.theme().blurBackground() || minecraft == null || minecraft.level == null)) {
             super.extractBackground(graphics);
             return;
         }
@@ -279,6 +283,9 @@ public abstract class BBScreen extends Screen {
             closeIfEmpty();
             return true;
         }
+        if (event.key() == InputConstants.KEY_K && Modifiers.ctrl(event.modifiers()) && openCommandPalette()) {
+            return true;
+        }
         if (event.key() == InputConstants.KEY_ESCAPE && shouldCloseOnEsc()) {
             onEscape();
             return true;
@@ -288,6 +295,17 @@ public abstract class BBScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    protected List<CommandPalette.Command> commands() {
+        return List.of();
+    }
+
+    public boolean openCommandPalette() {
+        List<CommandPalette.Command> own = commands();
+        if (own.isEmpty() && !CommandPalette.hasRegistered()) return false;
+        CommandPalette.open(root, own);
+        return true;
     }
 
     protected boolean isInventoryKey(KeyEvent event) {

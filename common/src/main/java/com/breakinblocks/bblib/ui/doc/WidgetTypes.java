@@ -1,5 +1,18 @@
 package com.breakinblocks.bblib.ui.doc;
 
+import com.breakinblocks.bblib.ui.widget.Accordion;
+import com.breakinblocks.bblib.ui.widget.Card;
+import com.breakinblocks.bblib.ui.widget.Stepper;
+import com.breakinblocks.bblib.ui.widget.Breadcrumb;
+import com.breakinblocks.bblib.ui.widget.EmptyState;
+import com.breakinblocks.bblib.ui.widget.Skeleton;
+import com.breakinblocks.bblib.ui.widget.Kbd;
+import com.breakinblocks.bblib.ui.widget.Alert;
+import com.breakinblocks.bblib.ui.widget.Avatar;
+import com.breakinblocks.bblib.ui.widget.Switch;
+import com.breakinblocks.bblib.ui.widget.Badge;
+import com.breakinblocks.bblib.ui.widget.Icon;
+import com.breakinblocks.bblib.ui.render.Icons;
 import com.breakinblocks.bblib.ui.core.Panel;
 import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.doc.PropertySpec.Kind;
@@ -11,6 +24,8 @@ import com.breakinblocks.bblib.ui.layout.FlowLayout;
 import com.breakinblocks.bblib.ui.layout.GridLayout;
 import com.breakinblocks.bblib.ui.layout.TableLayout;
 import com.breakinblocks.bblib.ui.layout.LinearLayout;
+import com.breakinblocks.bblib.ui.style.ControlSize;
+import com.breakinblocks.bblib.ui.style.TextSize;
 import com.breakinblocks.bblib.ui.widget.Button;
 import com.breakinblocks.bblib.ui.widget.Checkbox;
 import com.breakinblocks.bblib.ui.widget.CycleButton;
@@ -53,7 +68,13 @@ import java.util.Set;
 public final class WidgetTypes {
     public static final List<String> LAYOUTS = List.of("absolute", "anchor", "vertical", "horizontal", "grid", "table", "flow");
     public static final List<String> ALIGNS = List.of("start", "center", "end");
-    public static final List<String> CHROMES = List.of("none", "window", "panel", "inset");
+    public static final List<String> CHROMES = List.of("none", "window", "panel", "inset", "card", "popover");
+    public static final List<String> BUTTON_VARIANTS = List.of("default", "primary", "secondary", "outline", "ghost", "destructive", "link");
+    public static final List<String> CONTROL_SIZES = List.of("default", "sm", "md", "lg", "icon");
+    public static final List<String> TEXT_SIZES = List.of("xs", "sm", "md", "lg", "xl");
+    public static final List<String> TAB_STYLES = List.of("default", "underline", "pill");
+    public static final List<String> BADGE_VARIANTS = List.of("default", "primary", "secondary", "outline", "destructive", "success", "warning", "info");
+    public static final List<String> ALERT_VARIANTS = List.of("default", "info", "success", "warning", "destructive");
     public static final List<String> ANCHORS = List.of("top_left", "top_center", "top_right", "center_left", "center",
             "center_right", "bottom_left", "bottom_center", "bottom_right");
     public static final List<String> REGISTRIES = List.of("items", "blocks", "entities", "effects", "sounds", "enchantments");
@@ -127,6 +148,9 @@ public final class WidgetTypes {
                 PropertySpec.choice("chrome", CHROMES, "none", (w, v) -> w.chrome(Panel.Chrome.valueOf(PropertySpec.asString(v).toUpperCase(Locale.ROOT)))),
                 PropertySpec.of("header", Kind.TEXT, "", (w, v) -> {
                     if (!PropertySpec.asString(v).isEmpty()) w.header(PropertySpec.asText(v));
+                }),
+                PropertySpec.of("surface", Kind.STRING, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isBlank()) w.chromeSurface(PropertySpec.asString(v).strip());
                 }));
     }
 
@@ -228,11 +252,33 @@ public final class WidgetTypes {
                 .content(FormWindow::main).defaultSize(220, 160).build());
         register(WidgetType.builder("tabs", TabPanel.class, node -> new TabPanel())
                 .displayName("Tab panel").category("Containers")
+                .prop(PropertySpec.choice("tabStyle", TAB_STYLES, "default", (w, v) -> w.tabStyle(TabPanel.TabStyle.parse(PropertySpec.asString(v)))))
                 .childLayout(PropertySpec.info("tab", Kind.TEXT, "Tab"))
                 .container((tabs, child, childNode, data) -> tabs.addTab(childNode.layout().containsKey("tab")
                         ? PropertySpec.asText(childNode.layout().get("tab"))
                         : Component.literal(childNode.id() != null ? childNode.id() : "Tab"), child))
                 .defaultSize(160, 100).build());
+        register(WidgetType.builder("card", Card.class, node -> new Card())
+                .displayName("Card").category("Containers")
+                .prop(PropertySpec.of("title", Kind.TEXT, "", (w, v) -> w.title(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asText(v))))
+                .prop(PropertySpec.of("description", Kind.TEXT, "", (w, v) -> w.description(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asText(v))))
+                .childLayout(PropertySpec.info("footer", Kind.BOOL, false))
+                .container((card, child, childNode, data) -> {
+                    if (PropertySpec.asBool(childNode.layout().get("footer"))) {
+                        card.footer().add(child, data);
+                    } else {
+                        card.content().add(child, data);
+                    }
+                })
+                .defaultSize(160, 90).build());
+        register(WidgetType.builder("accordion", Accordion.class, node -> new Accordion())
+                .displayName("Accordion").category("Containers")
+                .prop(PropertySpec.of("multiple", Kind.BOOL, false, (w, v) -> w.multiple(PropertySpec.asBool(v))))
+                .childLayout(PropertySpec.info("section", Kind.TEXT, "Section"))
+                .container((accordion, child, childNode, data) -> accordion.add(childNode.layout().containsKey("section")
+                        ? PropertySpec.asText(childNode.layout().get("section"))
+                        : Component.literal(childNode.id() != null ? childNode.id() : "Section"), child))
+                .defaultSize(160, 80).build());
         register(WidgetType.builder("form", FormRows.class, node -> new FormRows())
                 .displayName("Form rows").category("Containers")
                 .prop(PropertySpec.of("gap", Kind.INT, 4, (w, v) -> w.gap(PropertySpec.asInt(v))))
@@ -268,6 +314,7 @@ public final class WidgetTypes {
                 }))
                 .prop(PropertySpec.choice("align", ALIGNS, "start", (w, v) -> w.align(align(v))))
                 .prop(PropertySpec.of("shadow", Kind.BOOL, false, (w, v) -> w.shadow(PropertySpec.asBool(v))))
+                .prop(PropertySpec.choice("textSize", TEXT_SIZES, "md", (w, v) -> w.textSize(TextSize.parse(PropertySpec.asString(v), TextSize.MD))))
                 .defaultSize(60, 10).build());
         register(WidgetType.builder("text", TextBlock.class, node -> new TextBlock(label(node, "text", "Some wrapped text")))
                 .displayName("Wrapped text").category("Text")
@@ -304,6 +351,11 @@ public final class WidgetTypes {
                 }))
                 .prop(PropertySpec.of("flat", Kind.BOOL, false, (w, v) -> w.flat(PropertySpec.asBool(v))))
                 .prop(PropertySpec.choice("textAlign", ALIGNS, "center", (w, v) -> w.textAlign(align(v))))
+                .prop(PropertySpec.choice("variant", BUTTON_VARIANTS, "default", (w, v) -> w.variant(Button.Variant.parse(PropertySpec.asString(v)))))
+                .prop(PropertySpec.choice("controlSize", CONTROL_SIZES, "default", (w, v) -> {
+                    String size = PropertySpec.asString(v);
+                    if (!size.isEmpty() && !size.equals("default")) w.controlSize(ControlSize.parse(size, ControlSize.MD));
+                }))
                 .defaultSize(60, 14).build());
         register(WidgetType.builder("checkbox", Checkbox.class, node -> new Checkbox(label(node, "label", "Checkbox")))
                 .displayName("Checkbox").category("Controls")
@@ -402,7 +454,78 @@ public final class WidgetTypes {
                 .displayName("Separator").category("Display")
                 .prop(new PropertySpec<>("axis", Kind.CHOICE, "horizontal", List.of("horizontal", "vertical"), (w, v) -> {
                 }))
+                .prop(PropertySpec.of("label", Kind.TEXT, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isEmpty()) w.label(PropertySpec.asText(v));
+                }))
                 .defaultSize(100, 3).build());
+        register(WidgetType.builder("icon", Icon.class, node -> new Icon(icon(node.prop("icon"), Icons.STAR)))
+                .displayName("Icon").category("Display")
+                .prop(PropertySpec.of("icon", Kind.ID, "bblib:icon/star", (w, v) -> {
+                }))
+                .prop(PropertySpec.of("iconSize", Kind.INT, 8, (w, v) -> w.iconSize(PropertySpec.asInt(v))))
+                .prop(PropertySpec.of("color", Kind.COLOR, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isEmpty()) w.color(PropertySpec.asColor(v));
+                }))
+                .defaultSize(8, 8).build());
+        register(WidgetType.builder("badge", Badge.class, node -> new Badge(PropertySpec.asText(node.props().getOrDefault("text", "Badge"))))
+                .displayName("Badge").category("Display")
+                .prop(PropertySpec.of("text", Kind.TEXT, "Badge", (w, v) -> w.text(PropertySpec.asText(v))))
+                .prop(PropertySpec.choice("variant", BADGE_VARIANTS, "default", (w, v) -> w.variant(Badge.Variant.parse(PropertySpec.asString(v)))))
+                .prop(PropertySpec.of("icon", Kind.ID, "", (w, v) -> w.icon(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asId(v))))
+                .defaultSize(32, 11).build());
+        register(WidgetType.builder("switch", Switch.class, node -> new Switch(PropertySpec.asText(node.props().getOrDefault("label", "Switch"))))
+                .displayName("Switch").category("Input")
+                .prop(PropertySpec.of("label", Kind.TEXT, "Switch", (w, v) -> w.label(PropertySpec.asText(v))))
+                .prop(PropertySpec.of("checked", Kind.BOOL, false, (w, v) -> w.initial(PropertySpec.asBool(v))))
+                .defaultSize(60, 10).build());
+        register(WidgetType.builder("avatar", Avatar.class, node -> new Avatar())
+                .displayName("Avatar").category("Display")
+                .prop(PropertySpec.of("name", Kind.STRING, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isBlank()) w.name(PropertySpec.asString(v).strip());
+                }))
+                .prop(PropertySpec.of("initials", Kind.STRING, "", (w, v) -> {
+                    if (!PropertySpec.asString(v).isBlank()) w.initials(PropertySpec.asString(v).strip());
+                }))
+                .prop(PropertySpec.of("avatarSize", Kind.INT, 16, (w, v) -> w.avatarSize(PropertySpec.asInt(v))))
+                .defaultSize(16, 16).build());
+        register(WidgetType.builder("alert", Alert.class, node -> new Alert(PropertySpec.asText(node.props().getOrDefault("title", "Heads up"))))
+                .displayName("Alert").category("Display")
+                .prop(PropertySpec.of("title", Kind.TEXT, "Heads up", (w, v) -> w.title(PropertySpec.asText(v))))
+                .prop(PropertySpec.of("description", Kind.TEXT, "", (w, v) -> w.description(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asText(v))))
+                .prop(PropertySpec.choice("variant", ALERT_VARIANTS, "default", (w, v) -> w.variant(Alert.Variant.parse(PropertySpec.asString(v)))))
+                .prop(PropertySpec.of("showIcon", Kind.BOOL, true, (w, v) -> w.showIcon(PropertySpec.asBool(v))))
+                .defaultSize(160, 28).build());
+        register(WidgetType.builder("kbd", Kbd.class, node -> new Kbd(PropertySpec.asString(node.props().getOrDefault("text", "Ctrl"))))
+                .displayName("Key").category("Display")
+                .prop(PropertySpec.of("text", Kind.STRING, "Ctrl", (w, v) -> w.text(PropertySpec.asString(v))))
+                .defaultSize(20, 11).build());
+        register(WidgetType.builder("skeleton", Skeleton.class, node -> new Skeleton())
+                .displayName("Skeleton").category("Display")
+                .prop(PropertySpec.of("lines", Kind.INT, 1, (w, v) -> w.lines(PropertySpec.asInt(v))))
+                .prop(PropertySpec.of("barHeight", Kind.INT, 8, (w, v) -> w.barHeight(PropertySpec.asInt(v))))
+                .prop(PropertySpec.of("gap", Kind.INT, 4, (w, v) -> w.gap(PropertySpec.asInt(v))))
+                .defaultSize(100, 8).build());
+        register(WidgetType.builder("empty", EmptyState.class, node -> new EmptyState())
+                .displayName("Empty state").category("Display")
+                .prop(PropertySpec.of("icon", Kind.ID, "bblib:icon/search", (w, v) -> w.icon(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asId(v))))
+                .prop(PropertySpec.of("title", Kind.TEXT, "Nothing here", (w, v) -> w.title(PropertySpec.asText(v))))
+                .prop(PropertySpec.of("description", Kind.TEXT, "", (w, v) -> w.description(PropertySpec.asString(v).isEmpty() ? null : PropertySpec.asText(v))))
+                .defaultSize(160, 60).build());
+        register(WidgetType.builder("breadcrumb", Breadcrumb.class, node -> new Breadcrumb())
+                .displayName("Breadcrumb").category("Navigation")
+                .prop(PropertySpec.of("segments", Kind.LIST, List.of("Home", "Page"), (w, v) -> {
+                    w.clearSegments();
+                    for (String segment : PropertySpec.asList(v)) w.add(Component.literal(segment), () -> {
+                    });
+                }))
+                .prop(PropertySpec.of("separator", Kind.STRING, "/", (w, v) -> w.separator(PropertySpec.asString(v))))
+                .defaultSize(100, 10).build());
+        register(WidgetType.builder("stepper", Stepper.class, node -> new Stepper())
+                .displayName("Stepper").category("Navigation")
+                .prop(PropertySpec.of("steps", Kind.LIST, List.of("One", "Two", "Three"), (w, v) ->
+                        w.steps(PropertySpec.asList(v).stream().map(s -> (Component) Component.literal(s)).toList())))
+                .prop(PropertySpec.of("current", Kind.INT, 0, (w, v) -> w.current(PropertySpec.asInt(v))))
+                .defaultSize(120, 24).build());
         register(WidgetType.builder("spacer", Spacer.class, node -> new Spacer(
                         node.props().containsKey("w") ? PropertySpec.asInt(node.prop("w")) : 8,
                         node.props().containsKey("h") ? PropertySpec.asInt(node.prop("h")) : 8))
@@ -451,5 +574,10 @@ public final class WidgetTypes {
     @SuppressWarnings("unchecked")
     private static void setDropdown(Dropdown<?> dropdown, String value) {
         ((Dropdown<String>) dropdown).setValue(value);
+    }
+
+    static Identifier icon(@Nullable Object value, Identifier fallback) {
+        Identifier id = PropertySpec.asString(value).isEmpty() ? null : PropertySpec.asId(value);
+        return id != null ? id : fallback;
     }
 }

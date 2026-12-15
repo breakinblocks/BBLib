@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.core.Widget;
 import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
+import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -235,7 +236,7 @@ public class PagedGrid<T> extends Widget {
                     renderer.render(g, list.get(index), index, cell, isHovered);
                     if (index == selected) {
                         Painter.selectionTint(g, cell.inset(1));
-                        g.outline(cell.inset(1), g.color(ColorToken.ACCENT));
+                        Painter.outlineShape(g, cell.inset(1), SurfaceKind.SELECTION_TINT, 0, g.color(ColorToken.ACCENT));
                     } else if (isHovered) {
                         Painter.hoverTint(g, cell.inset(1));
                     }
