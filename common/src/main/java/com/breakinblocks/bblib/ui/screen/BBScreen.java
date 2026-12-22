@@ -216,6 +216,7 @@ public abstract class BBScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        TextInputSync.update(this, root);
         root.renderFrame(graphics, mouseX, mouseY, partialTick);
         renderOverlay(graphics, mouseX, mouseY, partialTick);
     }

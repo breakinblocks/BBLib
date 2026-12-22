@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed text fields, text areas, search boxes and `Prompt.text` not accepting typed characters. Minecraft 26.3 only sends typed text while a control has asked for it, and BBLib never asked.
+- Added `Widget.acceptsTextInput()`. Custom widgets that override `onCharTyped` need to return `true` from it to receive typed characters.
+
 ## 1.0.11 for Minecraft 26.3
 
 - Added surface recipes. Every themed shape (windows, panels, cards, buttons, fields, tabs, sliders, toasts and the rest) is now drawn from a named surface whose fill, border, corners, shadow, focus ring, text color and per-state changes come from the theme. Themes can override any surface in a `surfaces` block, and dotted variants such as `button.primary` start from their parent. The `flat`, `bevel` and `vanilla` looks are unchanged.

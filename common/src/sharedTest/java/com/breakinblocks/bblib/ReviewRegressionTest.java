@@ -92,6 +92,38 @@ class ReviewRegressionTest {
         assertTrue(checkbox.isChecked());
     }
 
+    @Test void rootWantsTextInputOnlyWhileAnEditableFieldHasFocus() {
+        UiRoot root = root();
+        TextField field = root.add(new TextField());
+        assertFalse(root.wantsTextInput());
+        field.requestFocus();
+        assertTrue(root.wantsTextInput());
+        field.editable(false);
+        assertFalse(root.wantsTextInput());
+        field.editable(true);
+        field.setEnabled(false);
+        assertFalse(root.wantsTextInput());
+        field.setEnabled(true);
+        field.requestFocus();
+        assertTrue(root.wantsTextInput());
+        root.clearFocus();
+        assertFalse(root.wantsTextInput());
+    }
+
+    @Test void dialogFieldWantsTextInputUntilTheDialogCloses() {
+        UiRoot root = root();
+        DialogWindow dialog = new DialogWindow(Component.literal("Rename"));
+        TextField field = new TextField();
+        dialog.main().add(field, LayoutData.filled());
+        dialog.open(root);
+        field.requestFocus();
+        assertTrue(root.wantsTextInput());
+        root.handleCharTyped('x');
+        assertEquals("x", field.value());
+        root.removeLayer(dialog);
+        assertFalse(root.wantsTextInput());
+    }
+
     @Test void modalBlocksUnderlyingTextField() {
         UiRoot root = root();
         TextField field = root.add(new TextField());

@@ -97,6 +97,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        TextInputSync.update(this, root);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (frame != null) {
             UiGraphics g = frame;
