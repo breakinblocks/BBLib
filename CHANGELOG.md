@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.12 for Minecraft 26.2
 
 - Fixed container screens reacting to the inventory, hotbar, pick and drop keys while typing in a text field, which closed the screen or moved items. `BBScreen`s that close on the inventory key no longer close while typing either.
 - Added `Widget.acceptsTextInput()`. Custom widgets that override `onCharTyped` should return `true` from it so these keys are ignored while they have focus.
