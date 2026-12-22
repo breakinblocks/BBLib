@@ -274,7 +274,7 @@ public abstract class BBScreen extends Screen {
             onEscape();
             return true;
         }
-        if (isInventoryKey(keyCode, scanCode) && closesOnInventoryKey()) {
+        if (isInventoryKey(keyCode, scanCode) && closesOnInventoryKey() && !root.wantsTextInput()) {
             onEscape();
             return true;
         }

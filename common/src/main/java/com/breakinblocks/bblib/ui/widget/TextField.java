@@ -523,6 +523,11 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
     }
 
     @Override
+    public boolean acceptsTextInput() {
+        return editable;
+    }
+
+    @Override
     protected boolean onCharTyped(char character, int modifiers) {
         if (!isFocused() || !editable) return false;
         if (!StringUtil.isAllowedChatCharacter(character)) return false;

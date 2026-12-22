@@ -714,6 +714,14 @@ public class UiRoot extends Panel {
         return modalActive();
     }
 
+    public boolean wantsTextInput() {
+        if (focused == null || !canReceiveInput(focused)) return false;
+        for (Widget w = focused; w != null && w != this; w = w.parent) {
+            if (w.acceptsTextInput()) return true;
+        }
+        return false;
+    }
+
     static boolean isDescendantOf(Widget widget, Widget ancestor) {
         Widget w = widget;
         while (w != null) {

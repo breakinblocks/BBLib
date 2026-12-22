@@ -648,6 +648,10 @@ public abstract class Widget {
         return false;
     }
 
+    public boolean acceptsTextInput() {
+        return false;
+    }
+
     public void onAdded(Panel newParent) {
     }
 

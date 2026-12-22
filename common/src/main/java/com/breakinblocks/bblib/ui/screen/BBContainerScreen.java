@@ -169,6 +169,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
             root.popLayer();
             return true;
         }
+        if (keyCode != InputConstants.KEY_ESCAPE && root.wantsTextInput()) return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
