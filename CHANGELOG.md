@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed container screens reacting to the inventory, hotbar, pick and drop keys while typing in a text field, which closed the screen or moved items. `BBScreen`s that close on the inventory key no longer close while typing either.
+- Added `Widget.acceptsTextInput()`. Custom widgets that override `onCharTyped` should return `true` from it so these keys are ignored while they have focus.
+
 ## 1.0.11 for Minecraft 26.2
 
 - Added surface recipes. Every themed shape (windows, panels, cards, buttons, fields, tabs, sliders, toasts and the rest) is now drawn from a named surface whose fill, border, corners, shadow, focus ring, text color and per-state changes come from the theme. Themes can override any surface in a `surfaces` block, and dotted variants such as `button.primary` start from their parent. The `flat`, `bevel` and `vanilla` looks are unchanged.
