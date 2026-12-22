@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.12 for Minecraft 26.4
 
 - Fixed text fields, text areas, search boxes and `Prompt.text` not accepting typed characters. Minecraft 26.4 only sends typed text while a control has asked for it, and BBLib never asked.
 - Fixed container screens reacting to the inventory, hotbar, pick and drop keys while typing in a text field, which closed the screen or moved items. `BBScreen`s that close on the inventory key no longer close while typing either.
