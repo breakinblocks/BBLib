@@ -23,6 +23,7 @@ import com.breakinblocks.bblib.ui.hud.HudEditScreen;
 import com.breakinblocks.bblib.ui.hud.HudRegistry;
 import com.breakinblocks.bblib.color.MutableColor;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
@@ -122,6 +123,38 @@ class ReviewRegressionTest {
         assertEquals("x", field.value());
         root.removeLayer(dialog);
         assertFalse(root.wantsTextInput());
+    }
+
+    @Test void inventoryKeyDoesNotCloseAScreenWhileTyping() {
+        int[] closes = {0};
+        class InventoryScreen extends BBScreen {
+            InventoryScreen() {
+                super(Component.literal("Inventory"), null, Themes.DARK, null, new Font(null));
+            }
+
+            @Override protected void build(UiRoot root) {
+            }
+
+            @Override protected boolean isInventoryKey(KeyEvent event) {
+                return true;
+            }
+
+            @Override protected boolean closesOnInventoryKey() {
+                return true;
+            }
+
+            @Override protected void onEscape() {
+                closes[0]++;
+            }
+        }
+        InventoryScreen screen = new InventoryScreen();
+        TextField field = screen.root().add(new TextField());
+        field.requestFocus();
+        screen.keyPressed(new KeyEvent(InputConstants.KEY_E, 0, 0, false));
+        assertEquals(0, closes[0]);
+        screen.root().clearFocus();
+        screen.keyPressed(new KeyEvent(InputConstants.KEY_E, 0, 0, false));
+        assertEquals(1, closes[0]);
     }
 
     @Test void modalBlocksUnderlyingTextField() {

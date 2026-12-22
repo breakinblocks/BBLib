@@ -171,6 +171,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
             root.popLayer();
             return true;
         }
+        if (event.key() != InputConstants.KEY_ESCAPE && root.wantsTextInput()) return true;
         return super.keyPressed(event);
     }
 
