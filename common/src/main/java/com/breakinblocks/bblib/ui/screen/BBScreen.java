@@ -219,6 +219,7 @@ public abstract class BBScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         float partialTick = graphics.partialTicks();
+        TextInputSync.update(this, root);
         root.renderFrame(graphics, mouseX, mouseY, partialTick);
         renderOverlay(graphics, mouseX, mouseY, partialTick);
     }

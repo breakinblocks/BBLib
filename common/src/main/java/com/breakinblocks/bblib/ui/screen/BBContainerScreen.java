@@ -97,6 +97,7 @@ public abstract class BBContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
+        TextInputSync.update(this, root);
         super.extractRenderState(graphics);
         if (frame != null) {
             UiGraphics g = frame;

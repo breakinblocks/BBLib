@@ -405,6 +405,11 @@ public class TextArea extends Widget implements Validatable, Committable {
     }
 
     @Override
+    public boolean acceptsTextInput() {
+        return editable;
+    }
+
+    @Override
     protected boolean onCharTyped(int codepoint) {
         if (!isFocused() || !editable) return false;
         if (!StringUtil.isAllowedChatCharacter(codepoint)) return false;
