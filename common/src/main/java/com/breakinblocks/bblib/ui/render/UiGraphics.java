@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix3x2f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import com.mojang.datafixers.util.Either;
@@ -38,6 +39,7 @@ import java.util.Optional;
 
 public final class UiGraphics {
     private final GuiGraphicsExtractor gui;
+    private final Matrix3x2f pose;
     private final Font font;
     private Theme theme;
     private final int mouseX;
@@ -48,7 +50,9 @@ public final class UiGraphics {
     private float offsetY;
     private float scale = 1f;
     private float alpha = 1f;
-    private final Deque<float[]> transformStack = new ArrayDeque<>();
+    // Minecraft's GUI pose stack has only 16 entries. Reuse one snapshot per transform depth.
+    private final List<SavedTransform> transformStack = new ArrayList<>();
+    private int transformDepth;
     private final Deque<Float> alphaStack = new ArrayDeque<>();
     private final Deque<Theme> themeStack = new ArrayDeque<>();
     private int scissorDepth;
@@ -61,8 +65,13 @@ public final class UiGraphics {
     private TooltipRequest tooltip;
 
     public UiGraphics(GuiGraphicsExtractor gui, Theme theme, int mouseX, int mouseY, float partialTick) {
+        this(gui, gui.pose(), Minecraft.getInstance().font, theme, mouseX, mouseY, partialTick);
+    }
+
+    UiGraphics(GuiGraphicsExtractor gui, Matrix3x2f pose, Font font, Theme theme, int mouseX, int mouseY, float partialTick) {
         this.gui = gui;
-        this.font = Minecraft.getInstance().font;
+        this.pose = pose;
+        this.font = font;
         this.theme = theme;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
@@ -133,16 +142,30 @@ public final class UiGraphics {
         return Math.round(offsetY + (float) localY * scale);
     }
 
+    private static final class SavedTransform {
+        final Matrix3x2f pose = new Matrix3x2f();
+        float offsetX;
+        float offsetY;
+        float scale;
+    }
+
     public void pushTranslate(int dx, int dy) {
         pushTransform(dx, dy, 1f);
     }
 
     public void pushTransform(int dx, int dy, float s) {
-        transformStack.push(new float[]{offsetX, offsetY, scale});
-        gui.pose().pushMatrix();
-        gui.pose().translate(dx, dy);
+        if (transformDepth == transformStack.size()) {
+            transformStack.add(new SavedTransform());
+        }
+        SavedTransform saved = transformStack.get(transformDepth++);
+        saved.pose.set(pose);
+        saved.offsetX = offsetX;
+        saved.offsetY = offsetY;
+        saved.scale = scale;
+
+        pose.translate(dx, dy);
         if (s != 1f) {
-            gui.pose().scale(s, s);
+            pose.scale(s, s);
         }
         offsetX += dx * scale;
         offsetY += dy * scale;
@@ -150,11 +173,14 @@ public final class UiGraphics {
     }
 
     public void popTransform() {
-        gui.pose().popMatrix();
-        float[] saved = transformStack.pop();
-        offsetX = saved[0];
-        offsetY = saved[1];
-        scale = saved[2];
+        if (transformDepth == 0) {
+            throw new IllegalStateException("No UI transform to pop");
+        }
+        SavedTransform saved = transformStack.get(--transformDepth);
+        pose.set(saved.pose);
+        offsetX = saved.offsetX;
+        offsetY = saved.offsetY;
+        scale = saved.scale;
     }
 
     public void nextStratum() {
