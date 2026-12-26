@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.13 for Minecraft 1.21.1
+
+- Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
+
 ## 1.0.12 for Minecraft 1.21.1
 
 - Fixed container screens reacting to the inventory, hotbar, pick and drop keys while typing in a text field, which closed the screen or moved items. `BBScreen`s that close on the inventory key no longer close while typing either.
