@@ -1,9 +1,12 @@
 # Changelog
 
+## 1.0.14 for Minecraft 26.1.2
+
+- Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
+
 ## 1.0.13 for Minecraft 26.1.2
 
 - Fixed a crash when rendering screens with deeply nested panels.
-- Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
 
 ## 1.0.12 for Minecraft 26.1.2
 
