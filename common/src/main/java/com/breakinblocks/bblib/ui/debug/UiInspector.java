@@ -172,7 +172,7 @@ public final class UiInspector {
         if (widget instanceof Button button) {
             kind = button.surfaceKind();
             if (button.variant() != Button.Variant.DEFAULT) parts.add("variant " + button.variant().id());
-            parts.add("size " + button.controlSize().id());
+            if (button.controlSize() != null) parts.add("size " + button.controlSize().id());
         } else if (widget instanceof Panel panel && panel.chromeSurface() != null) {
             kind = panel.chromeSurface();
         }
