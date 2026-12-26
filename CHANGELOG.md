@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.13 for Minecraft 26.4
+
+- Fixed a crash when rendering screens with deeply nested panels.
+- Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
+
 ## 1.0.12 for Minecraft 26.4
 
 - Fixed text fields, text areas, search boxes and `Prompt.text` not accepting typed characters. Minecraft 26.4 only sends typed text while a control has asked for it, and BBLib never asked.
