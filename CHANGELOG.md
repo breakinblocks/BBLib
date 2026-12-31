@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.15 for Minecraft 26.1.2
+
+- Fixed dragging ingredients from JEI onto BBLib screens, which never worked, and the "Caught an error from mod plugin" error JEI logged about it when joining a world.
+
 ## 1.0.14 for Minecraft 26.1.2
 
 - Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
