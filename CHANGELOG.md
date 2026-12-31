@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15 for Minecraft 26.4
+
+- Fixed `/bblib nbtedit` stopping worlds and servers from loading. Minecraft 26.4 and newer reject command permission checks that are not a `PermissionProviderCheck`.
+- Fixed the suggestions on `/bblib theme` causing an error on NeoForge clients when joining a world.
+
 ## 1.0.14 for Minecraft 26.4
 
 - Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
