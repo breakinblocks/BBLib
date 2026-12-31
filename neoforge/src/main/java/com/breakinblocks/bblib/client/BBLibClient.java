@@ -3,7 +3,6 @@ package com.breakinblocks.bblib.client;
 import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.client.demo.DemoScreen;
 import com.breakinblocks.bblib.ui.screen.ThemePlaygroundScreen;
-import com.breakinblocks.bblib.platform.Services;
 import com.breakinblocks.bblib.ui.color.ThemeLoader;
 import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.debug.UiInspector;
@@ -25,6 +24,8 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -81,6 +82,10 @@ public final class BBLibClient {
         }
     }
 
+    private static Predicate<CommandSourceStack> developmentOnly() {
+        return new PermissionProviderCheck<>(DevelopmentOnlyCheck.INSTANCE);
+    }
+
     private static void registerClientCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(LiteralArgumentBuilder.<CommandSourceStack>literal(BBLib.MOD_ID)
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("hud").executes(ctx -> {
@@ -91,26 +96,23 @@ public final class BBLibClient {
                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new ThemePlaygroundScreen(null)));
                     return 1;
                 }))
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("demo").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("demo").requires(developmentOnly()).executes(ctx -> {
                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new DemoScreen(null)));
                     return 1;
                 }))
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("inspect").requires(source -> Services.PLATFORM.isDevelopmentEnvironment()).executes(ctx -> {
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("inspect").requires(developmentOnly()).executes(ctx -> {
                     boolean on = UiInspector.toggle();
                     ctx.getSource().sendSuccess(() -> Component.translatable(on ? "commands.bblib.inspect.on" : "commands.bblib.inspect.off"), false);
                     return 1;
                 }))
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("ui").requires(source -> Services.PLATFORM.isDevelopmentEnvironment())
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal("ui").requires(developmentOnly())
                         .then(LiteralArgumentBuilder.<CommandSourceStack>literal("list").executes(ctx -> {
                             String ids = String.join(", ", UiLayouts.ids().stream().map(Identifier::toString).toList());
                             ctx.getSource().sendSuccess(() -> Component.translatable("commands.bblib.ui.list", ids.isEmpty() ? "-" : ids), false);
                             return 1;
                         }))
                         .then(LiteralArgumentBuilder.<CommandSourceStack>literal("open").then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
-                                .suggests((ctx, builder) -> {
-                                    for (Identifier id : UiLayouts.ids()) builder.suggest(id.toString());
-                                    return builder.buildFuture();
-                                })
+                                .suggests(new ClientIdSuggestion(UiLayouts::ids).toBrigadier())
                                 .executes(ctx -> {
                                     Identifier id = IdentifierArgument.getId(ctx, "id");
                                     Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new LayoutScreen(id, Component.literal(id.toString()), null)));
@@ -122,10 +124,7 @@ public final class BBLibClient {
                                     return 1;
                                 })
                                 .then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
-                                        .suggests((ctx, builder) -> {
-                                            for (Identifier id : UiLayouts.ids()) builder.suggest(id.toString());
-                                            return builder.buildFuture();
-                                        })
+                                        .suggests(new ClientIdSuggestion(UiLayouts::ids).toBrigadier())
                                         .executes(ctx -> {
                                             Identifier id = IdentifierArgument.getId(ctx, "id");
                                             Minecraft.getInstance().execute(() -> UiEditorScreen.open(id));
@@ -142,12 +141,7 @@ public final class BBLibClient {
                 }))
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal("theme")
                         .then(RequiredArgumentBuilder.<CommandSourceStack, Identifier>argument("id", IdentifierArgument.id())
-                                .suggests((ctx, builder) -> {
-                                    for (Identifier id : Themes.ids()) {
-                                        builder.suggest(id.toString());
-                                    }
-                                    return builder.buildFuture();
-                                })
+                                .suggests(new ClientIdSuggestion(Themes::ids).toBrigadier())
                                 .executes(ctx -> {
                                     Identifier id = IdentifierArgument.getId(ctx, "id");
                                     if (id == null || Themes.find(id) == null) {
