@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15 for Minecraft 1.21.1
+
+- Fixed dragging ingredients from JEI onto BBLib screens, which never worked, and the "Caught an error from mod plugin" error JEI logged about it when joining a world.
+- Skipped 1.0.14 on this Minecraft version so that every branch now shares the same version number.
+
 ## 1.0.13 for Minecraft 1.21.1
 
 - Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
