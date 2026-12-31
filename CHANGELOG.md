@@ -7,6 +7,7 @@
 - The Fabric build needs Fabric API 0.170.1+26.4.1 or newer.
 - Fixed `/bblib nbtedit` stopping worlds and servers from loading. Minecraft 26.4 and newer reject command permission checks that are not a `PermissionProviderCheck`.
 - Fixed the suggestions on `/bblib theme` causing an error on NeoForge clients when joining a world.
+- Fixed dragging ingredients from JEI onto BBLib screens, which never worked, and the "Caught an error from mod plugin" error JEI logged about it when joining a world.
 
 ## 1.0.14 for Minecraft 26.4
 
