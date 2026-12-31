@@ -1,7 +1,7 @@
 # BBLib UI examples
 
 Four complete examples that go further than the snippets in the [README](../README.md). Each one compiles
-against this branch (`26.4`), and each was opened in a running client when it was first written up.
+against this branch (`26.4.1`), and each was opened in a running client when it was first written up.
 Package declarations are left out; put the classes in your mod's client package.
 
 The sources are kept in this repository as test code, in

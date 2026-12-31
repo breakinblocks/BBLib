@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.15 for Minecraft 26.4.1
+
+- Ported to Minecraft 26.4.1 with the same features and fixes as 1.0.15 for Minecraft 26.4.
+- The NeoForge build needs NeoForge 26.4.1.9-beta or newer, since NeoForge for 26.4.1 has no stable release yet.
+- The Fabric build needs Fabric API 0.170.1+26.4.1 or newer.
+- Fixed `/bblib nbtedit` stopping worlds and servers from loading. Minecraft 26.4 and newer reject command permission checks that are not a `PermissionProviderCheck`.
+- Fixed the suggestions on `/bblib theme` causing an error on NeoForge clients when joining a world.
+
 ## 1.0.14 for Minecraft 26.4
 
 - Fixed a crash in the UI inspector when hovering a button that has no explicit control size.
