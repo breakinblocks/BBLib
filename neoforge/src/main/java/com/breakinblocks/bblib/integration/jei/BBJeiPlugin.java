@@ -4,7 +4,9 @@ import com.breakinblocks.bblib.BBLib;
 import com.breakinblocks.bblib.ui.core.PositionedIngredient;
 import com.breakinblocks.bblib.ui.core.UiRoot;
 import com.breakinblocks.bblib.ui.geom.Rect;
+import com.breakinblocks.bblib.ui.screen.BBContainerScreen;
 import com.breakinblocks.bblib.ui.screen.BBLibCursor;
+import com.breakinblocks.bblib.ui.screen.BBScreen;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -59,35 +61,38 @@ public class BBJeiPlugin implements IModPlugin {
                 return root.ingredientUnderMouse().flatMap(BBJeiPlugin::toClickable);
             }
         });
-        registration.addGhostIngredientHandler(Screen.class, new IGhostIngredientHandler<Screen>() {
-            @Override
-            public <I> List<Target<I>> getTargetsTyped(Screen screen, ITypedIngredient<I> ingredient, boolean doStart) {
-                UiRoot root = BBLibCursor.rootOf(screen);
-                List<Target<I>> targets = new ArrayList<>();
-                if (root == null) return targets;
-                Object raw = toUiIngredient(ingredient.getIngredient());
-                for (UiRoot.GhostTarget ghost : root.ghostTargets()) {
-                    if (!ghost.target().acceptsGhost(raw)) continue;
-                    Rect r = ghost.screenRect();
-                    targets.add(new Target<>() {
-                        @Override
-                        public Rect2i getArea() {
-                            return new Rect2i(r.x(), r.y(), r.w(), r.h());
-                        }
+        registration.addGhostIngredientHandler(BBScreen.class, new GhostHandler<>());
+        registration.addGhostIngredientHandler(BBContainerScreen.class, new GhostHandler<>());
+    }
 
-                        @Override
-                        public void accept(I accepted) {
-                            ghost.target().acceptGhost(toUiIngredient(accepted));
-                        }
-                    });
-                }
-                return targets;
-            }
+    private static final class GhostHandler<T extends Screen> implements IGhostIngredientHandler<T> {
+        @Override
+        public <I> List<Target<I>> getTargetsTyped(T screen, ITypedIngredient<I> ingredient, boolean doStart) {
+            UiRoot root = BBLibCursor.rootOf(screen);
+            List<Target<I>> targets = new ArrayList<>();
+            if (root == null) return targets;
+            Object raw = toUiIngredient(ingredient.getIngredient());
+            for (UiRoot.GhostTarget ghost : root.ghostTargets()) {
+                if (!ghost.target().acceptsGhost(raw)) continue;
+                Rect r = ghost.screenRect();
+                targets.add(new Target<>() {
+                    @Override
+                    public Rect2i getArea() {
+                        return new Rect2i(r.x(), r.y(), r.w(), r.h());
+                    }
 
-            @Override
-            public void onComplete() {
+                    @Override
+                    public void accept(I accepted) {
+                        ghost.target().acceptGhost(toUiIngredient(accepted));
+                    }
+                });
             }
-        });
+            return targets;
+        }
+
+        @Override
+        public void onComplete() {
+        }
     }
 
     private static Object toUiIngredient(Object ingredient) {
