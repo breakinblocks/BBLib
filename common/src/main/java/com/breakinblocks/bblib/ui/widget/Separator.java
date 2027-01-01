@@ -66,6 +66,6 @@ public class Separator extends Widget {
         int right = textX + textW + LABEL_GAP;
         if (left > 0) Painter.separator(g, new Rect(r.x(), r.y(), left, r.h()), axis);
         if (right < r.w()) Painter.separator(g, new Rect(r.x() + right, r.y(), r.w() - right, r.h()), axis);
-        g.text(label, textX, (r.h() - 8) / 2, g.color(isEnabled() ? ColorToken.TEXT_DIM : ColorToken.TEXT_DISABLED));
+        g.text(label, textX, TextUtil.centerY(r.h()), g.color(isEnabled() ? ColorToken.TEXT_DIM : ColorToken.TEXT_DISABLED));
     }
 }

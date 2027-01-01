@@ -242,7 +242,7 @@ public final class ContextMenu {
                 MenuItem item = entries.get(rowItems.get(i));
                 switch (item.kind()) {
                     case SEPARATOR -> g.fill(r.x() + 2, r.centerY(), r.right() - 2, r.centerY() + 1, g.color(ColorToken.BORDER_SOFT));
-                    case TITLE -> g.text(item.text(), r.x() + PADDING, r.y() + (r.h() - 8) / 2, g.color(ColorToken.TEXT_TITLE));
+                    case TITLE -> g.text(item.text(), r.x() + PADDING, r.y() + TextUtil.centerY(r.h()), g.color(ColorToken.TEXT_TITLE));
                     default -> {
                         boolean enabled = item.isEnabled();
                         if (i == hovered && enabled) {
@@ -257,9 +257,9 @@ public final class ContextMenu {
                             g.popTransform();
                         }
                         int color = enabled ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DISABLED);
-                        g.text(item.text(), textX, r.y() + (r.h() - 8) / 2, color);
+                        g.text(item.text(), textX, r.y() + TextUtil.centerY(r.h()), color);
                         if (item.kind() == MenuItem.Kind.SUBMENU) {
-                            g.text(">", r.right() - PADDING - 5, r.y() + (r.h() - 8) / 2, color, false);
+                            g.text(">", r.right() - PADDING - 5, r.y() + TextUtil.centerY(r.h()), color, false);
                         }
                         if (i == hovered && item.tooltip() != null && !item.tooltip().isEmpty()) {
                             g.tooltip(item.tooltip());

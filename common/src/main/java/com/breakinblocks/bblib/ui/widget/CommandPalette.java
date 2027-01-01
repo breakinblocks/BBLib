@@ -13,6 +13,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.style.SurfaceState;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
@@ -269,7 +270,7 @@ public class CommandPalette extends Panel {
         protected void paint(UiGraphics g) {
             Rect r = localRect();
             if (results.isEmpty()) {
-                g.centeredText(Component.translatable("gui.bblib.command_palette.no_results"), r.centerX(), (rowHeight - 8) / 2,
+                g.centeredText(Component.translatable("gui.bblib.command_palette.no_results"), r.centerX(), TextUtil.centerY(rowHeight),
                         g.color(ColorToken.TEXT_DIM));
                 return;
             }
@@ -295,7 +296,7 @@ public class CommandPalette extends Panel {
         private void paintRow(UiGraphics g, Entry entry, Rect row, int normal, int accent) {
             Command command = entry.command();
             int textX = row.x() + 4;
-            int textY = row.y() + (row.h() - 8) / 2;
+            int textY = row.y() + TextUtil.centerY(row.h());
             ItemStack icon = command.icon();
             if (icon != null && !icon.isEmpty()) {
                 g.item(icon, row.x() + 2, row.y() + (row.h() - 16) / 2);
@@ -309,7 +310,7 @@ public class CommandPalette extends Panel {
                 int kbdH = Math.min(row.h() - 2, 11);
                 Rect kbd = new Rect(row.right() - kbdW - 3, row.y() + (row.h() - kbdH) / 2, kbdW, kbdH);
                 var style = Painter.surface(g, kbd, SurfaceKind.KBD);
-                g.text(hint, kbd.x() + 4, kbd.y() + (kbd.h() - 8) / 2, style.textOr(g.color(ColorToken.TEXT_DIM)), false);
+                g.text(hint, kbd.x() + 4, kbd.y() + TextUtil.centerY(kbd.h()), style.textOr(g.color(ColorToken.TEXT_DIM)), false);
                 right = kbd.x() - 4;
             }
             drawLabel(g, command.label().getString(), entry.flags(), textX, textY, row, right, normal, accent);

@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
@@ -44,6 +45,8 @@ public class Badge extends Widget {
     private Variant variant = Variant.DEFAULT;
     @Nullable
     private Identifier icon;
+    @Nullable
+    private Component hiddenText;
 
     public Badge(Component text) {
         this.text = () -> text;
@@ -84,18 +87,34 @@ public class Badge extends Widget {
     }
 
     @Override
+    @Nullable
+    protected List<Component> resolveTooltip() {
+        List<Component> lines = super.resolveTooltip();
+        return hiddenText != null && (lines == null || lines.isEmpty()) ? List.of(hiddenText) : lines;
+    }
+
+    @Override
     protected void paint(UiGraphics g) {
         Rect r = localRect();
         SurfaceStyle.Resolved style = Painter.surface(g, r, SurfaceKind.variant(SurfaceKind.BADGE, variant.id()));
         int color = isEnabled() ? style.textOr(g.color(ColorToken.TEXT)) : g.color(ColorToken.TEXT_DISABLED);
-        int textW = g.textWidth(text.get());
-        int contentW = textW + (icon != null ? 10 : 0);
+        int iconW = icon != null ? 10 : 0;
+        Component label = text.get();
+        int room = Math.max(0, r.w() - 4 - iconW);
+        int textW = g.textWidth(label);
+        hiddenText = textW > room ? label : null;
+        if (hiddenText != null) {
+            label = g.shorten(label, room);
+            textW = g.textWidth(label);
+            if (textW == 0 && icon != null) iconW = 8;
+        }
+        int contentW = textW + iconW;
         int x = (r.w() - contentW) / 2 + style.offsetX();
         int y = style.offsetY();
         if (icon != null) {
             Icons.draw(g, icon, x, y + (r.h() - 8) / 2, 8, color);
             x += 10;
         }
-        g.text(text.get(), x, y + (r.h() - 8) / 2, color, Painter.textShadow(g, style));
+        g.text(label, x, y + TextUtil.centerY(r.h()), color, Painter.textShadow(g, style));
     }
 }

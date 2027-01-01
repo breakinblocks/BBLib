@@ -12,6 +12,7 @@ import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.util.Modifiers;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.Util;
@@ -379,7 +380,7 @@ public class TextField extends Widget implements UiRoot.ScrollTarget, Validatabl
         Rect area = textArea();
         Font font = g.font();
         ensureCursorVisible(font, area.w());
-        int textY = r.y() + (r.h() - 8) / 2;
+        int textY = r.y() + TextUtil.centerY(r.h());
         int color = textColor(g);
         g.pushScissor(area);
         if (value.isEmpty() && hint != null && !focused) {

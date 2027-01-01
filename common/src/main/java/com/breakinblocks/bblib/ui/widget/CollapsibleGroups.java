@@ -184,9 +184,9 @@ public class CollapsibleGroups extends Panel {
             boolean open = !isCollapsed(group.key());
             String marker = open ? "▼ " : "▶ ";
             int markerColor = open ? g.color(ColorToken.POSITIVE) : g.color(ColorToken.NEGATIVE);
-            g.text(marker, 3, (r.h() - 8) / 2, markerColor, false);
+            g.text(marker, 3, TextUtil.centerY(r.h()), markerColor, false);
             int markerWidth = g.textWidth(marker);
-            g.text(g.fit(group.header(), r.w() - 6 - markerWidth), 3 + markerWidth, (r.h() - 8) / 2, g.color(ColorToken.TEXT_TITLE), g.theme().textShadow());
+            g.text(g.fit(group.header(), r.w() - 6 - markerWidth), 3 + markerWidth, TextUtil.centerY(r.h()), g.color(ColorToken.TEXT_TITLE), g.theme().textShadow());
         }
 
         @Override
