@@ -146,7 +146,7 @@ public class MenuBar extends Widget {
             } else if (i == hoveredTitle) {
                 Painter.hoverTint(g, title);
             }
-            g.text(titleOf(i), title.x() + titlePadding, (r.h() - 8) / 2, g.color(i == active ? ColorToken.ACCENT : ColorToken.TEXT));
+            g.text(titleOf(i), title.x() + titlePadding, TextUtil.centerY(r.h()), g.color(i == active ? ColorToken.ACCENT : ColorToken.TEXT));
         }
     }
 

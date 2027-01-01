@@ -10,6 +10,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.style.SurfaceState;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
@@ -362,7 +363,7 @@ public class DataTable<T> extends Widget {
             boolean sorted = i == sortColumn && sortDirection != NONE;
             int reserve = column.comparator != null ? 10 : 0;
             String text = g.fit(column.title, Math.max(0, cell.w() - 8 - reserve));
-            g.text(text, cell.x() + 4, (rowHeight - 8) / 2, color, false);
+            g.text(text, cell.x() + 4, TextUtil.centerY(rowHeight), color, false);
             if (sorted) {
                 drawSortArrow(g, cell.right() - 9, rowHeight / 2, sortDirection == ASCENDING, color);
             }
@@ -412,7 +413,7 @@ public class DataTable<T> extends Widget {
                         case CENTER -> (widths[c] - textWidth) / 2;
                         case END -> widths[c] - 4 - textWidth;
                     };
-                    g.text(text, x + offset, rowY + (rowHeight - 8) / 2, color, false);
+                    g.text(text, x + offset, rowY + TextUtil.centerY(rowHeight), color, false);
                 }
                 x += widths[c];
             }

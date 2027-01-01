@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.style.CornerMode;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -484,7 +486,7 @@ public final class UiGraphics {
     public void textIn(Component text, Rect r, int color, Align horizontal, Align vertical, boolean shadow) {
         int w = textWidth(text);
         int x = r.x() + horizontal.offset(r.w(), w);
-        int y = r.y() + vertical.offset(r.h(), font.lineHeight - 1);
+        int y = r.y() + (vertical == Align.CENTER ? TextUtil.centerY(r.h()) : vertical.offset(r.h(), font.lineHeight - 1));
         text(text, x, y, color, shadow);
     }
 
@@ -520,6 +522,19 @@ public final class UiGraphics {
         String ellipsis = "...";
         int ellipsisWidth = textWidth(ellipsis);
         return substrByWidth(text, Math.max(0, maxWidth - ellipsisWidth)) + ellipsis;
+    }
+
+    public Component shorten(Component text, int maxWidth) {
+        if (textWidth(text) <= maxWidth) return text;
+        Component ellipsis = Component.literal("...").withStyle(text.getStyle());
+        int ellipsisWidth = textWidth(ellipsis);
+        if (ellipsisWidth > maxWidth) return Component.empty();
+        MutableComponent shortened = Component.empty();
+        font.getSplitter().headByWidth(withFont(text), maxWidth - ellipsisWidth, Style.EMPTY).visitUnbounded((style, part) -> {
+            shortened.append(Component.literal(part).withStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return shortened.append(ellipsis);
     }
 
     public String headerText(Component text, int maxWidth) {

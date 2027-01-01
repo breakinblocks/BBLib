@@ -335,7 +335,7 @@ public class FormWindow extends Panel implements AcceptsShiftEnter, Validatable 
                 c.w() - mainInset.horizontal(), c.h() - th - bh - mainInset.vertical()));
         bottom.setBounds(new Rect(c.x(), c.bottom() - bh, c.w(), bh));
         int closeSize = 12;
-        int titleY = (topHeight - 8) / 2;
+        int titleY = TextUtil.centerY(topHeight);
         titleLabel.setBounds(new Rect(4, titleY, top.width() - 8 - (showClose ? closeSize + 2 : 0), 10));
         closeButton.setBounds(new Rect(top.width() - closeSize - 3, (topHeight - closeSize) / 2, closeSize, closeSize));
         searchBox.setBounds(new Rect(4, topHeight, top.width() - 8, 14));

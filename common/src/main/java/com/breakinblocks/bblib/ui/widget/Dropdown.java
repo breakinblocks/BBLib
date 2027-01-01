@@ -9,6 +9,7 @@ import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.layout.AnchorLayout;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -140,7 +141,7 @@ public class Dropdown<T> extends Button {
     protected void paintContent(UiGraphics g, Rect r, Painter.ButtonState state) {
         super.paintContent(g, r.inset(0, 0, 10, 0), state);
         int color = Painter.buttonTextColor(g, state, surfaceKind());
-        g.text(isOpen() ? "^" : "v", r.right() - 8, r.y() + (r.h() - 8) / 2, color, false);
+        g.text(isOpen() ? "^" : "v", r.right() - 8, r.y() + TextUtil.centerY(r.h()), color, false);
         if (isOpen()) {
             Painter.outlineShape(g, r, surfaceKind(), state.flags(), g.color(ColorToken.FOCUS));
         }
