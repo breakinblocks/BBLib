@@ -108,7 +108,7 @@ public class Breadcrumb extends Widget {
     @Override
     protected void paint(UiGraphics g) {
         int hovered = isHovered() ? segmentAt(mouseX, mouseY) : -1;
-        int y = (height() - 8) / 2;
+        int y = TextUtil.centerY(height());
         int sepW = g.textWidth(separator);
         int dim = g.color(ColorToken.TEXT_DIM);
         int x = 0;

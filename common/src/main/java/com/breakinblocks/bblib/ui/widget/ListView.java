@@ -7,6 +7,7 @@ import com.breakinblocks.bblib.ui.geom.Axis;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
@@ -85,7 +86,7 @@ public class ListView<T> extends Widget {
     public static <T> ListView<T> simple(Supplier<List<T>> items, Function<T, Component> labeler) {
         return new ListView<>(items, (g, item, index, row, hovered, selected) -> {
             int color = selected ? g.color(ColorToken.ACCENT) : hovered ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DIM);
-            g.text(labeler.apply(item), row.x() + 4, row.y() + (row.h() - 8) / 2, color);
+            g.text(labeler.apply(item), row.x() + 4, row.y() + TextUtil.centerY(row.h()), color);
         });
     }
 
@@ -313,7 +314,7 @@ public class ListView<T> extends Widget {
         Rect listArea = listRect();
         if (list.isEmpty()) {
             if (emptyText != null) {
-                g.centeredText(emptyText.get(), r.centerX(), r.centerY() - 4, g.color(ColorToken.TEXT_DIM));
+                g.centeredText(emptyText.get(), r.centerX(), r.y() + TextUtil.centerY(r.h()), g.color(ColorToken.TEXT_DIM));
             }
         } else {
             g.pushScissor(listArea);

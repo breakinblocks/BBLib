@@ -115,7 +115,7 @@ public class Switch extends Widget {
         }
         if (label != null) {
             int color = isEnabled() ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DISABLED);
-            g.text(label.get(), trackWidth + 4, (height() - 8) / 2, color);
+            g.text(label.get(), trackWidth + 4, TextUtil.centerY(height()), color);
         }
     }
 

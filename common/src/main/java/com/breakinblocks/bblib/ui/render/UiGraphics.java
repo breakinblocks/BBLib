@@ -7,13 +7,16 @@ import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.breakinblocks.bblib.ui.style.CornerMode;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -30,6 +33,7 @@ import java.util.Optional;
 
 public final class UiGraphics {
     private final GuiGraphics gui;
+    private final PoseStack pose;
     private final Font font;
     private Theme theme;
     private final int mouseX;
@@ -49,8 +53,13 @@ public final class UiGraphics {
     private TooltipRequest tooltip;
 
     public UiGraphics(GuiGraphics gui, Theme theme, int mouseX, int mouseY, float partialTick) {
+        this(gui, gui.pose(), Minecraft.getInstance().font, theme, mouseX, mouseY, partialTick);
+    }
+
+    UiGraphics(GuiGraphics gui, PoseStack pose, Font font, Theme theme, int mouseX, int mouseY, float partialTick) {
         this.gui = gui;
-        this.font = Minecraft.getInstance().font;
+        this.pose = pose;
+        this.font = font;
         this.theme = theme;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
@@ -127,10 +136,10 @@ public final class UiGraphics {
 
     public void pushTransform(int dx, int dy, float s) {
         transformStack.push(new float[]{offsetX, offsetY, scale});
-        gui.pose().pushPose();
-        gui.pose().translate(dx, dy, 0);
+        pose.pushPose();
+        pose.translate(dx, dy, 0);
         if (s != 1f) {
-            gui.pose().scale(s, s, 1f);
+            pose.scale(s, s, 1f);
         }
         offsetX += dx * scale;
         offsetY += dy * scale;
@@ -138,7 +147,7 @@ public final class UiGraphics {
     }
 
     public void popTransform() {
-        gui.pose().popPose();
+        pose.popPose();
         float[] saved = transformStack.pop();
         offsetX = saved[0];
         offsetY = saved[1];
@@ -146,12 +155,12 @@ public final class UiGraphics {
     }
 
     public void pushZ(float z) {
-        gui.pose().pushPose();
-        gui.pose().translate(0, 0, z);
+        pose.pushPose();
+        pose.translate(0, 0, z);
     }
 
     public void popZ() {
-        gui.pose().popPose();
+        pose.popPose();
     }
 
     public void pushAlpha(float multiplier) {
@@ -453,7 +462,7 @@ public final class UiGraphics {
     public void textIn(Component text, Rect r, int color, Align horizontal, Align vertical, boolean shadow) {
         int w = textWidth(text);
         int x = r.x() + horizontal.offset(r.w(), w);
-        int y = r.y() + vertical.offset(r.h(), font.lineHeight - 1);
+        int y = r.y() + (vertical == Align.CENTER ? TextUtil.centerY(r.h()) : vertical.offset(r.h(), font.lineHeight - 1));
         text(text, x, y, color, shadow);
     }
 
@@ -489,6 +498,19 @@ public final class UiGraphics {
         String ellipsis = "...";
         int ellipsisWidth = textWidth(ellipsis);
         return substrByWidth(text, Math.max(0, maxWidth - ellipsisWidth)) + ellipsis;
+    }
+
+    public Component shorten(Component text, int maxWidth) {
+        if (textWidth(text) <= maxWidth) return text;
+        Component ellipsis = Component.literal("...").withStyle(text.getStyle());
+        int ellipsisWidth = textWidth(ellipsis);
+        if (ellipsisWidth > maxWidth) return Component.empty();
+        MutableComponent shortened = Component.empty();
+        font.getSplitter().headByWidth(withFont(text), maxWidth - ellipsisWidth, Style.EMPTY).visit((style, part) -> {
+            shortened.append(Component.literal(part).withStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return shortened.append(ellipsis);
     }
 
     public String headerText(Component text, int maxWidth) {
@@ -547,8 +569,8 @@ public final class UiGraphics {
         TooltipRequest request = tooltip;
         tooltip = null;
         if (request == null) return;
-        gui.pose().pushPose();
-        gui.pose().translate(0, 0, 400);
+        pose.pushPose();
+        pose.translate(0, 0, 400);
         if (request.stack != null) {
             gui.renderTooltip(font, request.stack, request.x, request.y);
         } else if (request.raw != null) {
@@ -556,7 +578,7 @@ public final class UiGraphics {
         } else if (request.lines != null) {
             gui.renderTooltip(font, request.lines, request.extra, request.x, request.y);
         }
-        gui.pose().popPose();
+        pose.popPose();
     }
 
     public void resetShader() {

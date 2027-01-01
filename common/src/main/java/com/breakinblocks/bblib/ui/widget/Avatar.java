@@ -8,6 +8,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
 import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.style.SurfaceStyle;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
@@ -123,6 +124,6 @@ public class Avatar extends Widget {
         String text = displayInitials();
         if (text.isEmpty()) return;
         int color = style.textOr(g.color(ColorToken.TEXT));
-        g.centeredText(text, frame.centerX() + style.offsetX(), frame.y() + (side - 8) / 2 + style.offsetY(), color, Painter.textShadow(g, style));
+        g.centeredText(text, frame.centerX() + style.offsetX(), frame.y() + TextUtil.centerY(side) + style.offsetY(), color, Painter.textShadow(g, style));
     }
 }

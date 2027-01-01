@@ -135,7 +135,7 @@ public class Stepper extends Widget {
             if (done) {
                 Icons.draw(g, Icons.CHECK, circle.x() + (CIRCLE - 8) / 2, circle.y() + (CIRCLE - 8) / 2, 8, fg);
             } else {
-                g.centeredText(Integer.toString(i + 1), circle.centerX() + style.offsetX(), circle.y() + (CIRCLE - 8) / 2 + style.offsetY(), fg, Painter.textShadow(g, style));
+                g.centeredText(Integer.toString(i + 1), circle.centerX() + style.offsetX(), circle.y() + TextUtil.centerY(CIRCLE) + style.offsetY(), fg, Painter.textShadow(g, style));
             }
             ColorToken token = !isEnabled() ? ColorToken.TEXT_DISABLED : active ? ColorToken.TEXT : ColorToken.TEXT_DIM;
             String label = g.fit(steps.get(i), Math.max(8, col - 4));

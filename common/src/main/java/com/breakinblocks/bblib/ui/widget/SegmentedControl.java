@@ -9,6 +9,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.style.SurfaceStyle;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -133,7 +134,7 @@ public class SegmentedControl<T> extends Widget {
             }
             int color = isSelected ? accent : Painter.buttonTextColor(g, state);
             String text = g.fit(labeler.apply(option), r.w() - 4);
-            g.centeredText(text, r.centerX(), r.y() + (r.h() - 8) / 2 + (isSelected ? 1 : 0), color, g.theme().textShadow());
+            g.centeredText(text, r.centerX(), r.y() + TextUtil.centerY(r.h()) + (isSelected ? 1 : 0), color, g.theme().textShadow());
         }
         if (hoveredIndex >= 0 && optionTooltip != null && !g.hasTooltip()) {
             List<Component> lines = optionTooltip.apply(options.get(hoveredIndex));
