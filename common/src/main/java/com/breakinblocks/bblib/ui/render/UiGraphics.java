@@ -530,18 +530,9 @@ public final class UiGraphics {
         int ellipsisWidth = textWidth(ellipsis);
         if (ellipsisWidth > maxWidth) return Component.empty();
         MutableComponent shortened = Component.empty();
-        int[] room = {maxWidth - ellipsisWidth};
-        text.visit((style, part) -> {
-            int end = 0;
-            while (end < part.length()) {
-                int next = part.offsetByCodePoints(end, 1);
-                int glyph = textWidth(Component.literal(part.substring(end, next)).withStyle(style));
-                if (glyph > room[0]) break;
-                room[0] -= glyph;
-                end = next;
-            }
-            if (end > 0) shortened.append(Component.literal(part.substring(0, end)).withStyle(style));
-            return end < part.length() ? Optional.of(true) : Optional.empty();
+        font.getSplitter().headByWidth(withFont(text), maxWidth - ellipsisWidth, Style.EMPTY).visit((style, part) -> {
+            shortened.append(Component.literal(part).withStyle(style));
+            return Optional.empty();
         }, Style.EMPTY);
         return shortened.append(ellipsis);
     }

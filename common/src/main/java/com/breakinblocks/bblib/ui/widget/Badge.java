@@ -45,7 +45,8 @@ public class Badge extends Widget {
     private Variant variant = Variant.DEFAULT;
     @Nullable
     private Identifier icon;
-    private boolean shortened;
+    @Nullable
+    private Component hiddenText;
 
     public Badge(Component text) {
         this.text = () -> text;
@@ -89,7 +90,7 @@ public class Badge extends Widget {
     @Nullable
     protected List<Component> resolveTooltip() {
         List<Component> lines = super.resolveTooltip();
-        return shortened && (lines == null || lines.isEmpty()) ? List.of(text.get()) : lines;
+        return hiddenText != null && (lines == null || lines.isEmpty()) ? List.of(hiddenText) : lines;
     }
 
     @Override
@@ -101,10 +102,11 @@ public class Badge extends Widget {
         Component label = text.get();
         int room = Math.max(0, r.w() - 4 - iconW);
         int textW = g.textWidth(label);
-        shortened = textW > room;
-        if (shortened) {
+        hiddenText = textW > room ? label : null;
+        if (hiddenText != null) {
             label = g.shorten(label, room);
             textW = g.textWidth(label);
+            if (textW == 0 && icon != null) iconW = 8;
         }
         int contentW = textW + iconW;
         int x = (r.w() - contentW) / 2 + style.offsetX();

@@ -4,11 +4,13 @@ import com.breakinblocks.bblib.ui.color.Themes;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.widget.Badge;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import org.joml.Matrix3x2fStack;
 import org.junit.jupiter.api.Test;
 
@@ -33,12 +35,12 @@ class TextOverflowTest {
 
             @Override
             public int width(FormattedText text) {
-                int[] width = {0};
-                text.visit((style, part) -> {
-                    width[0] += part.length() * (style.isBold() ? 7 : 6);
-                    return Optional.empty();
-                }, Style.EMPTY);
-                return width[0];
+                return Mth.ceil(getSplitter().stringWidth(text));
+            }
+
+            @Override
+            public StringSplitter getSplitter() {
+                return new StringSplitter((codepoint, style) -> style.isBold() ? 7 : 6);
             }
 
             @Override
@@ -111,8 +113,9 @@ class TextOverflowTest {
     void shortenedTextNeverExceedsItsSpace() {
         UiGraphics g = graphics();
         Component bold = LONG.copy().withStyle(ChatFormatting.BOLD);
-        for (Component text : List.of(LONG, bold)) {
-            for (int width = 0; width <= 160; width++) {
+        Component codes = Component.literal("\u00a7l" + "W".repeat(30));
+        for (Component text : List.of(LONG, bold, codes)) {
+            for (int width = 0; width <= 200; width++) {
                 assertTrue(g.textWidth(g.shorten(text, width)) <= width, "width " + width);
             }
             assertSame(text, g.shorten(text, 1000));

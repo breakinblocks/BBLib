@@ -36,7 +36,8 @@ public class Label extends Widget {
     private int textY;
     private float textScale = 1f;
     private boolean styled;
-    private boolean shortened;
+    @Nullable
+    private Component hiddenText;
     @Nullable
     private Component shown;
 
@@ -184,14 +185,14 @@ public class Label extends Widget {
     @Nullable
     protected List<Component> resolveTooltip() {
         List<Component> lines = super.resolveTooltip();
-        Component full = shortened ? text.get() : null;
-        return full != null && (lines == null || lines.isEmpty()) ? List.of(full) : lines;
+        return hiddenText != null && (lines == null || lines.isEmpty()) ? List.of(hiddenText) : lines;
     }
 
     @Override
     protected void paint(UiGraphics g) {
         Component component = text.get();
-        shortened = false;
+        hiddenText = null;
+        shown = null;
         if (component == null) return;
         boolean useShadow = shadow != null ? shadow : g.theme().textShadow();
         int color = resolveColor(g);
@@ -206,15 +207,18 @@ public class Label extends Widget {
                 if (crisp >= TextUtil.MIN_READABLE_SCALE) {
                     effectiveScale = crisp;
                 } else {
-                    effectiveScale = Math.min(scale, 1f);
+                    if (scale > 1f) {
+                        float normal = TextUtil.crispScale(1f, g.physicalScale());
+                        effectiveScale = normal >= TextUtil.MIN_READABLE_SCALE ? normal : 1f;
+                    }
                     int room = (int) (available / effectiveScale);
-                    shortened = true;
+                    hiddenText = component;
                     if (rendered != null) rendered = g.shorten(Component.literal(rendered), room).getString();
                     else component = g.shorten(component, room);
                 }
             }
         }
-        if (fitToWidth && !shortened && available != Integer.MAX_VALUE) {
+        if (fitToWidth && hiddenText == null && available != Integer.MAX_VALUE) {
             rendered = g.fit(rendered != null ? rendered : component.getString(), Math.round(available / effectiveScale));
         }
         int textWidth = rendered != null ? g.textWidth(rendered) : g.textWidth(component);
@@ -222,7 +226,8 @@ public class Label extends Widget {
         int drawW = Math.round(textWidth * effectiveScale);
         int drawH = Math.round(textHeight * effectiveScale);
         int x = horizontal.offset(width() > 0 ? width() : drawW, drawW);
-        int y = vertical.offset(height() > 0 ? height() : drawH, drawH);
+        int areaH = height() > 0 ? height() : drawH;
+        int y = vertical == Align.CENTER ? Math.floorDiv(areaH - drawH, 2) : vertical.offset(areaH, drawH);
         textX = x;
         textY = y;
         textScale = effectiveScale;
