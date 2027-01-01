@@ -314,7 +314,7 @@ public class ListView<T> extends Widget {
         Rect listArea = listRect();
         if (list.isEmpty()) {
             if (emptyText != null) {
-                g.centeredText(emptyText.get(), r.centerX(), r.centerY() - 4, g.color(ColorToken.TEXT_DIM));
+                g.centeredText(emptyText.get(), r.centerX(), r.y() + TextUtil.centerY(r.h()), g.color(ColorToken.TEXT_DIM));
             }
         } else {
             g.pushScissor(listArea);

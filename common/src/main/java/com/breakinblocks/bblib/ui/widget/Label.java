@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -35,6 +36,9 @@ public class Label extends Widget {
     private int textY;
     private float textScale = 1f;
     private boolean styled;
+    private boolean shortened;
+    @Nullable
+    private Component shown;
 
     public Label(Component text) {
         this.text = () -> text;
@@ -151,8 +155,7 @@ public class Label extends Widget {
         if (!styled) return null;
         double ty = (ly - textY) / textScale;
         if (ty < 0 || ty >= TextUtil.font().lineHeight) return null;
-        Component component = text.get();
-        return component == null ? null : TextLinks.styleAt(component, (lx - textX) / textScale);
+        return shown == null ? null : TextLinks.styleAt(shown, (lx - textX) / textScale);
     }
 
     @Override
@@ -178,8 +181,17 @@ public class Label extends Widget {
     }
 
     @Override
+    @Nullable
+    protected List<Component> resolveTooltip() {
+        List<Component> lines = super.resolveTooltip();
+        Component full = shortened ? text.get() : null;
+        return full != null && (lines == null || lines.isEmpty()) ? List.of(full) : lines;
+    }
+
+    @Override
     protected void paint(UiGraphics g) {
         Component component = text.get();
+        shortened = false;
         if (component == null) return;
         boolean useShadow = shadow != null ? shadow : g.theme().textShadow();
         int color = resolveColor(g);
@@ -187,22 +199,25 @@ public class Label extends Widget {
         var font = g.font();
         int available = width() > 0 ? width() : Integer.MAX_VALUE;
         float effectiveScale = scale;
-        boolean shorten = fitToWidth;
         if (shrinkToFit && available != Integer.MAX_VALUE) {
-            int fullWidth = rendered != null ? font.width(rendered) : font.width(component);
+            int fullWidth = rendered != null ? g.textWidth(rendered) : g.textWidth(component);
             if (fullWidth * scale > available) {
-                float crisp = TextUtil.crispScale((float) available / fullWidth);
-                shorten |= crisp < TextUtil.MIN_READABLE_SCALE;
-                effectiveScale = crisp < TextUtil.MIN_READABLE_SCALE ? Math.min(scale, 1f) : crisp;
+                float crisp = TextUtil.crispScale((float) available / fullWidth, g.physicalScale());
+                if (crisp >= TextUtil.MIN_READABLE_SCALE) {
+                    effectiveScale = crisp;
+                } else {
+                    effectiveScale = Math.min(scale, 1f);
+                    int room = (int) (available / effectiveScale);
+                    shortened = true;
+                    if (rendered != null) rendered = g.shorten(Component.literal(rendered), room).getString();
+                    else component = g.shorten(component, room);
+                }
             }
         }
-        boolean shortened = false;
-        if (shorten && available != Integer.MAX_VALUE) {
-            String full = rendered != null ? rendered : component.getString();
-            rendered = g.fit(full, (int) (available / effectiveScale));
-            shortened = !rendered.equals(full);
+        if (fitToWidth && !shortened && available != Integer.MAX_VALUE) {
+            rendered = g.fit(rendered != null ? rendered : component.getString(), Math.round(available / effectiveScale));
         }
-        int textWidth = rendered != null ? font.width(rendered) : font.width(component);
+        int textWidth = rendered != null ? g.textWidth(rendered) : g.textWidth(component);
         int textHeight = vertical == Align.CENTER ? TextUtil.CAP_HEIGHT : font.lineHeight - 1;
         int drawW = Math.round(textWidth * effectiveScale);
         int drawH = Math.round(textHeight * effectiveScale);
@@ -212,10 +227,10 @@ public class Label extends Widget {
         textY = y;
         textScale = effectiveScale;
         styled = rendered == null;
+        shown = component;
         if (isHovered()) {
             Component tip = TextLinks.tooltip(styleAt(mouseX, mouseY));
             if (tip != null) g.tooltip(tip);
-            else if (shortened && shrinkToFit && resolveTooltip().isEmpty()) g.tooltip(component);
         }
         if (effectiveScale != 1f) {
             g.pushTransform(x, y, effectiveScale);

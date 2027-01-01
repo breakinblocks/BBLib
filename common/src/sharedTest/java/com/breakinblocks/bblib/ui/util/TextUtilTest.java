@@ -1,6 +1,7 @@
 package com.breakinblocks.bblib.ui.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,8 +16,8 @@ class TextUtilTest {
 
     @Test
     void evenHeightsKeepTheirPosition() {
-        for (int height = 8; height <= 30; height += 2) {
-            assertEquals((height - 8) / 2, TextUtil.centerY(height), "height " + height);
+        for (int height = 0; height <= 30; height += 2) {
+            assertEquals(height / 2 - 4, TextUtil.centerY(height), "height " + height);
         }
     }
 
@@ -27,5 +28,13 @@ class TextUtilTest {
         assertEquals(0.75f, TextUtil.crispScale(0.88f, 4), 1.0e-5f);
         assertEquals(1f, TextUtil.crispScale(1f, 3), 1.0e-5f);
         assertEquals(1.5f, TextUtil.crispScale(1.6f, 2), 1.0e-5f);
+        assertEquals(4f / 9f, TextUtil.crispScale(0.8f, 2.25f), 1.0e-5f);
+        assertEquals(1f / 3f, TextUtil.crispScale(1f / 3f, 3), 1.0e-5f);
+    }
+
+    @Test
+    void crispScaleNeverExceedsWhatFits() {
+        assertTrue(TextUtil.crispScale(12000f / 12001f, 1) * 12001 <= 12000);
+        assertEquals(1f, TextUtil.crispScale(1f, 0), 0f);
     }
 }

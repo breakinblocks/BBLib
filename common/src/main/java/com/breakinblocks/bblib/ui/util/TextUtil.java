@@ -146,15 +146,12 @@ public final class TextUtil {
     }
 
     public static int centerY(int height) {
-        return (height - CAP_HEIGHT) / 2;
+        return Math.floorDiv(height - CAP_HEIGHT, 2);
     }
 
-    public static float crispScale(float wanted) {
-        return crispScale(wanted, Minecraft.getInstance().getWindow().getGuiScale());
-    }
-
-    public static float crispScale(float wanted, double guiScale) {
-        return (float) (Math.floor(wanted * guiScale + 1.0e-4) / guiScale);
+    public static float crispScale(float wanted, float physicalScale) {
+        if (physicalScale <= 0f) return wanted;
+        return (float) (Math.floor(wanted * (double) physicalScale + 1.0e-6) / physicalScale);
     }
 
     public static float fitScale(Font font, String text, int availableWidth) {

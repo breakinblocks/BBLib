@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -521,6 +522,28 @@ public final class UiGraphics {
         String ellipsis = "...";
         int ellipsisWidth = textWidth(ellipsis);
         return substrByWidth(text, Math.max(0, maxWidth - ellipsisWidth)) + ellipsis;
+    }
+
+    public Component shorten(Component text, int maxWidth) {
+        if (textWidth(text) <= maxWidth) return text;
+        Component ellipsis = Component.literal("...").withStyle(text.getStyle());
+        int ellipsisWidth = textWidth(ellipsis);
+        if (ellipsisWidth > maxWidth) return Component.empty();
+        MutableComponent shortened = Component.empty();
+        int[] room = {maxWidth - ellipsisWidth};
+        text.visit((style, part) -> {
+            int end = 0;
+            while (end < part.length()) {
+                int next = part.offsetByCodePoints(end, 1);
+                int glyph = textWidth(Component.literal(part.substring(end, next)).withStyle(style));
+                if (glyph > room[0]) break;
+                room[0] -= glyph;
+                end = next;
+            }
+            if (end > 0) shortened.append(Component.literal(part.substring(0, end)).withStyle(style));
+            return end < part.length() ? Optional.of(true) : Optional.empty();
+        }, Style.EMPTY);
+        return shortened.append(ellipsis);
     }
 
     public String headerText(Component text, int maxWidth) {
