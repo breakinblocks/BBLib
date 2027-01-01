@@ -154,8 +154,12 @@ public final class TextUtil {
         return (float) (Math.floor(wanted * (double) physicalScale + 1.0e-6) / physicalScale);
     }
 
-    public static float nearestCrispScale(float physicalScale) {
-        return physicalScale <= 0f ? 1f : Math.max(1, Math.round(physicalScale)) / physicalScale;
+    public static float shortenedScale(float scale, float physicalScale) {
+        if (scale <= 1f || physicalScale <= 0f) return Math.min(scale, 1f);
+        float normal = Math.max(1, Math.round(physicalScale)) / physicalScale;
+        if (normal <= scale) return normal;
+        float smaller = crispScale(scale, physicalScale);
+        return smaller >= MIN_READABLE_SCALE ? smaller : scale;
     }
 
     public static float fitScale(Font font, String text, int availableWidth) {

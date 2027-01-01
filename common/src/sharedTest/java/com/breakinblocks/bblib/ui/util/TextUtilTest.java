@@ -33,12 +33,26 @@ class TextUtilTest {
     }
 
     @Test
-    void nearestCrispScaleDrawsWholeScreenPixels() {
-        for (float physical : new float[] {0.5f, 0.9f, 1.8f, 2f, 2.25f, 3f}) {
-            float pixels = TextUtil.nearestCrispScale(physical) * physical;
-            assertEquals(Math.max(1, Math.round(physical)), pixels, 1.0e-5f);
+    void shorteningALargeLabelKeepsWholeScreenPixels() {
+        for (int s = 101; s <= 300; s++) {
+            for (int p = 100; p <= 600; p += 5) {
+                float scale = s / 100f;
+                float physical = p / 100f;
+                float chosen = TextUtil.shortenedScale(scale, physical);
+                float pixels = chosen * physical;
+                boolean possible = Math.floor(s * p / 10000d) * 100 / p >= 0.6;
+                if (possible) assertEquals(Math.round(pixels), pixels, 1.0e-4f, scale + " at " + physical);
+                else assertEquals(scale, chosen, 0f);
+                assertTrue(chosen >= TextUtil.MIN_READABLE_SCALE && chosen <= scale, scale + " at " + physical);
+            }
         }
-        assertEquals(1f, TextUtil.nearestCrispScale(0), 0f);
+    }
+
+    @Test
+    void shorteningKeepsTheSizeTheCallerChose() {
+        assertEquals(1f, TextUtil.shortenedScale(1f, 2f), 0f);
+        assertEquals(0.75f, TextUtil.shortenedScale(0.75f, 2f), 0f);
+        assertEquals(1f, TextUtil.shortenedScale(2f, 0f), 0f);
     }
 
     @Test
