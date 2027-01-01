@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 
 public final class TextUtil {
+    public static final int CAP_HEIGHT = 7;
+    public static final float MIN_READABLE_SCALE = 0.6f;
     private static final DecimalFormat GROUPED = new DecimalFormat("#,###", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     private TextUtil() {
@@ -141,6 +143,23 @@ public final class TextUtil {
 
     public static String repeat(String glyph, int count) {
         return glyph.repeat(Math.max(0, count));
+    }
+
+    public static int centerY(int height) {
+        return Math.floorDiv(height - CAP_HEIGHT, 2);
+    }
+
+    public static float crispScale(float wanted, float physicalScale) {
+        if (physicalScale <= 0f) return wanted;
+        return (float) (Math.floor(wanted * (double) physicalScale + 1.0e-6) / physicalScale);
+    }
+
+    public static float shortenedScale(float scale, float physicalScale) {
+        if (scale <= 1f || physicalScale <= 0f) return Math.min(scale, 1f);
+        float normal = Math.max(1, Math.round(physicalScale)) / physicalScale;
+        if (normal <= scale) return normal;
+        float smaller = crispScale(scale, physicalScale);
+        return smaller >= MIN_READABLE_SCALE ? smaller : scale;
     }
 
     public static float fitScale(Font font, String text, int availableWidth) {
