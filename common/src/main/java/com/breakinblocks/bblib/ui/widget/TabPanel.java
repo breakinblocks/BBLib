@@ -12,6 +12,7 @@ import com.breakinblocks.bblib.ui.geom.Size;
 import com.breakinblocks.bblib.ui.layout.AnchorLayout;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.breakinblocks.bblib.ui.util.UiSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -190,7 +191,7 @@ public class TabPanel extends Panel {
             Painter.ButtonState state = new Painter.ButtonState(true, hovered, false, isSelected, false);
             Painter.button(g, r, state, kind);
             int color = Painter.buttonTextColor(g, state, kind);
-            g.text(tabs.get(i).title().get(), r.x() + tabPadding, r.y() + (r.h() - 8) / 2, color);
+            g.text(tabs.get(i).title().get(), r.x() + tabPadding, r.y() + TextUtil.centerY(r.h()), color);
         }
         Rect content = contentRect();
         g.fill(content.x(), content.y() - 1, content.right(), content.y(), g.color(ColorToken.BORDER_SOFT));

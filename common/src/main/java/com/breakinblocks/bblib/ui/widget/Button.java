@@ -334,7 +334,7 @@ public class Button extends Widget {
         if (variant == Variant.LINK && state.hovered() && state.enabled() && label != null) {
             int textW = Math.min(g.textWidth(label.get()), r.w() - padding * 2);
             int x = r.x() + padding + textAlign.offset(r.w() - padding * 2, textW);
-            int y = r.y() + (r.h() - 8) / 2 + 9;
+            int y = r.y() + TextUtil.centerY(r.h()) + 9;
             g.fill(x, y, x + textW, y + 1, Painter.buttonTextColor(g, state, kind));
         }
     }
@@ -364,7 +364,7 @@ public class Button extends Widget {
             x += iconSize + (textW > 0 ? 2 : 0);
         }
         if (text != null) {
-            int ty = r.y() + (r.h() - 8) / 2;
+            int ty = r.y() + TextUtil.centerY(r.h());
             boolean shadow = Painter.buttonTextShadow(g, state, kind);
             if (fitted != null) {
                 g.text(fitted, x, ty, color, shadow);

@@ -108,7 +108,7 @@ public class Checkbox extends Widget {
         }
         Component text = label.get();
         int color = isEnabled() ? g.color(isChecked() ? ColorToken.TEXT : ColorToken.TEXT_DIM) : g.color(ColorToken.TEXT_DISABLED);
-        g.text(text, boxSize + 4, (height() - 8) / 2, color);
+        g.text(text, boxSize + 4, TextUtil.centerY(height()), color);
     }
 
     @Override

@@ -52,6 +52,6 @@ public class Kbd extends Widget {
         int color = isEnabled() ? style.textOr(g.color(ColorToken.TEXT)) : g.color(ColorToken.TEXT_DISABLED);
         Component value = text.get();
         int x = (r.w() - g.textWidth(value)) / 2 + style.offsetX();
-        g.text(value, x, (r.h() - 8) / 2 + style.offsetY(), color, Painter.textShadow(g, style));
+        g.text(value, x, TextUtil.centerY(r.h()) + style.offsetY(), color, Painter.textShadow(g, style));
     }
 }

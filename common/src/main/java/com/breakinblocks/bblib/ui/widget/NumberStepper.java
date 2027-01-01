@@ -141,12 +141,12 @@ public class NumberStepper extends Widget {
         boolean canPlus = isEnabled() && value() < max;
         Painter.button(g, minus, new Painter.ButtonState(canMinus, isHovered() && minus.contains(mx, my), minusPressed, false, false));
         Painter.button(g, plus, new Painter.ButtonState(canPlus, isHovered() && plus.contains(mx, my), plusPressed, false, false));
-        g.centeredText("-", minus.centerX(), minus.y() + (minus.h() - 8) / 2, Painter.buttonTextColor(g, new Painter.ButtonState(canMinus, false, false, false, false)), false);
-        g.centeredText("+", plus.centerX(), plus.y() + (plus.h() - 8) / 2, Painter.buttonTextColor(g, new Painter.ButtonState(canPlus, false, false, false, false)), false);
+        g.centeredText("-", minus.centerX(), minus.y() + TextUtil.centerY(minus.h()), Painter.buttonTextColor(g, new Painter.ButtonState(canMinus, false, false, false, false)), false);
+        g.centeredText("+", plus.centerX(), plus.y() + TextUtil.centerY(plus.h()), Painter.buttonTextColor(g, new Painter.ButtonState(canPlus, false, false, false, false)), false);
         Rect middle = new Rect(minus.right(), 0, plus.x() - minus.right(), r.h());
         Painter.inset(g, middle);
         int color = isEnabled() ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DISABLED);
-        g.centeredText(formatter.apply(value()), middle.centerX(), middle.y() + (middle.h() - 8) / 2, color);
+        g.centeredText(formatter.apply(value()), middle.centerX(), middle.y() + TextUtil.centerY(middle.h()), color);
         if (isFocused()) {
             Painter.focusRing(g, r);
         }

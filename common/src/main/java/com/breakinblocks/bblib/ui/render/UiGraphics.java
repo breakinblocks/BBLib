@@ -6,6 +6,7 @@ import com.breakinblocks.bblib.ui.color.Theme;
 import com.breakinblocks.bblib.ui.geom.Align;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.style.CornerMode;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -484,7 +485,7 @@ public final class UiGraphics {
     public void textIn(Component text, Rect r, int color, Align horizontal, Align vertical, boolean shadow) {
         int w = textWidth(text);
         int x = r.x() + horizontal.offset(r.w(), w);
-        int y = r.y() + vertical.offset(r.h(), font.lineHeight - 1);
+        int y = r.y() + (vertical == Align.CENTER ? TextUtil.centerY(r.h()) : vertical.offset(r.h(), font.lineHeight - 1));
         text(text, x, y, color, shadow);
     }
 

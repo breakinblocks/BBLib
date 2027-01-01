@@ -9,6 +9,7 @@ import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.style.SurfaceKind;
 import com.breakinblocks.bblib.ui.style.SurfaceState;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -149,7 +150,7 @@ public class Slider extends Widget {
             Painter.button(g, handle, new Painter.ButtonState(isEnabled(), isHovered() || dragging, dragging, false, isFocused()), SurfaceKind.SLIDER_HANDLE);
         }
         int color = isEnabled() ? g.color(ColorToken.TEXT) : g.color(ColorToken.TEXT_DISABLED);
-        g.centeredText(displayText(), r.centerX(), r.y() + (r.h() - 8) / 2, color, true);
+        g.centeredText(displayText(), r.centerX(), r.y() + TextUtil.centerY(r.h()), color, true);
     }
 
     private void setFromMouse(double lx) {

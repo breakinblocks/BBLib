@@ -88,14 +88,20 @@ public class Badge extends Widget {
         Rect r = localRect();
         SurfaceStyle.Resolved style = Painter.surface(g, r, SurfaceKind.variant(SurfaceKind.BADGE, variant.id()));
         int color = isEnabled() ? style.textOr(g.color(ColorToken.TEXT)) : g.color(ColorToken.TEXT_DISABLED);
-        int textW = g.textWidth(text.get());
-        int contentW = textW + (icon != null ? 10 : 0);
+        int iconW = icon != null ? 10 : 0;
+        Component label = text.get();
+        boolean shortened = g.textWidth(label) > r.w() - 4 - iconW;
+        if (shortened) {
+            if (isHovered() && resolveTooltip().isEmpty()) g.tooltip(label);
+            label = Component.literal(g.fit(label, r.w() - 4 - iconW)).withStyle(label.getStyle());
+        }
+        int contentW = g.textWidth(label) + iconW;
         int x = (r.w() - contentW) / 2 + style.offsetX();
         int y = style.offsetY();
         if (icon != null) {
             Icons.draw(g, icon, x, y + (r.h() - 8) / 2, 8, color);
             x += 10;
         }
-        g.text(text.get(), x, y + (r.h() - 8) / 2, color, Painter.textShadow(g, style));
+        g.text(label, x, y + TextUtil.centerY(r.h()), color, Painter.textShadow(g, style));
     }
 }

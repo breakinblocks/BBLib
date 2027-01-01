@@ -4,6 +4,7 @@ import com.breakinblocks.bblib.ui.color.ColorToken;
 import com.breakinblocks.bblib.ui.geom.Rect;
 import com.breakinblocks.bblib.ui.render.Painter;
 import com.breakinblocks.bblib.ui.render.UiGraphics;
+import com.breakinblocks.bblib.ui.util.TextUtil;
 import net.minecraft.network.chat.Component;
 
 public class ConfirmButton extends Button {
@@ -70,7 +71,7 @@ public class ConfirmButton extends Button {
         if (armed) {
             Component text = currentLabel();
             if (text != null) {
-                g.centeredText(text, r.centerX(), r.y() + (r.h() - 8) / 2, g.color(ColorToken.NEGATIVE), g.theme().textShadow());
+                g.centeredText(text, r.centerX(), r.y() + TextUtil.centerY(r.h()), g.color(ColorToken.NEGATIVE), g.theme().textShadow());
             }
             return;
         }

@@ -187,15 +187,23 @@ public class Label extends Widget {
         var font = g.font();
         int available = width() > 0 ? width() : Integer.MAX_VALUE;
         float effectiveScale = scale;
+        boolean shorten = fitToWidth;
         if (shrinkToFit && available != Integer.MAX_VALUE) {
-            int textWidth = rendered != null ? font.width(rendered) : font.width(component);
-            effectiveScale = Math.min(scale, TextUtil.fitScale(font, rendered != null ? rendered : component.getString(), available) * scale);
+            int fullWidth = rendered != null ? font.width(rendered) : font.width(component);
+            if (fullWidth * scale > available) {
+                float crisp = TextUtil.crispScale((float) available / fullWidth);
+                shorten |= crisp < TextUtil.MIN_READABLE_SCALE;
+                effectiveScale = crisp < TextUtil.MIN_READABLE_SCALE ? Math.min(scale, 1f) : crisp;
+            }
         }
-        if (fitToWidth && available != Integer.MAX_VALUE) {
-            rendered = g.fit(rendered != null ? rendered : component.getString(), Math.round(available / effectiveScale));
+        boolean shortened = false;
+        if (shorten && available != Integer.MAX_VALUE) {
+            String full = rendered != null ? rendered : component.getString();
+            rendered = g.fit(full, (int) (available / effectiveScale));
+            shortened = !rendered.equals(full);
         }
         int textWidth = rendered != null ? font.width(rendered) : font.width(component);
-        int textHeight = font.lineHeight - 1;
+        int textHeight = vertical == Align.CENTER ? TextUtil.CAP_HEIGHT : font.lineHeight - 1;
         int drawW = Math.round(textWidth * effectiveScale);
         int drawH = Math.round(textHeight * effectiveScale);
         int x = horizontal.offset(width() > 0 ? width() : drawW, drawW);
@@ -207,6 +215,7 @@ public class Label extends Widget {
         if (isHovered()) {
             Component tip = TextLinks.tooltip(styleAt(mouseX, mouseY));
             if (tip != null) g.tooltip(tip);
+            else if (shortened && shrinkToFit && resolveTooltip().isEmpty()) g.tooltip(component);
         }
         if (effectiveScale != 1f) {
             g.pushTransform(x, y, effectiveScale);

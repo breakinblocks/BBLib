@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 
 public final class TextUtil {
+    public static final int CAP_HEIGHT = 7;
+    public static final float MIN_READABLE_SCALE = 0.6f;
     private static final DecimalFormat GROUPED = new DecimalFormat("#,###", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     private TextUtil() {
@@ -141,6 +143,18 @@ public final class TextUtil {
 
     public static String repeat(String glyph, int count) {
         return glyph.repeat(Math.max(0, count));
+    }
+
+    public static int centerY(int height) {
+        return (height - CAP_HEIGHT) / 2;
+    }
+
+    public static float crispScale(float wanted) {
+        return crispScale(wanted, Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    public static float crispScale(float wanted, double guiScale) {
+        return (float) (Math.floor(wanted * guiScale + 1.0e-4) / guiScale);
     }
 
     public static float fitScale(Font font, String text, int availableWidth) {
