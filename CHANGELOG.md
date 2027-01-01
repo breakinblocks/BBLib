@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.16 for Minecraft 26.4.1
+
+- Fixed text in buttons, fields, rows and other controls sitting one pixel too high when the control has an odd height.
+- Fixed `Badge` text drawing past the badge's edges. Text that does not fit is now shortened, and hovering the badge shows all of it.
+- Fixed uneven, hard to read text in labels that use `shrinkToFit`. They now only shrink to sizes that match the screen's pixels. Text that would get too small is shortened instead, and hovering the label shows all of it.
+- Fixed centered and right-aligned labels being out of place in themes that set their own font.
+- Added `UiGraphics.shorten(Component, int)`, which shortens text to a width and keeps its colors and links, and `TextUtil.centerY(int)`, which centers a line of text by its capital letters.
+
 ## 1.0.15 for Minecraft 26.4.1
 
 - Ported to Minecraft 26.4.1 with the same features and fixes as 1.0.15 for Minecraft 26.4.
