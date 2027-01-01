@@ -207,14 +207,11 @@ public class Label extends Widget {
                 if (crisp >= TextUtil.MIN_READABLE_SCALE) {
                     effectiveScale = crisp;
                 } else {
-                    if (scale > 1f) {
-                        float normal = TextUtil.crispScale(1f, g.physicalScale());
-                        effectiveScale = normal >= TextUtil.MIN_READABLE_SCALE ? normal : 1f;
-                    }
+                    if (scale > 1f) effectiveScale = Math.min(scale, TextUtil.nearestCrispScale(g.physicalScale()));
                     int room = (int) (available / effectiveScale);
                     hiddenText = component;
-                    if (rendered != null) rendered = g.shorten(Component.literal(rendered), room).getString();
-                    else component = g.shorten(component, room);
+                    component = g.shorten(rendered != null ? Component.literal(rendered) : component, room);
+                    rendered = null;
                 }
             }
         }

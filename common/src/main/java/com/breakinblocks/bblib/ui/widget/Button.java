@@ -334,7 +334,7 @@ public class Button extends Widget {
         if (variant == Variant.LINK && state.hovered() && state.enabled() && label != null) {
             int textW = Math.min(g.textWidth(label.get()), r.w() - padding * 2);
             int x = r.x() + padding + textAlign.offset(r.w() - padding * 2, textW);
-            int y = r.y() + TextUtil.centerY(r.h()) + 9;
+            int y = r.y() + Math.min(TextUtil.centerY(r.h()) + 9, r.h() - 1);
             g.fill(x, y, x + textW, y + 1, Painter.buttonTextColor(g, state, kind));
         }
     }

@@ -33,6 +33,15 @@ class TextUtilTest {
     }
 
     @Test
+    void nearestCrispScaleDrawsWholeScreenPixels() {
+        for (float physical : new float[] {0.5f, 0.9f, 1.8f, 2f, 2.25f, 3f}) {
+            float pixels = TextUtil.nearestCrispScale(physical) * physical;
+            assertEquals(Math.max(1, Math.round(physical)), pixels, 1.0e-5f);
+        }
+        assertEquals(1f, TextUtil.nearestCrispScale(0), 0f);
+    }
+
+    @Test
     void crispScaleNeverExceedsWhatFits() {
         assertTrue(TextUtil.crispScale(12000f / 12001f, 1) * 12001 <= 12000);
         assertEquals(1f, TextUtil.crispScale(1f, 0), 0f);
