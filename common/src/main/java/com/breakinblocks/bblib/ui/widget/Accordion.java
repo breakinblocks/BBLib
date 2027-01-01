@@ -90,7 +90,7 @@ public class Accordion extends Panel {
             int color = style.textOr(g.color(ColorToken.TEXT));
             int chevronSpace = 16;
             String text = g.fit(title, Math.max(0, r.w() - chevronSpace - 8));
-            g.text(text, r.x() + 6, r.y() + (r.h() - 8) / 2, color, false);
+            g.text(text, r.x() + 6, r.y() + TextUtil.centerY(r.h()), color, false);
             drawChevron(g, r.right() - 11, r.centerY(), section.progress(), color);
         }
 
